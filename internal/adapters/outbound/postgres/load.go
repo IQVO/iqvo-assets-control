@@ -14,7 +14,7 @@ import (
 // Load reads the fleet model of a completed snapshot (nil when the snapshot has none).
 func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, error) {
 	var status string
-	err := r.pool.QueryRow(ctx, `SELECT status FROM snapshots WHERE id = $1`, snapshotID).Scan(&status)
+	err := r.db.QueryRow(ctx, `SELECT status FROM snapshots WHERE id = $1`, snapshotID).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -77,7 +77,7 @@ func appendDoc[T any](dst *[]T) func(json.RawMessage) error {
 }
 
 func (r *Snapshots) each(ctx context.Context, sql, id string, scan func(pgx.Rows) error) error {
-	rows, err := r.pool.Query(ctx, sql, id)
+	rows, err := r.db.Query(ctx, sql, id)
 	if err != nil {
 		return err
 	}

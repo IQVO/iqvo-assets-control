@@ -11,13 +11,13 @@ import (
 const Latest = "latest"
 
 // resolve returns the completed snapshot a read targets and its indexed model.
-func (s *Service) resolve(ctx context.Context, selector string) (*snapshot.Snapshot, *fleet.Index, error) {
+func (s *Reader) resolve(ctx context.Context, selector string) (*snapshot.Snapshot, *fleet.Index, error) {
 	var snap *snapshot.Snapshot
 	var err error
 	if selector == "" || selector == Latest {
-		snap, err = s.d.Snapshots.LatestCompleted(ctx)
+		snap, err = s.snaps.LatestCompleted(ctx)
 	} else {
-		snap, err = s.d.Snapshots.Get(ctx, selector)
+		snap, err = s.snaps.Get(ctx, selector)
 	}
 	if err != nil {
 		return nil, nil, err
@@ -25,7 +25,7 @@ func (s *Service) resolve(ctx context.Context, selector string) (*snapshot.Snaps
 	if snap == nil || snap.Status() != snapshot.Completed {
 		return nil, nil, ErrSnapshotNotFound
 	}
-	ix, err := s.cached(snap.ID(), func() (*fleet.Model, error) { return s.d.Models.Load(ctx, snap.ID()) })
+	ix, err := s.cached(snap.ID(), func() (*fleet.Model, error) { return s.models.Load(ctx, snap.ID()) })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -33,8 +33,8 @@ func (s *Service) resolve(ctx context.Context, selector string) (*snapshot.Snaps
 }
 
 // ListSnapshots answers every retained snapshot, newest request first.
-func (s *Service) ListSnapshots(ctx context.Context) ([]SnapshotView, error) {
-	all, err := s.d.Snapshots.List(ctx)
+func (s *Reader) ListSnapshots(ctx context.Context) ([]SnapshotView, error) {
+	all, err := s.snaps.List(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -46,8 +46,8 @@ func (s *Service) ListSnapshots(ctx context.Context) ([]SnapshotView, error) {
 }
 
 // GetSnapshot answers one snapshot of any status.
-func (s *Service) GetSnapshot(ctx context.Context, id string) (SnapshotView, error) {
-	snap, err := s.d.Snapshots.Get(ctx, id)
+func (s *Reader) GetSnapshot(ctx context.Context, id string) (SnapshotView, error) {
+	snap, err := s.snaps.Get(ctx, id)
 	if err != nil {
 		return SnapshotView{}, err
 	}
@@ -58,14 +58,14 @@ func (s *Service) GetSnapshot(ctx context.Context, id string) (SnapshotView, err
 }
 
 // Diff answers what changed from against (`previous` or a snapshot id) to the snapshot id.
-func (s *Service) Diff(ctx context.Context, id, against string) (DiffView, error) {
+func (s *Reader) Diff(ctx context.Context, id, against string) (DiffView, error) {
 	to, err := s.completed(ctx, id)
 	if err != nil {
 		return DiffView{}, err
 	}
 	var from *snapshot.Snapshot
 	if against == "" || against == "previous" {
-		from, err = s.d.Snapshots.PreviousCompleted(ctx, id)
+		from, err = s.snaps.PreviousCompleted(ctx, id)
 		if err == nil && from == nil {
 			err = ErrSnapshotNotFound
 		}
@@ -86,8 +86,8 @@ func (s *Service) Diff(ctx context.Context, id, against string) (DiffView, error
 	return DiffView{From: refOf(from), To: refOf(to), Diff: fleet.DiffOf(fromIx.M, toIx.M)}, nil
 }
 
-func (s *Service) completed(ctx context.Context, id string) (*snapshot.Snapshot, error) {
-	snap, err := s.d.Snapshots.Get(ctx, id)
+func (s *Reader) completed(ctx context.Context, id string) (*snapshot.Snapshot, error) {
+	snap, err := s.snaps.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}

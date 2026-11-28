@@ -7,11 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/IQVO/iqvo-assets-control/internal/application/ports"
-	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 )
 
 // Errors the inbound adapters map to problems.
@@ -68,17 +66,13 @@ type Deps struct {
 	Log       *slog.Logger
 }
 
-// Service is the application service.
+// Service is the application service: the import pipeline and pushed bundles, plus every read
+// (its Reader).
 type Service struct {
-	cfg   Config
-	d     Deps
-	mu    sync.Mutex
-	cache map[string]*fleet.Index
-	order []string
+	*Reader
+	cfg Config
+	d   Deps
 }
-
-// cacheSize is how many immutable models the service keeps in memory.
-const cacheSize = 4
 
 // New builds the service.
 func New(cfg Config, d Deps) (*Service, error) {
@@ -92,34 +86,5 @@ func New(cfg Config, d Deps) (*Service, error) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Service{cfg: cfg, d: d, cache: map[string]*fleet.Index{}}, nil
-}
-
-// cached returns the indexed model of a completed snapshot, loading it once.
-func (s *Service) cached(id string, load func() (*fleet.Model, error)) (*fleet.Index, error) {
-	s.mu.Lock()
-	if ix, ok := s.cache[id]; ok {
-		s.mu.Unlock()
-		return ix, nil
-	}
-	s.mu.Unlock()
-	m, err := load()
-	if err != nil {
-		return nil, err
-	}
-	if m == nil {
-		return nil, fmt.Errorf("the model of snapshot %s is missing", id)
-	}
-	ix := fleet.NewIndex(m)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.cache[id]; !ok {
-		s.cache[id] = ix
-		s.order = append(s.order, id)
-		if len(s.order) > cacheSize {
-			delete(s.cache, s.order[0])
-			s.order = s.order[1:]
-		}
-	}
-	return s.cache[id], nil
+	return &Service{Reader: newReader(d.Snapshots, d.Models), cfg: cfg, d: d}, nil
 }

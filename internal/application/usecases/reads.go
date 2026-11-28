@@ -49,7 +49,7 @@ func filter[T any](items []T, keep func(*T) bool) []T {
 }
 
 // ListDomains answers every domain and subdomain with its counts.
-func (s *Service) ListDomains(ctx context.Context, sel string) (List[fleet.Domain], error) {
+func (s *Reader) ListDomains(ctx context.Context, sel string) (List[fleet.Domain], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Domain]{}, err
@@ -58,7 +58,7 @@ func (s *Service) ListDomains(ctx context.Context, sel string) (List[fleet.Domai
 }
 
 // GetDomain answers one domain.
-func (s *Service) GetDomain(ctx context.Context, sel, id string) (fleet.Domain, error) {
+func (s *Reader) GetDomain(ctx context.Context, sel, id string) (fleet.Domain, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.Domain{}, err
@@ -70,7 +70,7 @@ func (s *Service) GetDomain(ctx context.Context, sel, id string) (fleet.Domain, 
 }
 
 // ListSystems answers the systems that match f.
-func (s *Service) ListSystems(ctx context.Context, sel string, f SystemFilter) (List[fleet.System], error) {
+func (s *Reader) ListSystems(ctx context.Context, sel string, f SystemFilter) (List[fleet.System], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.System]{}, err
@@ -82,7 +82,7 @@ func (s *Service) ListSystems(ctx context.Context, sel string, f SystemFilter) (
 }
 
 // GetSystem answers one system.
-func (s *Service) GetSystem(ctx context.Context, sel, id string) (fleet.System, error) {
+func (s *Reader) GetSystem(ctx context.Context, sel, id string) (fleet.System, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.System{}, err
@@ -94,7 +94,7 @@ func (s *Service) GetSystem(ctx context.Context, sel, id string) (fleet.System, 
 }
 
 // ListServices answers the services that match f.
-func (s *Service) ListServices(ctx context.Context, sel string, f ServiceFilter) (List[fleet.Service], error) {
+func (s *Reader) ListServices(ctx context.Context, sel string, f ServiceFilter) (List[fleet.Service], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Service]{}, err
@@ -106,7 +106,7 @@ func (s *Service) ListServices(ctx context.Context, sel string, f ServiceFilter)
 }
 
 // GetService answers one service.
-func (s *Service) GetService(ctx context.Context, sel, id string) (fleet.Service, error) {
+func (s *Reader) GetService(ctx context.Context, sel, id string) (fleet.Service, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.Service{}, err
@@ -118,7 +118,7 @@ func (s *Service) GetService(ctx context.Context, sel, id string) (fleet.Service
 }
 
 // ListMessages answers the messages that match f, without their schemas.
-func (s *Service) ListMessages(ctx context.Context, sel string, f MessageFilter) (List[fleet.Message], error) {
+func (s *Reader) ListMessages(ctx context.Context, sel string, f MessageFilter) (List[fleet.Message], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Message]{}, err
@@ -135,7 +135,7 @@ func (s *Service) ListMessages(ctx context.Context, sel string, f MessageFilter)
 }
 
 // GetMessage answers one message; a version it does not carry is not found.
-func (s *Service) GetMessage(ctx context.Context, sel, id, version string) (fleet.Message, error) {
+func (s *Reader) GetMessage(ctx context.Context, sel, id, version string) (fleet.Message, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.Message{}, err

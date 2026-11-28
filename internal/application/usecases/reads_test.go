@@ -357,3 +357,26 @@ func TestViewOfAFailedSnapshot(t *testing.T) {
 func TestInvalidParameterError(t *testing.T) {
 	same(t, "message", (&usecases.InvalidParameterError{Name: "q", Reason: "is required"}).Error(), "q: is required")
 }
+
+// TestAReaderAloneServesTheReads: cmd/mcp's seam, a Reader over the snapshot reads and the model
+// reader, answers what the Service answers, and refuses a missing port.
+func TestAReaderAloneServesTheReads(t *testing.T) {
+	if _, err := usecases.NewReader(nil, nil); err == nil {
+		t.Fatal("a reader without its ports must be refused")
+	}
+	w := newWorld()
+	id := w.imported()
+	r, err := usecases.NewReader(w.store, w.store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.ListSystems(ctx, "", usecases.SystemFilter{})
+	if err != nil || got.Snapshot.ID != id {
+		t.Fatalf("reader list = %v %v", got.Snapshot.ID, err)
+	}
+	want, _ := w.svc.ListSystems(ctx, "", usecases.SystemFilter{})
+	if strings.Join(idsOf(got.Items, func(s fleet.System) string { return s.ID }), ",") !=
+		strings.Join(idsOf(want.Items, func(s fleet.System) string { return s.ID }), ",") {
+		t.Fatal("the reader and the service answer different systems")
+	}
+}

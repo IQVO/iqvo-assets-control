@@ -10,7 +10,7 @@ import (
 )
 
 // ListChannels answers every channel.
-func (s *Service) ListChannels(ctx context.Context, sel string) (List[fleet.Channel], error) {
+func (s *Reader) ListChannels(ctx context.Context, sel string) (List[fleet.Channel], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Channel]{}, err
@@ -19,7 +19,7 @@ func (s *Service) ListChannels(ctx context.Context, sel string) (List[fleet.Chan
 }
 
 // GetChannel answers one channel (by id or address).
-func (s *Service) GetChannel(ctx context.Context, sel, id string) (fleet.Channel, error) {
+func (s *Reader) GetChannel(ctx context.Context, sel, id string) (fleet.Channel, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.Channel{}, err
@@ -36,7 +36,7 @@ func (s *Service) GetChannel(ctx context.Context, sel, id string) (fleet.Channel
 }
 
 // ListFlows answers every flow.
-func (s *Service) ListFlows(ctx context.Context, sel string) (List[fleet.Flow], error) {
+func (s *Reader) ListFlows(ctx context.Context, sel string) (List[fleet.Flow], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Flow]{}, err
@@ -45,7 +45,7 @@ func (s *Service) ListFlows(ctx context.Context, sel string) (List[fleet.Flow], 
 }
 
 // GetFlow answers one flow.
-func (s *Service) GetFlow(ctx context.Context, sel, id string) (fleet.Flow, error) {
+func (s *Reader) GetFlow(ctx context.Context, sel, id string) (fleet.Flow, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.Flow{}, err
@@ -57,7 +57,7 @@ func (s *Service) GetFlow(ctx context.Context, sel, id string) (fleet.Flow, erro
 }
 
 // ListEntities answers every entity.
-func (s *Service) ListEntities(ctx context.Context, sel string) (List[fleet.Entity], error) {
+func (s *Reader) ListEntities(ctx context.Context, sel string) (List[fleet.Entity], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Entity]{}, err
@@ -66,7 +66,7 @@ func (s *Service) ListEntities(ctx context.Context, sel string) (List[fleet.Enti
 }
 
 // GetEntity answers one entity.
-func (s *Service) GetEntity(ctx context.Context, sel, id string) (fleet.Entity, error) {
+func (s *Reader) GetEntity(ctx context.Context, sel, id string) (fleet.Entity, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.Entity{}, err
@@ -78,7 +78,7 @@ func (s *Service) GetEntity(ctx context.Context, sel, id string) (fleet.Entity, 
 }
 
 // ListOwners answers every user and team.
-func (s *Service) ListOwners(ctx context.Context, sel string) (List[fleet.Owner], error) {
+func (s *Reader) ListOwners(ctx context.Context, sel string) (List[fleet.Owner], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Owner]{}, err
@@ -87,7 +87,7 @@ func (s *Service) ListOwners(ctx context.Context, sel string) (List[fleet.Owner]
 }
 
 // GetOwner answers one user or team.
-func (s *Service) GetOwner(ctx context.Context, sel, id string) (fleet.Owner, error) {
+func (s *Reader) GetOwner(ctx context.Context, sel, id string) (fleet.Owner, error) {
 	_, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return fleet.Owner{}, err
@@ -99,7 +99,7 @@ func (s *Service) GetOwner(ctx context.Context, sel, id string) (fleet.Owner, er
 }
 
 // ListFindings answers the findings that match f.
-func (s *Service) ListFindings(ctx context.Context, sel string, f FindingFilter) (List[fleet.Finding], error) {
+func (s *Reader) ListFindings(ctx context.Context, sel string, f FindingFilter) (List[fleet.Finding], error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Finding]{}, err
@@ -115,7 +115,7 @@ func (s *Service) ListFindings(ctx context.Context, sel string, f FindingFilter)
 }
 
 // Resources answers the Resources table of one resource (`message` resolves any message kind).
-func (s *Service) Resources(ctx context.Context, sel, typ, id string) (ResourcesView, error) {
+func (s *Reader) Resources(ctx context.Context, sel, typ, id string) (ResourcesView, error) {
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return ResourcesView{}, err
@@ -128,7 +128,7 @@ func (s *Service) Resources(ctx context.Context, sel, typ, id string) (Resources
 }
 
 // ContextMap answers the system context diagram of a system.
-func (s *Service) ContextMap(ctx context.Context, sel, system string) (ContextMapView, error) {
+func (s *Reader) ContextMap(ctx context.Context, sel, system string) (ContextMapView, error) {
 	if system == "" {
 		return ContextMapView{}, &InvalidParameterError{Name: "system", Reason: "is required"}
 	}
@@ -147,7 +147,7 @@ func (s *Service) ContextMap(ctx context.Context, sel, system string) (ContextMa
 const MaxSearchHits = 50
 
 // Search answers the resources whose id or name contains q, best matches first.
-func (s *Service) Search(ctx context.Context, sel, q string) (List[fleet.SearchHit], error) {
+func (s *Reader) Search(ctx context.Context, sel, q string) (List[fleet.SearchHit], error) {
 	if strings.TrimSpace(q) == "" {
 		return List[fleet.SearchHit]{}, &InvalidParameterError{Name: "q", Reason: "is required"}
 	}
@@ -160,7 +160,7 @@ func (s *Service) Search(ctx context.Context, sel, q string) (List[fleet.SearchH
 }
 
 // Impact answers who depends on a target `<type>:<id>`, up to depth hops (1..6, default 3).
-func (s *Service) Impact(ctx context.Context, sel, target string, depth int) (ImpactView, error) {
+func (s *Reader) Impact(ctx context.Context, sel, target string, depth int) (ImpactView, error) {
 	typ, id, ok := fleet.ParseTarget(target)
 	if !ok {
 		return ImpactView{}, &InvalidParameterError{Name: "target", Reason: fleet.ErrInvalidTarget.Error()}
@@ -190,7 +190,7 @@ type GraphParams struct {
 }
 
 // Graph answers the architecture graph through a lens.
-func (s *Service) Graph(ctx context.Context, sel string, p GraphParams) (GraphView, error) {
+func (s *Reader) Graph(ctx context.Context, sel string, p GraphParams) (GraphView, error) {
 	q := fleet.GraphQuery{Lens: p.Lens, Focus: p.Focus, Depth: p.Depth, Types: p.Types, Provenances: p.Provenances,
 		Streams: p.Streams}
 	if p.Depth < 0 || p.Depth > 3 {

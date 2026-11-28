@@ -1,0 +1,44 @@
+Feature: The read-only MCP server
+  An agent asks the design-time registry about the fleet through MCP tools (cmd/mcp). Every tool is
+  a read of one completed snapshot (the latest unless the call names another), answered by the same
+  use cases as the REST API, and refuses what it cannot answer with the REST error vocabulary.
+
+  Background:
+    Given the fixture fleet on GitHub
+    And an import is requested and run
+    And an MCP client connected to the read-only server
+
+  Scenario: the server offers exactly the read-only tools
+    Then the MCP server lists the tools "find_consumers,find_producers,get_flow,get_impact,get_message,get_resources,get_service,get_system,list_channels,list_domains,list_findings,list_systems,search"
+    And every MCP tool is read-only with authority "L1"
+
+  Scenario: who produces and who consumes an event
+    When the agent calls "find_producers" for message "com.warehouse.wms.product-master.product.ProductClassified"
+    Then the answer names "service:product-master"
+    When the agent calls "find_consumers" for message "com.warehouse.wms.product-master.product.ProductClassified"
+    Then the answer names "service:slotting-optimization"
+
+  Scenario: the impact of changing a system follows the dependency chain
+    When the agent asks the impact of "system:product-master" up to depth 1
+    Then the affected systems are "slotting-optimization"
+    When the agent asks the impact of "system:product-master" up to depth 3
+    Then the affected systems are "slotting-optimization,pick-face-replenishment"
+
+  Scenario: a system read through MCP is the one REST answers
+    When the agent calls "get_system" with id "warehouse-planning"
+    Then the MCP answer equals what the REST use case answers for system "warehouse-planning"
+
+  Scenario Outline: what a tool cannot answer is an error, never an empty answer
+    When the agent calls "<tool>" with arguments '<arguments>'
+    Then the call fails with "<slug>"
+
+    Examples:
+      | tool          | arguments                               | slug               |
+      | get_system    | {"id":"no-such-system"}                 | system-not-found   |
+      | list_systems  | {"domain":"no-such-domain"}             | domain-not-found   |
+      | list_findings | {"system":"no-such-system"}             | system-not-found   |
+      | get_message   | {"id":"com.nope.Nothing"}               | message-not-found  |
+      | get_system    | {"id":"product-master","snapshot":"x1"} | snapshot-not-found |
+      | list_systems  | {"scope":"public"}                      | invalid-parameter  |
+      | get_impact    | {"target":"product-master"}             | invalid-parameter  |
+      | search        | {"q":"  "}                              | invalid-parameter  |
