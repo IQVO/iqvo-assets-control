@@ -177,8 +177,8 @@ kbd { font-family: var(--f-mono); font-size: 0.7rem; padding: 0.05rem 0.4rem; bo
 .field { display: grid; gap: 0.25rem; min-width: 0; }
 .field > span { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 
-.seg { display: inline-flex; padding: 2px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--white); }
-.seg button { min-height: 30px; padding: 0.2rem 0.7rem; border: 0; border-radius: 7px; background: transparent; cursor: pointer; font-weight: 560; font-size: 0.82rem; color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--white); }
+.seg button { white-space: nowrap; min-height: 30px; padding: 0.2rem 0.7rem; border: 0; border-radius: 7px; background: transparent; cursor: pointer; font-weight: 560; font-size: 0.82rem; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; margin-bottom: 1rem; }

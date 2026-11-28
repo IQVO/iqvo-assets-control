@@ -162,7 +162,7 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
     // many entry points side by side read better top-down; a chain reads left to right
     const targets = new Set(flow.steps.flatMap((x) => x.next.map((n) => n.stepId)));
     const entries = flow.steps.filter((x) => !targets.has(x.id)).length;
-    cy.layout({ name: "dagre", rankDir: entries > 3 ? "TB" : "LR", nodeSep: 24, rankSep: 70, edgeSep: 10, fit: true, padding: 24, animate: false } as cytoscape.LayoutOptions).run();
+    cy.layout({ name: "dagre", rankDir: entries > 3 && cy.width() > cy.height() * 1.2 ? "TB" : "LR", nodeSep: 24, rankSep: 70, edgeSep: 10, fit: true, padding: 24, animate: false } as cytoscape.LayoutOptions).run();
     if (cy.zoom() > 1.2) {
       cy.zoom(1.2);
       cy.center();
