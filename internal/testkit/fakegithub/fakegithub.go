@@ -98,9 +98,27 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request, parts []string) {
 	}
 }
 
+// under confines a slash-separated path taken from a request to the fixture root: it refuses any
+// ".." segment or NUL byte, cleans the path as rooted, and accepts it only when filepath.Rel keeps
+// it inside the root. The returned path is the root joined with that relative path.
+func (s *Server) under(rel string) (string, bool) {
+	if strings.Contains(rel, "..") || strings.ContainsRune(rel, 0) {
+		return "", false
+	}
+	clean := filepath.Clean("/" + rel)
+	inside, err := filepath.Rel(s.root, filepath.Join(s.root, filepath.FromSlash(clean)))
+	if err != nil || !filepath.IsLocal(inside) && inside != "." {
+		return "", false
+	}
+	return filepath.Join(s.root, inside), true
+}
+
 func (s *Server) repoDir(repository string) (string, bool) {
-	dir := filepath.Join(s.root, filepath.FromSlash(repository))
-	info, err := os.Stat(dir) //nolint:gosec // G703: a test fixture tree
+	dir, ok := s.under(repository)
+	if !ok {
+		return "", false
+	}
+	info, err := os.Stat(dir)
 	return dir, err == nil && info.IsDir()
 }
 
@@ -113,7 +131,11 @@ func (s *Server) repos(w http.ResponseWriter, r *http.Request, org string) {
 	}
 	out := []repo{}
 	if r.URL.Query().Get("page") == "1" || r.URL.Query().Get("page") == "" {
-		entries, _ := os.ReadDir(filepath.Join(s.root, org))
+		dir, ok := s.under(org)
+		var entries []os.DirEntry
+		if ok {
+			entries, _ = os.ReadDir(dir)
+		}
 		for _, e := range entries {
 			if e.IsDir() {
 				out = append(out, repo{Name: e.Name(), FullName: org + "/" + e.Name(), DefaultBranch: "develop"})
@@ -140,9 +162,13 @@ func (s *Server) commit(w http.ResponseWriter, r *http.Request, repository strin
 }
 
 func (s *Server) contents(w http.ResponseWriter, repository, path string) {
-	dir, ok := s.repoDir(repository)
-	entries, err := os.ReadDir(filepath.Join(dir, filepath.FromSlash(path)))
-	if !ok || err != nil {
+	target, ok := s.under(repository + "/" + path)
+	if _, isRepo := s.repoDir(repository); !ok || !isRepo {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	entries, err := os.ReadDir(target)
+	if err != nil {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
@@ -163,12 +189,12 @@ func (s *Server) contents(w http.ResponseWriter, repository, path string) {
 }
 
 func (s *Server) raw(w http.ResponseWriter, repository, path string) {
-	dir, ok := s.repoDir(repository)
-	if !ok || strings.Contains(path, "..") {
+	target, ok := s.under(repository + "/" + path)
+	if _, isRepo := s.repoDir(repository); !ok || !isRepo {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	body, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(path))) //nolint:gosec // G304/G703: a test fixture tree
+	body, err := os.ReadFile(target) //nolint:gosec // G304: confined to the fixture root by under
 	if err != nil {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
@@ -188,13 +214,13 @@ func (s *Server) tarball(w http.ResponseWriter, repository string) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-gzip")
-	_, _ = w.Write(body)
+	_, _ = w.Write(body) //nolint:gosec // G705: a gzip tarball of fixtures, never rendered as HTML
 }
 
 // Tarball packs dir as a GitHub tarball: tar.gz with one top-level folder named prefix.
 func Tarball(dir, prefix string) ([]byte, error) {
 	var files []string
-	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error { //nolint:gosec // G703: dir is confined by under
 		if err == nil && !d.IsDir() {
 			files = append(files, p)
 		}

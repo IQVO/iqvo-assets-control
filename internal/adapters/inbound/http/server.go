@@ -121,11 +121,18 @@ func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
 	return h
 }
 
+// logSafe strips CR and LF from a request value before it is logged, so a client cannot forge
+// log lines (CWE-117); the matched route pattern is logged next to it.
+func logSafe(v string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(v, "\n", ""), "\r", "")
+}
+
 // ServeHTTP serves a request; a panic answers 500 instead of dropping the connection.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		if rec := recover(); rec != nil {
-			h.log.ErrorContext(r.Context(), "panic serving request", "path", r.URL.Path, "panic", rec)
+			h.log.ErrorContext(r.Context(), "panic serving request", "route", logSafe(r.Pattern), "path", logSafe(r.URL.Path),
+				"panic", rec)
 			writeProblem(w, r, internalError, "")
 		}
 	}()
@@ -145,7 +152,8 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request, v any, err erro
 	if err != nil {
 		p, detail := problemFor(err)
 		if p.status >= http.StatusInternalServerError {
-			h.log.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "error", err)
+			h.log.ErrorContext(r.Context(), "request failed", "route", logSafe(r.Pattern), "path", logSafe(r.URL.Path),
+				"error", err)
 		}
 		writeProblem(w, r, p, detail)
 		return
