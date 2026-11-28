@@ -7,7 +7,15 @@ metadata:
   labels:
     {{- include "iqvo-assets-control.labels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
-# The UI's runtime configuration, served as /config.json (mounted by subPath into the web pod).
+# The UI's runtime configuration, served as /config.json, and the nginx security headers (both mounted by
+# subPath into the web pod). connect-src = 'self' plus the API's origin when apiBaseUrl is absolute (Kong on
+# another origin than the page, the split localhost edge); a relative apiBaseUrl keeps 'self' only.
+{{- $apiOrigin := regexFind "^https?://[^/]+" .Values.web.config.apiBaseUrl }}
+{{- $connect := trim (printf "'self' %s" $apiOrigin) }}
 data:
   config.json: {{ dict "apiBaseUrl" .Values.web.config.apiBaseUrl | toJson | quote }}
+  security-headers.conf: |
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src {{ $connect }}; font-src 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 {{- end }}

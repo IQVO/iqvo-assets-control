@@ -50,11 +50,16 @@ spec:
           resources:
             {{- toYaml .Values.web.resources | nindent 12 }}
           # nginx-unprivileged needs writable cache/run/tmp; everything else stays read-only (the bundle is baked
-          # into the image), and /config.json comes from the ConfigMap.
+          # into the image), and /config.json plus the security headers
+          # (CSP connect-src naming the API origin) come from the ConfigMap.
           volumeMounts:
             - name: config
               mountPath: /usr/share/nginx/html/config.json
               subPath: config.json
+              readOnly: true
+            - name: config
+              mountPath: /etc/nginx/security-headers.conf
+              subPath: security-headers.conf
               readOnly: true
             - name: nginx-cache
               mountPath: /var/cache/nginx

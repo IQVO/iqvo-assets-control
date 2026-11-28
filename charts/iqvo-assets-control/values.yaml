@@ -112,7 +112,8 @@ web:
     targetPort: 8080
   # The runtime /config.json the UI reads before it mounts (mounted over /usr/share/nginx/html/config.json).
   # apiBaseUrl: the REST API's base URL through Kong. Relative only when Kong shares the page origin; on the
-  # split localhost edge it is Kong's origin + /api/iqvo-assets-control.
+  # split localhost edge it is Kong's origin + /api/iqvo-assets-control. An absolute URL's origin is added to
+  # the UI's CSP connect-src (templates/web-configmap.yaml); a relative one keeps connect-src 'self'.
   config:
     apiBaseUrl: /api/iqvo-assets-control
   # nginx-unprivileged runs as uid/gid 101.

@@ -200,4 +200,16 @@ deps = sorted(d["metadata"]["name"] for d in docs if d.get("kind") == "Deploymen
 assert deps == ["iqvo-assets-control", "iqvo-assets-control-frontend", "iqvo-assets-control-mcp"], deps
 PY
 rm -f "$p_file"
+
+# The UI's CSP connect-src: 'self' plus the API origin when apiBaseUrl is absolute, 'self' only when relative;
+# and the security headers file is mounted where nginx.conf includes it.
+csp_of() { helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" \
+  --set web.enabled=true --set "web.config.apiBaseUrl=$1" --show-only templates/web-configmap.yaml \
+  | grep -o "connect-src [^;]*"; }
+[ "$(csp_of http://localhost:8000/api/iqvo-assets-control)" = "connect-src 'self' http://localhost:8000" ] \
+  || fail "absolute apiBaseUrl: $(csp_of http://localhost:8000/api/iqvo-assets-control)"
+[ "$(csp_of /api/iqvo-assets-control)" = "connect-src 'self'" ] || fail "relative apiBaseUrl: $(csp_of /api/iqvo-assets-control)"
+helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" --set web.enabled=true \
+  --show-only templates/web-deployment.yaml | grep -q "mountPath: /etc/nginx/security-headers.conf" \
+  || fail "security-headers.conf is not mounted at /etc/nginx/security-headers.conf"
 echo "render_test: OK"
