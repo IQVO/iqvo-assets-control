@@ -157,16 +157,7 @@ func TestImportRoundTripsThroughPostgres(t *testing.T) {
 func TestQueueClaimsEachImportOnce(t *testing.T) {
 	pool := pgtest.Pool(t)
 	repo := postgres.NewSnapshots(pool)
-	for i := range 2 {
-		s, _ := snapshot.Request(fmt.Sprintf("s%d", i), t0.Add(time.Duration(i)*time.Minute), fmt.Sprintf("k%d", i))
-		if err := repo.Enqueue(ctx, s); err != nil {
-			t.Fatal(err)
-		}
-	}
-	dup, _ := snapshot.Request("s9", t0, "k0")
-	if err := repo.Enqueue(ctx, dup); err == nil {
-		t.Fatal("an idempotency key is unique")
-	}
+	enqueueTwo(t, repo)
 	found, err := repo.FindByIdempotencyKey(ctx, "k1")
 	if err != nil || found.ID() != "s1" {
 		t.Fatalf("by key = %v %v", found, err)
@@ -186,6 +177,21 @@ func TestQueueClaimsEachImportOnce(t *testing.T) {
 	none, errN := repo.LatestCompleted(ctx)
 	if unknown != nil || errU != nil || none != nil || errN != nil {
 		t.Fatalf("unknown = %v %v, nothing completed = %v %v", unknown, errU, none, errN)
+	}
+}
+
+// enqueueTwo queues s0 (key k0) and s1 (key k1); a third request reusing k0 is refused.
+func enqueueTwo(t *testing.T, repo *postgres.Snapshots) {
+	t.Helper()
+	for i := range 2 {
+		s, _ := snapshot.Request(fmt.Sprintf("s%d", i), t0.Add(time.Duration(i)*time.Minute), fmt.Sprintf("k%d", i))
+		if err := repo.Enqueue(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dup, _ := snapshot.Request("s9", t0, "k0")
+	if err := repo.Enqueue(ctx, dup); err == nil {
+		t.Fatal("an idempotency key is unique")
 	}
 }
 
