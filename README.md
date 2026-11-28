@@ -1,91 +1,138 @@
-# warehouse-harness-template
+# iqvo-assets-control
 
-Canonical `harness-template: v4` for the [warehouse-systems](https://github.com/IQVO)
-fleet's Go bounded-context services: `Makefile`, CI workflow, lefthook
-hooks, linter/mutation-testing config, architecture fitness tests
-(hexagonal dependency rules + fleet-wide invariants learned from real
-incidents), `.claude/` guides (rules, skills, commands, subagents), and
-`.claude/memory/`, `tools/harness_probe.py`, `benchmarks/wms-bench/` —
-the v4 pieces that close the gaps found comparing this harness against
-Google-Research's Harness² (see HARNESS.md's "Harness² comparison (v4)").
-
-This is a **template, not a runnable service** — it has no domain code,
-no `cmd/`, no OpenAPI spec. It exists to answer one question for every
-new (or drifting) bounded-context repo in the fleet: **what harness
-should this repo have, and why?**
-
-Start with [`HARNESS.md`](HARNESS.md) — it documents every sensor's
-purpose, cost, and lifecycle position, and the specific incident each
-architecture fitness test was written to prevent from recurring.
-
-## Instantiating this template into a new (or existing) repo
-
-```bash
-git clone https://github.com/IQVO/warehouse-harness-template <new-repo>
-cd <new-repo>
-rm -rf .git && git init
-bash scripts/new-service.sh <service-name> <richest-domain-aggregate-pkg> [<wms|wes> <event-context>]
-```
-
-Kafka-publishing/consuming services pass the last two arguments: the
-script then generates the fleet-mandatory CloudEvents 1.0 helper
-(`internal/adapters/kafka/cloudevents/`). CloudEvents is the only event
-envelope in this fleet — there is no flat/dual mode to configure.
-
-See `scripts/new-service.sh`'s header comment, or `HARNESS.md`'s
-"Instantiating this template" section, for the full checklist —
-substitution is only step one; `.claude/rules/*.md` content and
-`.gremlins.yaml`'s measured thresholds still need real code to fill in.
-A fresh scaffold also ships the runtime-binary and repo-root layout sensors
-(`internal/architecture/`) and a generated `Dockerfile`, `.dockerignore` and
-`docs/before-first-release.md`: work through that checklist before the first
-release.
+`iqvo-assets-control` is the design-time architecture registry and map of the IQVO
+[warehouse-systems](https://github.com/IQVO) fleet: a "Kiali for design time". It imports every
+published contract from GitHub (the ecosystem catalog and its OpenAPI/AsyncAPI copies, each repository's
+System Assets bundle `system/<version>/`, and each consumer's `contracts/pinned.json`) into immutable
+**Snapshots** of the **Landscape**: domains, applications, assets, operations, CloudEvents types, the
+relations between applications (each with its provenance and evidence) and the drift findings over them.
+It owns the snapshots, the derivation rules and the finding rules. It does **not** own any contract it
+reads (it is a Conformist to the ecosystem catalog and to every repository's published contracts), it
+does not observe runtime traffic, and it publishes and consumes no events. Strategic classification:
+Generic; `application.kind: platform`, domain `platform`.
 
 ## Disclaimer
 
-This project is a domain-driven design study. It is not associated with,
-endorsed by or affiliated with any company, and it uses no company's code,
-data, logos or trademarks. All names, figures and examples are illustrative
-or synthetic.
+This project is a domain-driven design study. It is not associated with, endorsed by or affiliated with any company, and it uses no company's code, data, logos or trademarks. All names, figures and examples are illustrative or synthetic.
 
 ## Documentation
 
-The template's own harness reference is [HARNESS.md](HARNESS.md) (every
-sensor's purpose, cost and lifecycle position). The fleet README standard and
-the other fleet rules this template delivers live in warehouse-docs
-(<https://iqvo.github.io/warehouse-docs/>) under agents/fleet — this repo
-carries their canonical copies under `.claude/rules/fleet/`.
+This repository has no docs site of its own yet; the fleet documentation lives in warehouse-docs
+(<https://iqvo.github.io/warehouse-docs/>).
 
-## Agent authority fitness tests
+| Page | Where |
+|---|---|
+| Bounded context, ubiquitous language, context map | [ADR 0001](docs/adr/0001-iqvo-assets-control-bounded-context.md) |
+| Sources and derivation rules, finding rules | [ADR 0002](docs/adr/0002-sources-and-derivation-rules.md) |
+| Snapshot persistence and import queue | [ADR 0003](docs/adr/0003-snapshot-persistence-and-import-queue.md) |
+| Domain model for agents | [.claude/rules/domain-model.md](.claude/rules/domain-model.md) |
+| REST routes and errors | [.claude/rules/rest-api.md](.claude/rules/rest-api.md), [apis/openapi.yaml](apis/openapi.yaml) |
+| Harness sensors | [HARNESS.md](HARNESS.md) |
 
-`internal/architecture/mcp_authority_fitness_test.go` is the portable, static
-check for the fleet rule `agent-authority`: every MCP tool and A2A skill
-declares a level L1..L4, write tools are at least L3, and an MCP server offers
-at least one resource and one prompt. It skips on a service with no MCP/A2A
-adapter. A repo not yet rolled parks only the resource/prompt check with a
-one-line file `internal/adapters/inbound/mcp/.agent-surface-pending`; L4
-needs a `//authority:L4 ADR-<n> ...` comment. Details and the accepted
-declaration shape: HARNESS.md, "Agent authority declarations". The file is
-copied per repo in a rollout wave (it is not in `MANAGED`).
+## Architecture
 
-A surface whose charter is read-only also adopts the read-only sensor template
-`templates/architecture/agent_readonly_*.go.tmpl` (two verbatim files plus the
-repo's config). It refuses write use cases, write and raw-SQL methods, alias
-and dot imports of guarded packages, and raw database drivers in the adapter
-and its `cmd/` root. See HARNESS.md, "Read-only agent surfaces".
+Hexagonal, enforced by `internal/architecture/architecture_test.go` (`make arch-test`):
+
+```
+cmd/api                          wiring: REST server + import worker (the only binary)
+internal/domain/landscape        model, derivation (catalog + specs, bundles, pins), graph, impact, diff
+internal/domain/snapshot         the Snapshot aggregate (pending -> importing -> completed | failed)
+internal/domain/finding          table-driven finding rules
+internal/domain/bundle           pushed System Assets bundles (validated, immutable)
+internal/application/ports       SnapshotRepository, LandscapeReader, SourceFetcher, BundleStore, Clock, IDs
+internal/application/usecases    import, push, and every read
+internal/adapters/inbound/http   REST (net/http ServeMux, problem+json)
+internal/adapters/outbound/github    ecosystem tarball, catalog evaluation (goja), bundles, pins
+internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention
+internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
+```
+
+A cmd/ binary never imports the in-memory test double (`TestRuntimeBinaryHasNoInMemoryAdapters`).
+
+## Integration
+
+No Kafka in v1: no topic, no CloudEvents published or consumed (ADR 0001). The service reads GitHub
+over HTTPS only:
+
+| Source | What | Becomes |
+|---|---|---|
+| `IQVO/ecosystem` tarball at `ECOSYSTEM_REF` | `catalog.contexts.mjs` (evaluated with goja), `specs/<ctx>/asyncapi.yaml`, `openapi*.yaml`, `specs/no-consumer-reasons.yaml` | domains, bounded contexts, assets, event types, `derived` relations |
+| every `IQVO/<repo>` | highest-SemVer `system/<version>/` bundle | the application's assets, `declared` relations |
+| every `IQVO/<repo>` | `contracts/pinned.json` | `pinned` relations |
+| `POST /v1/system-bundles` | a pushed bundle | outranks the GitHub bundle of the same application when newer |
+
+The CloudEvents type rule mirrors the ecosystem orphan sensor: in
+`com.warehouse.wms.product-master.product.ProductClassified` the segment after the org names the
+producing context, and a type is produced by the owner of the channel it is declared on.
+
+## Running it
+
+```bash
+docker run -d --rm --name iac-pg -e POSTGRES_PASSWORD=pg -p 55432:5432 postgres:17
+DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres?sslmode=disable \
+  GITHUB_TOKEN=$(gh auth token) IMPORT_INTERVAL=0 HTTP_ADDR=:18080 go run ./cmd/api
+curl -XPOST localhost:18080/v1/snapshots
+docker stop iac-pg
+```
+
+### Configuration (`cmd/api`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | (required) | PostgreSQL; the binary refuses to boot without it |
+| `MIGRATIONS_DATABASE_URL` | `DATABASE_URL` | the role that runs migrations/ at boot |
+| `HTTP_ADDR` | `:8080` | REST listen address |
+| `IMPORT_INTERVAL` | `1h` | periodic import; `0` = only on request |
+| `IMPORT_POLL_INTERVAL` | `5s` | how often the worker looks for queued imports |
+| `SNAPSHOT_RETENTION` | `50` | completed snapshots kept |
+| `ECOSYSTEM_REPOSITORY` | `IQVO/ecosystem` | the catalog repository |
+| `ECOSYSTEM_REF` | `develop` | its branch |
+| `GITHUB_ORG` | `IQVO` | the organisation scanned for bundles and pins |
+| `GITHUB_TOKEN` | (none) | optional; raises the GitHub rate limit (60/h unauthenticated is too few for a full import) |
+| `GITHUB_API_URL`, `GITHUB_RAW_URL` | GitHub | overridden only by tests |
+
+## Observability
+
+Structured JSON logs (`log/slog`) for every import (snapshot id, counts, failure reason) and every
+5xx. `/healthz` is liveness, `/readyz` pings PostgreSQL. No OpenTelemetry exporter is wired in v1.
+
+## API
+
+Spec: [apis/openapi.yaml](apis/openapi.yaml) (OpenAPI 3.0.3, linted with the fleet REST guideline
+ruleset). Routes: snapshots (list, request, get, diff), system-bundles (push), domains, applications,
+events, relations, graph, impact, findings, search; every read takes `?snapshot=` (default `latest`).
+Errors are RFC 9457 problem+json; POSTs honour `Idempotency-Key`. Unauthenticated, like every fleet
+endpoint. The full route -> use case table: [.claude/rules/rest-api.md](.claude/rules/rest-api.md).
 
 ## Local development / quality gate
 
-`make check` runs the template's self-test (the same target new services
-inherit); lefthook runs fmt/lint/vet on pre-commit and the full check on
-pre-push.
+`make check` (fmt-check, vet, build, lint, test) runs on lefthook pre-push; `make check-all` adds
+coverage (90% gate over internal/domain and internal/application), arch-test and bdd.
+`make integration` needs only Docker (testcontainers). `make mutation` runs gremlins on
+internal/domain/landscape with the thresholds in `.gremlins.yaml`.
 
 ## Tests
 
-The template ships the architecture fitness tests and harness sensors a new
-service starts from (see HARNESS.md); CI runs the self-test workflow on every
-PR.
+- Unit: `internal/domain/...`, `internal/application/...`, the GitHub adapter against an httptest fake
+  serving real ecosystem fixture copies (`internal/testkit/fakegithub`), and the REST adapter, whose
+  every answer is validated against apis/openapi.yaml.
+- BDD: `features/landscape.feature` (godog, `TestFeatures`): import, provenance, graph, impact,
+  findings, pushed bundles, diff, failure.
+- Integration (`-tags=integration`, testcontainers PostgreSQL): the postgres adapter round trip, the
+  SKIP LOCKED claim, retention, bundles, and `cmd/api` end to end.
+- CI jobs (`.github/workflows/ci.yml`): lint, guide-lint, complexity, file-length, test, bdd,
+  integration, mutation-fast, mutation (scheduled), drift, api-lint, pinned-contracts, vuln, chart-tests,
+  arch-test, spec-breaking, docker-publish, release. Required on develop: lint, test, bdd, integration,
+  mutation-fast, vuln, api-lint, arch-test, file-length.
+
+## Architecture Decision Records
+
+3 ADRs in [docs/adr](docs/adr):
+
+1. [0001 iqvo-assets-control: a design-time architecture registry](docs/adr/0001-iqvo-assets-control-bounded-context.md)
+2. [0002 Sources and derivation rules](docs/adr/0002-sources-and-derivation-rules.md)
+3. [0003 Snapshot persistence and the import queue](docs/adr/0003-snapshot-persistence-and-import-queue.md)
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
