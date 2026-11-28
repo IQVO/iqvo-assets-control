@@ -88,7 +88,7 @@ function toElements(g: Graph, boxes: boolean, rankBadges: boolean, attention: Se
     if (isBox && !boxes) continue;
     const tint = domainTint(n.domainId ?? n.parent ?? n.id);
     const scale = Math.sqrt(n.metrics.inbound / maxIn);
-    const size = n.type === "event" ? 10 : n.type === "domain" ? 54 + 40 * scale : 20 + 28 * scale;
+    const size = n.type === "event" ? 10 : n.type === "domain" ? 70 + 40 * scale : 20 + 28 * scale;
     const label = rankBadges && n.metrics.rank && n.type !== "event" && !isBox ? `#${n.metrics.rank} ${n.label}` : n.label;
     els.push({
       group: "nodes",
@@ -164,7 +164,7 @@ function stylesheet(compact: boolean, edgeLabels: boolean): StylesheetJson {
     { selector: 'node[type = "event"]', style: { "background-color": C.mint, "border-width": 0, "font-size": 8.5, "min-zoomed-font-size": 10, color: C.mutedDark, "text-max-width": "100px" } },
     {
       selector: 'node[type = "domain"]',
-      style: { "background-color": "data(tint)", "background-opacity": 0.16, "border-width": 1.5, "text-valign": "center", "text-margin-y": 0, "font-weight": 650, "font-size": 12, "text-max-width": "110px", "text-wrap": "wrap" },
+      style: { "background-color": "data(tint)", "background-opacity": 0.16, "border-width": 1.5, "text-valign": "center", "text-margin-y": 0, "font-weight": 650, "font-size": 11.5, "text-max-width": "64px", "text-wrap": "wrap" },
     },
     {
       selector: 'node[type = "box"]',
