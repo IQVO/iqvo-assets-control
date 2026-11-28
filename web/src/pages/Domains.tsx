@@ -1,31 +1,54 @@
 import { useParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
-import type { Domain, DomainDetail, List } from "../api/types";
-import { appPath, AssetKinds, Async, Num, PageHeader, SLink } from "../components/ui";
-import { KIND_LABEL } from "../lib/format";
+import type { Domain, DomainList, SystemList } from "../api/types";
+import { ResourcePage } from "../components/ResourcePage";
+import { Async, DomainChip, PageHeader, RefChips, RefLink, SLink } from "../components/ui";
+import { SYSTEM_KIND_LABEL } from "../lib/format";
 import { tintClass } from "../lib/theme";
 
+const COUNTS: [keyof Domain["counts"], string, string][] = [
+  ["systems", "systems", "/systems"],
+  ["services", "services", "/services"],
+  ["events", "events", "/events"],
+  ["commands", "commands", "/commands"],
+  ["queries", "queries", "/queries"],
+  ["channels", "channels", "/channels"],
+  ["flows", "flows", "/flows"],
+  ["findings", "findings", "/findings"],
+];
+
 export function DomainsIndex() {
-  const d = useApi<List<Domain>>("/v1/domains");
+  const d = useApi<DomainList>("/v1/domains");
   return (
     <>
-      <PageHeader eyebrow="Landscape" title="Domains" sub="EventCatalog domains and the fleet-level groupings around them. Each one is a box in the graph." />
+      <PageHeader eyebrow="Catalog" title="Domains" sub="Business boundaries of the fleet (EventCatalog domains), each with the systems that implement it." />
       <Async state={d}>
-        {(data) => (
+        {(list) => (
           <div className="grid grid--3">
-            {data.items.map((x) => (
-              <section key={x.id} className={`card ${tintClass(x.id)}`} aria-labelledby={`d-${x.id}`}>
-                <div className="card__head">
-                  <h2 id={`d-${x.id}`}>
-                    <SLink to={`/domains/${encodeURIComponent(x.id)}`}>{x.name}</SLink>
-                  </h2>
-                  <span className="chip chip--domain chip--mono">{x.id}</span>
-                </div>
-                <p className="muted">{x.summary}</p>
-                <p className="section num">
-                  {x.applicationCount} applications · {x.eventTypeCount} event types{x.typeOrg ? ` · ${x.typeOrg}` : ""}
-                </p>
-              </section>
+            {list.items.map((x) => (
+              <article key={x.id} className={`card dcard ${tintClass(x.id)}`} aria-labelledby={`d-${x.id}`}>
+                <h2 id={`d-${x.id}`} className="dcard__name">
+                  <SLink to={`/domains/${encodeURIComponent(x.id)}`}>{x.name}</SLink>
+                  <span className="chip chip--mono">v{x.version}</span>
+                </h2>
+                {x.summary && <p className="dcard__sum">{x.summary}</p>}
+                <dl className="dcard__grid">
+                  {COUNTS.map(([k, label, base]) => (
+                    <div key={k} className={k === "findings" && x.counts.findings ? "attn-text" : undefined}>
+                      <dt>{label}</dt>
+                      <dd>
+                        <SLink to={k === "findings" ? base : `${base}?domain=${encodeURIComponent(x.id)}`}>{x.counts[k].toLocaleString("en")}</SLink>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {x.subdomains.length > 0 && (
+                  <p className="chips">
+                    <span className="muted">Subdomains</span>
+                    <RefChips refs={x.subdomains} />
+                  </p>
+                )}
+              </article>
             ))}
           </div>
         )}
@@ -36,96 +59,48 @@ export function DomainsIndex() {
 
 export default function DomainPage() {
   const { id = "" } = useParams();
-  const d = useApi<DomainDetail>(`/v1/domains/${encodeURIComponent(id)}`);
+  const d = useApi<Domain>(`/v1/domains/${encodeURIComponent(id)}`);
+  const systems = useApi<SystemList>("/v1/systems", { domain: id });
   return (
-    <Async state={d} rows={6}>
+    <Async state={d}>
       {(x) => (
-        <>
-          <PageHeader
-            eyebrow={
-              <>
-                <SLink to="/domains">Domains</SLink> <span aria-hidden="true">/</span> <span className="mono">{x.id}</span>
-              </>
-            }
-            title={x.name}
-            sub={x.summary}
-            actions={
-              <>
-                <SLink className="btn btn--solid" to={`/graph?domains=${encodeURIComponent(x.id)}`}>
-                  Domain in graph
-                </SLink>
-                <SLink className="btn btn--ghost" to={`/events?domain=${encodeURIComponent(x.id)}`}>
-                  Its events
-                </SLink>
-              </>
-            }
-          />
-          <div className={`dark hero ${tintClass(x.id)}`}>
-            {x.description && <p>{x.description}</p>}
-            <div className="stats">
-              {(
-                [
-                  ["Applications", x.applicationCount],
-                  ["Event types", x.eventTypeCount],
-                  ["Inbound relations", x.inbound],
-                  ["Outbound relations", x.outbound],
-                ] as const
-              ).map(([l, n]) => (
-                <div key={l} className="stat">
-                  <span className="stat__n">{n}</span>
-                  <span className="stat__l">{l}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="card card--flush">
-            <div className="tbl-wrap">
-              <table className="tbl">
-                <caption className="sr">Applications in {x.name}</caption>
-                <thead>
-                  <tr>
-                    <th>Application</th>
-                    <th className="hide-md">Kind</th>
-                    <th className="num">Publishes</th>
-                    <th className="num hide-sm">Consumes</th>
-                    <th className="num">In</th>
-                    <th className="num hide-sm">Out</th>
-                    <th className="hide-md">Assets</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {x.applications.map((a) => (
-                    <tr key={a.id}>
-                      <td>
-                        <SLink to={appPath(a.id)}>{a.name}</SLink>
-                        <span className="sub clamp">{a.purpose}</span>
-                      </td>
-                      <td className="hide-md nowrap">
-                        {KIND_LABEL[a.kind]}
-                        {a.classification && <span className="sub">{a.classification}</span>}
-                      </td>
-                      <td className="num">
-                        <Num n={a.counts.publishes} />
-                      </td>
-                      <td className="num hide-sm">
-                        <Num n={a.counts.consumes} />
-                      </td>
-                      <td className="num">
-                        <Num n={a.counts.inbound} />
-                      </td>
-                      <td className="num hide-sm">
-                        <Num n={a.counts.outbound} />
-                      </td>
-                      <td className="hide-md">
-                        <AssetKinds kinds={a.assetKinds} />
-                      </td>
-                    </tr>
+        <ResourcePage
+          type={x.parent ? "subdomain" : "domain"}
+          id={x.id}
+          name={x.name}
+          version={x.version}
+          owners={x.owners}
+          summary={x.summary}
+          description={x.description}
+          quick={[
+            { label: "Parent", value: x.parent ? <DomainChip r={x.parent} /> : undefined },
+            { label: "Subdomains", value: x.subdomains.length ? <RefChips refs={x.subdomains} /> : undefined },
+            ...COUNTS.map(([k, label]) => ({ label: label[0].toUpperCase() + label.slice(1), value: x.counts[k].toLocaleString("en") })),
+          ]}
+        >
+          <section className="section" aria-labelledby="sys-title">
+            <h2 className="section-title" id="sys-title">
+              Systems <span className="count">{x.counts.systems}</span>
+            </h2>
+            <Async state={systems}>
+              {(s) => (
+                <ul className="cardlist">
+                  {s.items.map((y) => (
+                    <li key={y.id} className="card cardlist__item">
+                      <RefLink r={{ type: "system", id: y.id, name: y.name }} className="row__title" />
+                      <span className="chips">
+                        {y.kind && <span className="chip">{SYSTEM_KIND_LABEL[y.kind] ?? y.kind}</span>}
+                        {y.classification && <span className="chip">{y.classification}</span>}
+                        <span className="muted">{y.services.length} services</span>
+                      </span>
+                      {y.summary && <p className="clamp muted">{y.summary}</p>}
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
+                </ul>
+              )}
+            </Async>
+          </section>
+        </ResourcePage>
       )}
     </Async>
   );

@@ -308,6 +308,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - name: Generated API types are current (src/api/types.ts from apis/openapi.yaml)
+        run: npm run check:types
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

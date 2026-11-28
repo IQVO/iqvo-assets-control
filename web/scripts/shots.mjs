@@ -3,40 +3,63 @@
 // Playwright's Chromium and reports horizontal overflow, console errors and
 // CSP violations.
 //
-//   BASE_URL=http://localhost:5181 OUT=../shots [PW_EXECUTABLE=<chromium>] node scripts/shots.mjs [filter]
+//   BASE_URL=http://localhost:5181 OUT=../shots MODE=mock [PW_EXECUTABLE=<chromium>] node scripts/shots.mjs [filter]
 //
-// Run against `npm run preview:mock` (production-like bundle + the production
-// CSP header + mock API) or `npm run dev:mock`.
+// MODE=mock (default) runs against `npm run preview:mock` / `dev:mock` and
+// adds ?mock=normal; MODE=live against the real API (`npm run dev` with
+// API_PROXY + API_STRIP, or the cluster).
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:5181").replace(/\/$/, "");
 const OUT = path.resolve(process.env.OUT ?? "shots");
+const MOCK = (process.env.MODE ?? "mock") === "mock";
 const filter = process.argv[2];
 const WIDTHS = (process.env.WIDTHS ?? "1440,1024,390").split(",").map(Number);
 const HEIGHT = { 1440: 900, 1024: 768, 390: 844 };
+const enc = encodeURIComponent;
+const EVENT = "com.retailnetwork.logistics.node-topology.node.NodeRegistered";
 
 const ROUTES = [
   ["overview", "/"],
-  ["graph-application", "/graph"],
-  ["graph-domain", "/graph?g=domain"],
-  ["graph-event", "/graph?g=event&domains=wms"],
-  ["graph-focus", "/graph?focus=inventory-storage&depth=1&sel=inventory-storage&labels=1"],
-  ["graph-find", "/graph?find=inbound%20%3E%3D%205&rank=1&hide=kind%20%3D%20platform"],
-  ["applications", "/applications"],
-  ["application-detail", "/applications/warehouse-planning"],
-  ["application-relations", "/applications/warehouse-planning#inbound"],
-  ["events", "/events?q=Stock"],
-  ["event-detail", `/events/${encodeURIComponent("com.warehouse.wms.inventory-storage.stock.StockRelocated")}`],
+  ["graph-systems", "/graph"],
+  ["graph-systems-detail2", "/graph?detail=2"],
+  ["graph-domains", "/graph?lens=domains"],
+  ["graph-services", "/graph?lens=services"],
+  ["graph-message-flow", "/graph?lens=message-flow"],
+  ["graph-teams", "/graph?lens=teams"],
+  ["graph-all", "/graph?lens=all"],
+  ["graph-focus", `/graph?focus=${enc("system:inventory-storage")}&depth=2`],
+  ["graph-focus-event", `/graph?lens=message-flow&focus=${enc(`event:${EVENT}`)}`],
+  ["graph-topology", "/graph?mode=topology"],
   ["domains", "/domains"],
-  ["domain-detail", "/domains/wes"],
-  ["impact", `/impact?target=${encodeURIComponent("application:product-master")}&depth=3`],
+  ["domain-detail", "/domains/wms"],
+  ["systems", "/systems"],
+  ["system-detail", "/systems/inventory-storage"],
+  ["system-resources", "/systems/inventory-storage?tab=resources"],
+  ["services", "/services"],
+  ["service-detail", "/services/inventory-storage-api"],
+  ["events", "/events"],
+  ["event-detail", `/events/${enc(EVENT)}`],
+  ["event-resources", `/events/${enc(EVENT)}?tab=resources`],
+  ["commands", "/commands"],
+  ["command-detail", "/commands/amr-fleet-control-api-cancelLeg"],
+  ["queries", "/queries"],
+  ["channels", "/channels"],
+  ["channel-detail", "/channels/amrFleetControlEvents"],
+  ["flows", "/flows"],
+  ["flow-detail", "/flows/problem-solve-intake?group=system"],
+  ["flow-walk", "/flows/acknowledgement-and-inbound-observation"],
+  ["entities", "/entities"],
+  ["entity-detail", `/entities/${enc("amr-fleet-control.fleet")}`],
+  ["owners", "/owners"],
+  ["owner-detail", "/owners/claudioed"],
+  ["impact", `/impact?target=${enc("system:inventory-storage")}&depth=3`],
   ["findings", "/findings"],
   ["snapshots", "/snapshots"],
-  ["search", "/applications"],
-  ["empty", "/?mock=empty"],
-  ["error", "/applications?mock=error"],
+  ["search", "/systems"],
+  ...(MOCK ? [["empty", "/?mock=empty"], ["error", "/systems?mock=error"]] : []),
 ];
 
 fs.mkdirSync(OUT, { recursive: true });
@@ -52,27 +75,37 @@ for (const width of WIDTHS) {
       if (m.type() === "error" || /Content Security Policy|Refused to/.test(m.text())) problems.push(m.text().slice(0, 300));
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-    // reset mock scenario per page (it sticks in sessionStorage)
-    const url = `${BASE}${route.includes("mock=") ? route : `${route}${route.includes("?") ? "&" : "?"}mock=normal`}`;
-    await page.goto(url, { waitUntil: "networkidle" });
-    await page.waitForTimeout(name.startsWith("graph") ? 2500 : 600);
+    const url = `${BASE}${!MOCK || route.includes("mock=") ? route : `${route}${route.includes("?") ? "&" : "?"}mock=normal`}`;
+    const t0 = Date.now();
+    await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
+    // ready = the page has its heading, no loading skeleton or spinner, and every graph canvas laid out
+    await page
+      .waitForFunction(
+        () => !!document.querySelector("main h1, main h2") && !document.querySelector(".gspin, .loading") && ![...document.querySelectorAll('[role="application"]')].some((c) => c.getAttribute("aria-busy") === "true"),
+        null,
+        { timeout: 60000 },
+      )
+      .catch(() => problems.push("still loading after 60 s"));
+    await page.waitForTimeout(name.startsWith("graph") ? 600 : 300);
+    const ms = Date.now() - t0;
     if (name === "search") {
       await page.keyboard.press("/");
-      await page.keyboard.type("inventory");
-      await page.waitForTimeout(700);
+      await page.keyboard.type("stock");
+      await page.waitForTimeout(800);
     }
-    if (name === "application-relations") {
-      await page.getByRole("tab", { name: /Inbound/ }).click();
-      await page.waitForTimeout(300);
+    if (name === "flow-walk") {
+      await page.getByRole("button", { name: "Start" }).click();
+      await page.getByRole("button", { name: "Next" }).click().catch(() => {});
+      await page.waitForTimeout(500);
     }
-    const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, h: document.documentElement.scrollHeight }));
+    const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     const file = path.join(OUT, `${name}-${width}.png`);
     await page.screenshot({ path: file, fullPage: !name.startsWith("graph") && name !== "search" });
-    report.push({ name, width, overflow: m.sw > m.cw ? m.sw - m.cw : 0, problems, file });
+    report.push({ name, width, ms, overflow: m.sw > m.cw ? m.sw - m.cw : 0, problems, file });
     await page.close();
   }
   await ctx.close();
 }
 await browser.close();
-for (const r of report) console.log(`${r.overflow ? "OVERFLOW " + r.overflow + "px " : ""}${r.problems.length ? "PROBLEMS " : ""}${r.name}@${r.width} ${r.problems.join(" | ")}`);
+for (const r of report) console.log(`${r.overflow ? `OVERFLOW ${r.overflow}px ` : ""}${r.problems.length ? "PROBLEMS " : ""}${r.name}@${r.width} ${r.ms}ms ${r.problems.join(" | ")}`);
 fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 1));

@@ -7,6 +7,10 @@ describe("runtime config", () => {
     expect(() => parseConfig({})).toThrow(/apiBaseUrl/);
     expect(() => parseConfig(null)).toThrow(/object/);
   });
+  it("keeps an optional catalogOrigin for the EventCatalog deep links", () => {
+    expect(parseConfig({ apiBaseUrl: "/api", catalogOrigin: "https://catalog.example/" })).toEqual({ apiBaseUrl: "/api", catalogOrigin: "https://catalog.example" });
+    expect(parseConfig({ apiBaseUrl: "/api", catalogOrigin: "" })).toEqual({ apiBaseUrl: "/api" });
+  });
   it("loads config.json relative to the base path", async () => {
     const calls: string[] = [];
     const fetcher = (async (url: string) => {

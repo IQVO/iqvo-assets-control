@@ -1,222 +1,196 @@
-import { useSearchParams } from "react-router-dom";
+import { useState } from "react";
 import { useApi } from "../api/hooks";
-import type { Finding, Relation, Snapshot, SnapshotDiff } from "../api/types";
-import { RelationItem } from "../components/Relations";
+import type { Changes, SnapshotDiff } from "../api/types";
 import { useSnapshots } from "../components/Shell";
-import { appPath, Async, Empty, eventPath, Loading, ErrorState, PageHeader, RequestImportButton, SevBadge, SLink, StatusTag } from "../components/ui";
-import { dateTime, duration, shortSha, shortType } from "../lib/format";
+import { Async, PageHeader, RefLink, RequestImportButton, SevBadge, SLink, StatusTag } from "../components/ui";
+import { dateTime, duration, relativeTime, shortSha } from "../lib/format";
+import { refPath } from "../lib/paths";
 
-function DiffList<T>({ title, plus, minus, render, empty = "none" }: { title: string; plus: T[]; minus: T[]; render: (x: T) => React.ReactNode; empty?: string }) {
-  return (
-    <div className="diff__col">
-      <h3>
-        {title}
-        <span className="plus">+{plus.length}</span>
-        <span className="minus">−{minus.length}</span>
-      </h3>
-      {plus.length + minus.length === 0 ? (
-        <p className="muted">{empty}</p>
-      ) : (
-        <ul className="diff__list">
-          {plus.map((x, i) => (
-            <li key={`p${i}`}>
-              <span className="plus" aria-label="added">
-                +
-              </span>
-              <span>{render(x)}</span>
-            </li>
-          ))}
-          {minus.map((x, i) => (
-            <li key={`m${i}`}>
-              <span className="minus" aria-label="removed">
-                −
-              </span>
-              <span>{render(x)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+const CATS: { key: keyof Pick<SnapshotDiff, "domains" | "systems" | "services" | "messages" | "channels" | "flows">; label: string; type: string }[] = [
+  { key: "domains", label: "Domains", type: "domain" },
+  { key: "systems", label: "Systems", type: "system" },
+  { key: "services", label: "Services", type: "service" },
+  { key: "messages", label: "Messages", type: "message" },
+  { key: "channels", label: "Channels", type: "channel" },
+  { key: "flows", label: "Flows", type: "flow" },
+];
+
+function idLink(type: string, id: string, link: boolean) {
+  if (!link) return <span className="mono">{id}</span>;
+  // a message id says nothing about its kind: a CloudEvents type is an event, the rest open as commands (the page resolves either)
+  const t = type === "message" ? (/^com\.[a-z]+\./.test(id) ? "event" : "command") : type;
+  const to = refPath({ type: t as "event", id });
+  return to ? (
+    <SLink to={to} className="mono">
+      {id}
+    </SLink>
+  ) : (
+    <span className="mono">{id}</span>
   );
 }
 
-function DiffView({ from, to }: { from: string; to: string }) {
+function ChangeList({ c, type }: { c: Changes; type: string }) {
+  const rows: [string, string, boolean][] = [...c.added.map((x) => ["+", x, true] as [string, string, boolean]), ...c.removed.map((x) => ["−", x, false] as [string, string, boolean]), ...c.changed.map((x) => ["~", x, true] as [string, string, boolean])];
+  if (!rows.length) return <p className="muted">No change.</p>;
+  return (
+    <ul className="diff__list">
+      {rows.map(([s, id, link]) => (
+        <li key={`${s}${id}`}>
+          <span className={s === "+" ? "plus" : s === "~" ? "tilde" : "minus"} aria-label={s === "+" ? "added" : s === "~" ? "changed" : "removed"}>
+            {s}
+          </span>
+          {idLink(type, id, link)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Diff({ to, from }: { to: string; from: string }) {
   const d = useApi<SnapshotDiff>(`/v1/snapshots/${encodeURIComponent(to)}/diff`, { against: from }, { snapshot: false });
   return (
-    <Async state={d} rows={6}>
-      {(x) => {
-        const total = x.applications.added.length + x.applications.removed.length + x.applications.changed.length + x.eventTypes.added.length + x.eventTypes.removed.length + x.relations.added.length + x.relations.removed.length + x.findings.opened.length + x.findings.resolved.length;
-        return (
-          <section className="card" aria-labelledby="diff-title">
-            <div className="card__head">
-              <h2 id="diff-title">
-                <span className="mono">{x.from.id}</span> → <span className="mono">{x.to.id}</span>
-              </h2>
-              <span className="card__note">{total === 0 ? "identical landscapes" : `${total} changes`}</span>
-            </div>
-            <div className="diff">
-              <div className="diff__col">
-                <h3>
-                  Applications <span className="plus">+{x.applications.added.length}</span>
-                  <span className="minus">−{x.applications.removed.length}</span>
-                  <span className="tilde">~{x.applications.changed.length}</span>
+    <Async state={d}>
+      {(x) => (
+        <div className="grid">
+          <p className="muted">
+            From <span className="mono">{x.from.id}</span> to <span className="mono">{x.to.id}</span>
+          </p>
+          <div className="diff">
+            {CATS.map((c) => (
+              <section key={c.key} className="diff__col card" aria-labelledby={`diff-${c.key}`}>
+                <h3 id={`diff-${c.key}`}>
+                  {c.label}
+                  <span className="muted num">
+                    +{x[c.key].added.length} −{x[c.key].removed.length} ~{x[c.key].changed.length}
+                  </span>
                 </h3>
-                <ul className="diff__list">
-                  {x.applications.added.map((a) => (
-                    <li key={`a${a}`}>
-                      <span className="plus">+</span>
-                      <SLink to={appPath(a)}>{a}</SLink>
-                    </li>
-                  ))}
-                  {x.applications.removed.map((a) => (
-                    <li key={`r${a}`}>
-                      <span className="minus">−</span>
-                      <span className="mono">{a}</span>
-                    </li>
-                  ))}
-                  {x.applications.changed.map((a) => (
-                    <li key={`c${a}`}>
-                      <span className="tilde">~</span>
-                      <SLink to={appPath(a)}>{a}</SLink>
-                    </li>
-                  ))}
-                  {x.applications.added.length + x.applications.removed.length + x.applications.changed.length === 0 && <li className="muted">none</li>}
-                </ul>
-              </div>
-              <DiffList title="Event types" plus={x.eventTypes.added} minus={x.eventTypes.removed} render={(t: string) => <SLink to={eventPath(t)} className="mono">{shortType(t)}</SLink>} />
-              <DiffList
-                title="Relations"
-                plus={x.relations.added}
-                minus={x.relations.removed}
-                render={(r: Relation) => (
-                  <span className="mono">
-                    {r.from} → {r.to} · {r.technology}/{r.provenance}
-                  </span>
-                )}
-              />
-              <DiffList
-                title="Findings"
-                plus={x.findings.opened}
-                minus={x.findings.resolved}
-                render={(f: Finding) => (
-                  <span>
-                    <SevBadge s={f.severity} /> <span className="mono">{f.code}</span> {f.subjectId}
-                  </span>
-                )}
-              />
-            </div>
-            {x.relations.added.some((r) => r.business) && (
-              <div className="section">
-                <h3 className="section-title">New declared relations</h3>
-                <ul className="card card--flush">
-                  {x.relations.added
-                    .filter((r) => r.business)
-                    .slice(0, 5)
-                    .map((r) => (
-                      <RelationItem key={r.id} r={r} />
-                    ))}
-                </ul>
-              </div>
-            )}
-          </section>
-        );
-      }}
+                <ChangeList c={x[c.key]} type={c.type} />
+              </section>
+            ))}
+            <section className="diff__col card" aria-labelledby="diff-rels">
+              <h3 id="diff-rels">
+                Relationships
+                <span className="muted num">
+                  +{x.relationships.added.length} −{x.relationships.removed.length}
+                </span>
+              </h3>
+              <ul className="diff__list">
+                {[...x.relationships.added.map((r) => ["+", r] as const), ...x.relationships.removed.map((r) => ["−", r] as const)].map(([s, r]) => (
+                  <li key={`${s}${r.id}`}>
+                    <span className={s === "+" ? "plus" : "minus"}>{s}</span>
+                    <span>
+                      <RefLink r={r.from} /> <span className="muted">{r.type}</span> <RefLink r={r.to} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="diff__col card" aria-labelledby="diff-fnd">
+              <h3 id="diff-fnd">
+                Findings
+                <span className="muted num">
+                  opened {x.findings.opened.length} · resolved {x.findings.resolved.length}
+                </span>
+              </h3>
+              <ul className="diff__list">
+                {[...x.findings.opened.map((f) => ["+", f] as const), ...x.findings.resolved.map((f) => ["−", f] as const)].map(([s, f]) => (
+                  <li key={`${s}${f.id}`}>
+                    <span className={s === "+" ? "minus" : "plus"}>{s === "+" ? "opened" : "resolved"}</span>
+                    <span>
+                      <SevBadge s={f.severity} /> <span className="mono">{f.code}</span> {f.message}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </div>
+      )}
     </Async>
   );
 }
 
 export default function Snapshots() {
-  const snaps = useSnapshots();
-  const [sp, setSp] = useSearchParams();
-  if (snaps.error) return <ErrorState error={snaps.error} onRetry={snaps.reload} />;
-  if (!snaps.data) return <Loading rows={6} />;
-  const items: Snapshot[] = snaps.data.items;
-  const completed = items.filter((s) => s.status === "completed");
-  const to = sp.get("to") ?? completed[0]?.id;
-  const from = sp.get("from") ?? completed[1]?.id;
-  const setPair = (k: "from" | "to", v: string) => {
-    const next = new URLSearchParams(sp);
-    next.set(k, v);
-    if (k === "to" && !next.get("from") && from) next.set("from", from);
-    if (k === "from" && !next.get("to") && to) next.set("to", to);
-    setSp(next, { replace: true });
-  };
+  const s = useSnapshots();
+  const completed = (s.data?.items ?? []).filter((x) => x.status === "completed");
+  const [to, setTo] = useState<string>();
+  const [from, setFrom] = useState<string>();
+  const toId = to ?? completed[0]?.id;
+  const fromId = from ?? completed.find((x) => x.id !== toId)?.id;
   return (
     <>
-      <PageHeader eyebrow="History" title="Snapshots" sub="Each import freezes the landscape. Completed snapshots never change; pick two to see what moved between them." actions={<RequestImportButton />} />
-      {items.length === 0 ? (
-        <Empty title="No snapshot yet — request an import">The first import reads the ecosystem catalog, system bundles and pinned contracts from GitHub.</Empty>
-      ) : (
-        <div className="card card--flush">
-          <div className="tbl-wrap">
-            <table className="tbl">
-              <caption className="sr">Snapshot history, newest first</caption>
-              <thead>
-                <tr>
-                  <th>Snapshot</th>
-                  <th>Status</th>
-                  <th className="hide-sm">Completed</th>
-                  <th className="hide-md">Took</th>
-                  <th className="hide-md num">Apps</th>
-                  <th className="hide-md num">Events</th>
-                  <th className="hide-md num">Relations</th>
-                  <th className="hide-sm num">Findings</th>
-                  <th>Compare</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((s) => {
-                  const eco = s.sources.find((x) => x.kind === "ecosystem");
-                  return (
-                    <tr key={s.id}>
-                      <td>
-                        {s.status === "completed" ? <SLink to={`/?snapshot=${encodeURIComponent(s.id)}`} className="id">{s.id}</SLink> : <span className="id">{s.id}</span>}
-                        <span className="sub">
-                          requested {dateTime(s.requestedAt)}
-                          {eco ? ` · ecosystem@${shortSha(eco.commit)}` : ""}
-                        </span>
-                        {s.failureReason && <span className="sub attn-text">{s.failureReason}</span>}
-                      </td>
-                      <td>
-                        <StatusTag s={s.status} />
-                      </td>
-                      <td className="hide-sm nowrap">{s.status === "completed" ? dateTime(s.completedAt) : "—"}</td>
-                      <td className="hide-md nowrap">{duration(s.startedAt, s.completedAt || undefined)}</td>
-                      <td className="hide-md num">{s.stats?.applications ?? "—"}</td>
-                      <td className="hide-md num">{s.stats?.eventTypes ?? "—"}</td>
-                      <td className="hide-md num">{s.stats?.relations ?? "—"}</td>
-                      <td className="hide-sm num">{s.stats?.findings ?? "—"}</td>
-                      <td className="nowrap">
-                        {s.status === "completed" && (
-                          <span className="chips">
-                            <label className="radio">
-                              <input type="radio" name="from" checked={from === s.id} onChange={() => setPair("from", s.id)} aria-label={`Compare from ${s.id}`} />
-                              from
-                            </label>
-                            <label className="radio">
-                              <input type="radio" name="to" checked={to === s.id} onChange={() => setPair("to", s.id)} aria-label={`Compare to ${s.id}`} />
-                              to
-                            </label>
-                          </span>
-                        )}
-                      </td>
+      <PageHeader eyebrow="Analysis" title="Snapshots" sub="Every import of the sources, frozen: what was read at which commit, what it found, and what changed between two of them." actions={<RequestImportButton variant="ghost" />} />
+      <Async state={s}>
+        {(list) => (
+          <>
+            <div className="card card--flush">
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <caption className="sr">Snapshots, newest request first</caption>
+                  <thead>
+                    <tr>
+                      <th>Snapshot</th>
+                      <th>Status</th>
+                      <th className="hide-sm">Sources</th>
+                      <th className="hide-md">Stats</th>
+                      <th>Compare</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-      <div className="section">
-        {from && to && from !== to ? (
-          <DiffView from={from} to={to} />
-        ) : completed.length < 2 ? (
-          <Empty title="Nothing to compare yet">A diff needs two completed snapshots.</Empty>
-        ) : (
-          <Empty title="Pick two different snapshots">Choose a “from” and a “to” snapshot in the table.</Empty>
+                  </thead>
+                  <tbody>
+                    {list.items.map((x) => (
+                      <tr key={x.id}>
+                        <td>
+                          <span className="mono">{x.id}</span>
+                          <span className="sub">
+                            {dateTime(x.requestedAt)} · {relativeTime(x.completedAt ?? x.requestedAt)} · took {duration(x.startedAt ?? x.requestedAt, x.completedAt)}
+                          </span>
+                        </td>
+                        <td>
+                          <StatusTag s={x.status} />
+                          {x.failureReason && <span className="sub attn-text">{x.failureReason}</span>}
+                        </td>
+                        <td className="hide-sm">
+                          <span className="sub">
+                            ecosystem@<span className="mono">{shortSha(x.sources.find((y) => y.kind === "ecosystem")?.commit) || "—"}</span>
+                          </span>
+                          <span className="sub">{x.sources.filter((y) => y.kind === "system-bundle" || y.kind === "pushed-bundle").length} bundles · {x.sources.filter((y) => y.kind === "pinned-contracts").length} pin files</span>
+                        </td>
+                        <td className="hide-md">
+                          {x.stats ? (
+                            <span className="sub">
+                              {x.stats.systems} systems · {x.stats.services} services · {x.stats.messages.toLocaleString("en")} messages · {x.stats.relationships.toLocaleString("en")} relationships · {x.stats.findings} findings
+                            </span>
+                          ) : (
+                            <span className="zero">—</span>
+                          )}
+                        </td>
+                        <td className="nowrap">
+                          {x.status === "completed" && (
+                            <span className="chips">
+                              <label className="radio">
+                                <input type="radio" name="diff-from" checked={fromId === x.id} onChange={() => setFrom(x.id)} /> from
+                              </label>
+                              <label className="radio">
+                                <input type="radio" name="diff-to" checked={toId === x.id} onChange={() => setTo(x.id)} /> to
+                              </label>
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <section className="section" aria-labelledby="diff-title">
+              <h2 className="section-title" id="diff-title">
+                What changed
+              </h2>
+              {toId && fromId && toId !== fromId ? <Diff to={toId} from={fromId} /> : <p className="muted">Pick two completed snapshots to compare.</p>}
+            </section>
+          </>
         )}
-      </div>
+      </Async>
     </>
   );
 }

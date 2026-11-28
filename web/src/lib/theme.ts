@@ -1,5 +1,6 @@
 // Brand tokens (IQVO landing page, src/assets/css/main.css) for the places CSS
 // cannot reach: Cytoscape styles are JS objects drawn on a canvas.
+
 export const C = {
   ink: "#0b1d2d",
   ink2: "#102a40",
@@ -20,10 +21,32 @@ export const C = {
   mutedDark: "#a3b8c7",
 } as const;
 
-export const TECH_COLOR = { rest: C.blueHi, event: C.mint, mcp: C.amber, a2a: C.teal } as const;
+/**
+ * One hue per resource type (alignment brief, section 4): domain navy, system
+ * blue, service blue-hi, event mint, command amber OUTLINE only (amber stays
+ * the signal colour for findings), query teal, channel deep, flow on-dark
+ * with a mint outline, owners muted.
+ */
+export const TYPE_COLOR: Record<string, { fill: string; border: string }> = {
+  domain: { fill: C.navy, border: "#5f8fb8" },
+  subdomain: { fill: C.navy, border: "#5f8fb8" },
+  system: { fill: C.blue, border: C.blueHi },
+  service: { fill: C.blueHi, border: "#9fcbef" },
+  event: { fill: C.mint, border: C.mint },
+  command: { fill: C.ink3, border: C.amber },
+  query: { fill: C.teal, border: C.teal },
+  channel: { fill: C.deep, border: C.mint },
+  flow: { fill: C.onDark, border: C.mint },
+  entity: { fill: C.ink3, border: C.mutedDark },
+  user: { fill: C.muted, border: C.mutedDark },
+  team: { fill: C.muted, border: C.mutedDark },
+  actor: { fill: C.ink3, border: C.mutedDark },
+};
 
-// Domain tints: calm, in-palette hues; boxes use them at low alpha so edges
-// (blue-hi / mint / amber / teal) stay the loudest thing on the canvas.
+/** Edge colour: what travels on it. */
+export const TECH_COLOR: Record<string, string> = { rest: C.blueHi, event: C.mint, mcp: "#8fb3d9", a2a: C.teal };
+
+// Domain tints for chips and boxes.
 const TINTS: Record<string, string> = {
   wms: "#4a9bd8",
   wes: "#3cb4ac",
