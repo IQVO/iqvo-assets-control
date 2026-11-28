@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
 import type { ApplicationSummary, Domain, Finding, Graph, GraphEdge, GraphNode, List, Relation } from "../api/types";
+import { Boundary } from "../components/Boundary";
 import { CytoGraph, type CytoHandle } from "../components/CytoGraph";
 import { IconClose, IconFit, IconMinus, IconPanel, IconPlus } from "../components/Icons";
 import { RelationList } from "../components/Relations";
@@ -60,7 +61,10 @@ function ExprInput({ id, label, value, placeholder, onCommit }: { id: string; la
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") onCommit(text);
-          if (e.key === "Escape") (setText(""), onCommit(""));
+          if (e.key === "Escape") {
+            setText("");
+            onCommit("");
+          }
         }}
       />
       {errors.length > 0 && (
@@ -290,15 +294,17 @@ function Summary({ graph, onPick }: { graph: Graph; onPick: (id: string) => void
       </div>
       <div>
         <div className="gpanel__title">Ranked by inbound edges</div>
-        <div className="nodelist" role="list" aria-label="Nodes ranked by inbound edges">
+        <ul className="nodelist" aria-label="Nodes ranked by inbound edges">
           {ranked.slice(0, 60).map((n) => (
-            <button key={n.id} type="button" role="listitem" onClick={() => onPick(n.id)}>
-              <span className="rank">#{n.metrics.rank}</span>
-              <span className="lbl">{n.label}</span>
-              <span className="in">{n.metrics.inbound} in</span>
-            </button>
+            <li key={n.id}>
+              <button type="button" onClick={() => onPick(n.id)}>
+                <span className="rank">#{n.metrics.rank}</span>
+                <span className="lbl">{n.label}</span>
+                <span className="in">{n.metrics.inbound} in</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
       <p className="help muted">Click a node or edge to inspect it; double-click (or Enter on the canvas) opens its detail graph.</p>
     </>
@@ -310,7 +316,9 @@ export default function GraphPage() {
   const view = useMemo(() => readView(sp), [sp]);
   const set = (patch: Partial<GraphView>) => setSp(writeView({ ...view, ...patch }, sp), { replace: false });
   const setRef = useRef(set);
-  setRef.current = set;
+  useEffect(() => {
+    setRef.current = set;
+  });
   const commitFind = useMemo(() => (v: string) => setRef.current({ find: v }), []);
   const commitHide = useMemo(() => (v: string) => setRef.current({ hide: v, sel: undefined }), []);
   const graph = useApi<Graph>("/v1/graph", apiParams(view));
@@ -474,6 +482,7 @@ export default function GraphPage() {
 
       <div className="gbody">
         <div className="canvas-wrap">
+          <Boundary fallback={(err) => <div className="goverlay"><div className="state state--error" role="alert"><h2>The graph could not be drawn</h2><p>{err.message}</p></div></div>}>
           {shown && (
             <CytoGraph
               ref={cy}
@@ -493,6 +502,7 @@ export default function GraphPage() {
               onStats={setStats}
             />
           )}
+          </Boundary>
           <div className="gstatus" aria-live="polite">
             {shown && (
               <>

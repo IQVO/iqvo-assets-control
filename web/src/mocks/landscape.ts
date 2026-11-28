@@ -312,7 +312,9 @@ export class MockBackend {
       if (s < 9) out.push({ type: "application", id: a.id, label: a.name, domainId: a.domainId, score: s });
     }
     for (const e of l.events.values()) {
-      const s = Math.min(...[score(e.name), score(e.type) + 1].filter((x) => x >= 0), 9);
+      const byName = score(e.name);
+      const byType = score(e.type);
+      const s = Math.min(byName >= 0 ? byName : 9, byType >= 0 ? byType + 1 : 9);
       if (s < 9) out.push({ type: "event", id: e.type, label: e.name, domainId: e.domainId, score: s + 0.5 });
     }
     for (const a of l.apps.values()) {
@@ -343,8 +345,6 @@ export class MockBackend {
     const depth = Math.min(4, Math.max(1, Number(p.depth ?? 1) || 1));
     const rels = l.relations.filter((r) => techs.includes(r.technology) && provs.includes(r.provenance) && (r.technology !== "event" || streams.includes(streamOf(r))));
     const domainOf = (appId: string) => l.apps.get(appId)?.domainId ?? "unknown";
-    const attention = new Set(l.findings.filter((f) => f.severity !== "info").map((f) => f.applicationId));
-    void attention;
     const findingsOf = (appId: string) => l.findings.filter((f) => f.applicationId === appId).length;
 
     let nodes: GraphNode[] = [];
@@ -447,7 +447,12 @@ export class MockBackend {
       let frontier = [p.focus];
       for (let d = 0; d < (granularity === "event" ? depth * 2 : depth); d++) {
         const next: string[] = [];
-        for (const n of frontier) for (const m of adj.get(n) ?? []) if (!seen.has(m)) (seen.add(m), next.push(m));
+        for (const n of frontier)
+          for (const m of adj.get(n) ?? [])
+            if (!seen.has(m)) {
+              seen.add(m);
+              next.push(m);
+            }
         frontier = next;
       }
       nodes = nodes.filter((n) => seen.has(n.id));

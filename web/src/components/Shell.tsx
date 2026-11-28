@@ -104,6 +104,7 @@ export function Shell() {
       <aside className="side" aria-label="Primary">
         <a
           className="brand"
+          aria-label="IQVO Assets Control — overview"
           href={import.meta.env.BASE_URL}
           onClick={(e) => {
             e.preventDefault();

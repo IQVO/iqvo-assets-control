@@ -287,6 +287,34 @@ jobs:
         run: spectral lint apis/openapi.yaml --ruleset .spectral.yaml --fail-severity=warn
 
   # ============================================================
+  # CLASSIFICATION: WEB UI (web/: lint, typecheck, unit tests, build)
+  # Same shape as the harness template's web job. The UI is a standalone app
+  # (no ui-kit sibling), so there is no second checkout. verify:base builds
+  # with VITE_BASE=/assets-control/ and proves the app loads under the web
+  # gateway's path prefix (assets, config.json, chunks, SPA deep links).
+  # Not a required check (branch protection is the orchestrator's call).
+  # ============================================================
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run verify:base
+
+  # ============================================================
   # CLASSIFICATION: CONTRACT PINS (compared with the producer's develop)
   # ============================================================
   # The consumer contract test validates against a COPY of the producer's spec. A

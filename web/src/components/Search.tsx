@@ -98,14 +98,14 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
     }
   };
 
-  let idx = -1;
   return (
-    <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-label="Search the landscape" onKeyDown={onKey}>
+    <div className="dialog-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="dialog" role="dialog" aria-modal="true" aria-label="Search the landscape">
         <div className="dialog__input">
           <IconSearch />
           <input
             ref={input}
+            onKeyDown={onKey}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Applications, CloudEvents types, domains, operations…"
@@ -130,10 +130,9 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
               <div key={g.type} role="group" aria-label={g.label}>
                 <div className="dialog__group">{g.label}</div>
                 {group.map((it) => {
-                  idx += 1;
-                  const me = idx;
+                  const me = ordered.indexOf(it);
                   return (
-                    <div key={`${it.type}:${it.id}`} id={`sr-${me}`} role="option" aria-selected={me === active} className="result" onMouseEnter={() => setActive(me)} onClick={() => go(it)}>
+                    <div key={`${it.type}:${it.id}`} id={`sr-${me}`} role="option" tabIndex={-1} aria-selected={me === active} className="result" onMouseEnter={() => setActive(me)} onClick={() => go(it)} onKeyDown={(e) => e.key === "Enter" && go(it)}>
                       <span className="result__label">{it.label}</span>
                       <span className="result__id">{it.id}</span>
                     </div>

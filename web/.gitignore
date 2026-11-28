@@ -4,3 +4,4 @@ dist-mock
 *.local
 .DS_Store
 coverage
+dist-base

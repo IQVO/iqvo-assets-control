@@ -60,7 +60,8 @@ export default function EventDetail() {
   return (
     <Async state={ev} rows={8}>
       {(e) => {
-        const subsByConsumer = new Map(e.subscriptions.map((r) => [r.to, r]));
+        const provOf = new Map<string, string[]>();
+        for (const r of e.subscriptions) provOf.set(r.to, [...new Set([...(provOf.get(r.to) ?? []), r.provenance])]);
         return (
           <>
             <PageHeader
@@ -117,10 +118,10 @@ export default function EventDetail() {
                   <div className={`flow__none${e.noConsumerReason ? "" : " flow__none--attn"}`}>{e.noConsumerReason ? "No consumer — reason recorded below." : "No consumer and no written reason (ORPHAN_EVENT)."}</div>
                 ) : (
                   e.consumerIds.map((c) => {
-                    const r = subsByConsumer.get(c);
+                    const provs = provOf.get(c);
                     return (
                       <SLink key={c} className="flow__node" to={appPath(c)}>
-                        <small>consumer{r ? ` · ${r.provenance}` : ""}</small>
+                        <small>consumer{provs ? ` · ${provs.join(" + ")}` : ""}</small>
                         <b>{c}</b>
                       </SLink>
                     );
@@ -149,7 +150,8 @@ export default function EventDetail() {
                 {!e.schema ? (
                   <p className="muted">The producer's AsyncAPI declares no payload schema for this type.</p>
                 ) : raw ? (
-                  <pre className="code" tabIndex={0}>
+                  // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard reachable
+                  <pre className="code" tabIndex={0} role="region" aria-label="Payload schema as JSON">
                     {JSON.stringify(e.schema, null, 2)}
                   </pre>
                 ) : (

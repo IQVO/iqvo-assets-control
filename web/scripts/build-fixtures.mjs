@@ -170,7 +170,7 @@ for (const ctx of fs.readdirSync(SPECS).sort()) {
                 stream: (prev && prev.channel.endsWith(".events")) || channel.endsWith(".events") ? "events" : "analytics",
                 channels: [...new Set([...(prev?.channels ?? []), channel])],
                 summary: message.summary ?? message.title ?? prev?.summary,
-                description: typeof message.description === "string" ? message.description.slice(0, 600) : prev?.description,
+                description: typeof message.description === "string" ? (message.description.length > 600 ? `${message.description.slice(0, 597)}...` : message.description) : prev?.description,
                 version: doc.info?.version,
                 schema: prev?.schema ?? (message.payload ? inlineSchema(message.payload, doc) : undefined),
                 reason: (typeof message[REASON_KEY] === "string" && message[REASON_KEY]) || (typeof body?.[REASON_KEY] === "string" && body[REASON_KEY]) || prev?.reason,

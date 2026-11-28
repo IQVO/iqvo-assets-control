@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
   /** The backend answers 404 on every read until a first import completed. */
   get isNoSnapshot(): boolean {
-    return this.status === 404 && /snapshot/i.test(`${this.problem.title} ${this.problem.detail ?? ""}`);
+    return this.status === 404 && /no (completed )?snapshot/i.test(`${this.problem.title} ${this.problem.detail ?? ""}`);
   }
 }
 
@@ -55,6 +55,10 @@ export async function request<T>(method: "GET" | "POST", path: string, params?: 
     throw new ApiError(0, { title: "API unreachable", detail: `${config().apiBaseUrl} did not answer (${(e as Error).message}).` });
   }
   if (!res.ok) throw await toError(res);
+  const type = res.headers.get("content-type") ?? "";
+  if (!type.includes("json")) {
+    throw new ApiError(res.status, { title: "Unexpected response from the API", detail: `${config().apiBaseUrl}${path} answered ${type || "without a content type"}, not JSON. Check apiBaseUrl in config.json.` });
+  }
   return (await res.json()) as T;
 }
 

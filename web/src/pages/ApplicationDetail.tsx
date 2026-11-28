@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
 import type { ApplicationDetail as Detail, Asset, EventSummary, Finding } from "../api/types";
+import { Boundary } from "../components/Boundary";
 import { RelationList } from "../components/Relations";
 import { Async, DomainChip, eventPath, graphFocusPath, impactPath, KindChip, PageHeader, SevBadge, SLink } from "../components/ui";
 import { evidenceUrl, repoUrl, shortType } from "../lib/format";
@@ -142,8 +143,8 @@ export default function ApplicationDetail() {
       {(a) => {
         const tabs: [Tab, string, number][] = [
           ["assets", "Assets", a.assets.length],
-          ["outbound", "Depends on", a.outbound.length],
-          ["inbound", "Depended on by", a.inbound.length],
+          ["outbound", "Outbound", a.outbound.length],
+          ["inbound", "Inbound", a.inbound.length],
           ["published", "Publishes", a.eventsPublished.length],
           ["consumed", "Consumes", a.eventsConsumed.length],
           ["findings", "Findings", a.findings.length],
@@ -244,9 +245,11 @@ export default function ApplicationDetail() {
                 </div>
               </section>
               <section aria-label="Focus graph">
-                <Suspense fallback={<div className="mini" />}>
-                  <MiniGraph focus={a.id} />
-                </Suspense>
+                <Boundary fallback={(err) => <div className="mini"><p className="mini__foot">Graph unavailable: {err.message}</p></div>}>
+                  <Suspense fallback={<div className="mini" />}>
+                    <MiniGraph focus={a.id} />
+                  </Suspense>
+                </Boundary>
               </section>
             </div>
 
@@ -269,12 +272,12 @@ export default function ApplicationDetail() {
                 {tab === "assets" && (a.assets.length ? a.assets.map((x, i) => <AssetBlock key={x.id} a={x} open={i === 0} />) : <p className="asset__empty">No assets recorded.</p>)}
                 {tab === "outbound" && (
                   <div className="card card--flush">
-                    <RelationList items={a.outbound} perspective="from" empty="This application calls nothing and consumes no event." />
+                    <RelationList items={a.outbound} perspective="from" empty="No outbound relation: it calls nothing and no one consumes its events." />
                   </div>
                 )}
                 {tab === "inbound" && (
                   <div className="card card--flush">
-                    <RelationList items={a.inbound} perspective="to" empty="Nothing depends on this application." />
+                    <RelationList items={a.inbound} perspective="to" empty="No inbound relation: no caller, and it consumes no event." />
                   </div>
                 )}
                 {tab === "published" && (

@@ -86,16 +86,29 @@ function Picker({ initialType, initialId, depth, onRun }: { initialType: TargetT
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
             if (!open || !items.length) return;
-            if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(a + 1, items.length - 1)));
-            else if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(a - 1, 0)));
-            else if (e.key === "Enter") (e.preventDefault(), pick(items[active]));
+            if (e.key === "ArrowDown") setActive((a) => Math.min(a + 1, items.length - 1));
+            else if (e.key === "ArrowUp") setActive((a) => Math.max(a - 1, 0));
+            else if (e.key === "Enter") pick(items[active]);
             else if (e.key === "Escape") setOpen(false);
+            else return;
+            e.preventDefault();
           }}
         />
         {open && items.length > 0 && (
           <div className="suggest" id="impact-suggest" role="listbox">
             {items.map((i, n) => (
-              <div key={i.id} id={`is-${n}`} role="option" aria-selected={n === active} className="result" onMouseDown={(e) => (e.preventDefault(), pick(i))}>
+              <div
+                key={i.id}
+                id={`is-${n}`}
+                role="option"
+                tabIndex={-1}
+                aria-selected={n === active}
+                className="result"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(i);
+                }}
+              >
                 <span className="result__label">{i.label}</span>
                 <span className="result__id">{i.id}</span>
               </div>

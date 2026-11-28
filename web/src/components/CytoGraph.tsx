@@ -354,11 +354,17 @@ export const CytoGraph = forwardRef<CytoHandle, CytoProps>(function CytoGraph(pr
       if (find) {
         cy.nodes().forEach((n) => {
           const gn = n.data("node") as GraphNode | undefined;
-          if (gn && n.data("type") !== "box" && matches(find, nodeSubject(gn))) (n.addClass("found"), found++);
+          if (gn && n.data("type") !== "box" && matches(find, nodeSubject(gn))) {
+            n.addClass("found");
+            found++;
+          }
         });
         cy.edges().forEach((e) => {
           const ge = e.data("edge");
-          if (matches(find, { id: ge.id, label: ge.label, technology: ge.technology, provenance: ge.provenance, weight: ge.weight, from: ge.from, to: ge.to, edge: true })) (e.addClass("found"), found++);
+          if (matches(find, { id: ge.id, label: ge.label, technology: ge.technology, provenance: ge.provenance, weight: ge.weight, from: ge.from, to: ge.to, edge: true })) {
+            e.addClass("found");
+            found++;
+          }
         });
       }
       const sel = selected ? cy.getElementById(selected) : undefined;
@@ -400,5 +406,6 @@ export const CytoGraph = forwardRef<CytoHandle, CytoProps>(function CytoGraph(pr
     e.preventDefault();
   };
 
+  // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- role=application canvas with its own keyboard model
   return <div ref={host} className="canvas" tabIndex={0} role="application" aria-roledescription="graph" aria-label={ariaLabel} onKeyDown={onKeyDown} />;
 });

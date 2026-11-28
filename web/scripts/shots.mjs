@@ -62,7 +62,7 @@ for (const width of WIDTHS) {
       await page.waitForTimeout(700);
     }
     if (name === "application-relations") {
-      await page.getByRole("tab", { name: /Depended on by/ }).click();
+      await page.getByRole("tab", { name: /Inbound/ }).click();
       await page.waitForTimeout(300);
     }
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, h: document.documentElement.scrollHeight }));
