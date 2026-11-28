@@ -134,57 +134,73 @@ func kindMismatches(m *Model) []Finding {
 	return out
 }
 
-// drift reports, once per catalogued system, the sends and receives the catalog and the specs
-// or bundle disagree on.
-func (b *builder) drift(m *Model) []Finding {
-	catalogued := map[string]bool{}
-	for i := range m.Services {
-		if m.Services[i].CatalogURL != "" {
-			catalogued[m.Services[i].ID] = true
-		}
+// gap is what the catalog and the contracts of one system disagree on.
+type gap struct {
+	system                Ref
+	catalogOnly, specOnly []string
+}
+
+// endpoints are the service and the message of a sends or receives relationship.
+func endpoints(r *Relationship) (svc, msg Ref, ok bool) {
+	switch r.Type {
+	case RelSends:
+		return r.From, r.To, true
+	case RelReceives:
+		return r.To, r.From, true
 	}
-	type gap struct{ catalogOnly, specOnly []string }
-	gaps := map[string]*gap{}
-	system := map[string]Ref{}
+	return Ref{}, Ref{}, false
+}
+
+// drift reports, once per catalogued system that publishes contracts (spec copies or a bundle),
+// the sends and receives the catalog and those contracts disagree on. A system with no contract
+// has nothing to disagree with (MISSING_BUNDLE already says it is described by the catalog only).
+func (b *builder) drift(m *Model) []Finding {
+	contracts := map[string]bool{}
 	for i := range m.Relationships {
 		r := &m.Relationships[i]
-		svc, msg := r.From, r.To
-		if r.Type == RelReceives {
-			svc, msg = r.To, r.From
-		} else if r.Type != RelSends {
+		if svc, _, ok := endpoints(r); ok && r.Provenance[len(r.Provenance)-1] != ProvenanceCatalog {
+			contracts[b.services[svc.ID].System.ID] = true
+		}
+	}
+	gaps := map[string]*gap{}
+	for i := range m.Relationships {
+		r := &m.Relationships[i]
+		svc, msg, ok := endpoints(r)
+		s := b.services[svc.ID]
+		if !ok || s.CatalogURL == "" || !contracts[s.System.ID] {
 			continue
 		}
-		s, ok := b.services[svc.ID]
-		if !ok || !catalogued[svc.ID] {
-			continue
-		}
-		hasCatalog := r.Provenance[0] == ProvenanceCatalog
-		if hasCatalog && len(r.Provenance) > 1 {
+		catalogOnly := slices.Equal(r.Provenance, []string{ProvenanceCatalog})
+		if r.Provenance[0] == ProvenanceCatalog && !catalogOnly || catalogOnly && selfConsumed(r, b.messages[msg.ID], s) {
 			continue
 		}
 		g := gaps[s.System.ID]
 		if g == nil {
-			g = &gap{}
+			g = &gap{system: s.System}
 			gaps[s.System.ID] = g
-			system[s.System.ID] = s.System
 		}
-		entry := r.Type + " " + msg.ID
-		if hasCatalog {
-			g.catalogOnly = append(g.catalogOnly, entry)
+		if catalogOnly {
+			g.catalogOnly = append(g.catalogOnly, r.Type+" "+msg.ID)
 		} else {
-			g.specOnly = append(g.specOnly, entry)
+			g.specOnly = append(g.specOnly, r.Type+" "+msg.ID)
 		}
 	}
 	var out []Finding
 	for id, g := range gaps {
 		slices.Sort(g.catalogOnly)
 		slices.Sort(g.specOnly)
-		sys := system[id]
-		out = append(out, newFinding(CatalogDrift, SeverityWarning, sys, &sys, fmt.Sprintf(
+		out = append(out, newFinding(CatalogDrift, SeverityWarning, g.system, &g.system, fmt.Sprintf(
 			"the catalog and the contracts of %s disagree: %d sends/receives only in the catalog%s, %d only in the specs or bundle%s",
 			id, len(g.catalogOnly), sample(g.catalogOnly), len(g.specOnly), sample(g.specOnly)), nil))
 	}
 	return out
+}
+
+// selfConsumed tells a catalog receive of an event of the service's own system: the catalog
+// generator records it from an AsyncAPI receive operation on the context's own channel, which
+// the derivation does not count as integration (check-orphan-events.mjs).
+func selfConsumed(r *Relationship, m *Message, s *Service) bool {
+	return r.Type == RelReceives && m != nil && m.Kind == TypeEvent && m.System.ID == s.System.ID
 }
 
 func sample(ids []string) string {

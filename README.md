@@ -4,8 +4,10 @@
 [warehouse-systems](https://github.com/IQVO) fleet: a "Kiali for design time". It imports every
 published contract from GitHub (the ecosystem catalog and its OpenAPI/AsyncAPI copies, each repository's
 System Assets bundle `system/<version>/`, and each consumer's `contracts/pinned.json`) into immutable
-**Snapshots** of the **Landscape**: domains, applications, assets, operations, CloudEvents types, the
-relations between applications (each with its provenance and evidence) and the drift findings over them.
+**Snapshots** of the fleet in [EventCatalog](https://www.eventcatalog.dev)'s primitives: domains,
+systems, services, messages (events, commands, queries), channels, flows, entities and owners, the
+relationships between them (each with every provenance that proves it and its evidence), and the
+drift findings over them.
 It owns the snapshots, the derivation rules and the finding rules. It does **not** own any contract it
 reads (it is a Conformist to the ecosystem catalog and to every repository's published contracts), it
 does not observe runtime traffic, and it publishes and consumes no events. Strategic classification:
@@ -25,6 +27,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | Bounded context, ubiquitous language, context map | [ADR 0001](docs/adr/0001-iqvo-assets-control-bounded-context.md) |
 | Sources and derivation rules, finding rules | [ADR 0002](docs/adr/0002-sources-and-derivation-rules.md) |
 | Snapshot persistence and import queue | [ADR 0003](docs/adr/0003-snapshot-persistence-and-import-queue.md) |
+| The fleet in EventCatalog's primitives | [ADR 0004](docs/adr/0004-eventcatalog-model.md) |
 | Domain model for agents | [.claude/rules/domain-model.md](.claude/rules/domain-model.md) |
 | REST routes and errors | [.claude/rules/rest-api.md](.claude/rules/rest-api.md), [apis/openapi.yaml](apis/openapi.yaml) |
 | Harness sensors | [HARNESS.md](HARNESS.md) |
@@ -35,14 +38,15 @@ Hexagonal, enforced by `internal/architecture/architecture_test.go` (`make arch-
 
 ```
 cmd/api                          wiring: REST server + import worker (the only binary)
-internal/domain/landscape        model, derivation (catalog + specs, bundles, pins), graph, impact, diff
+internal/domain/landscape        derivation layer (catalog + specs, bundles, pins): apps, assets, relations
+internal/domain/fleet            the EventCatalog model, lenses, Resources, context map, impact, diff, search
 internal/domain/snapshot         the Snapshot aggregate (pending -> importing -> completed | failed)
 internal/domain/finding          table-driven finding rules
 internal/domain/bundle           pushed System Assets bundles (validated, immutable)
-internal/application/ports       SnapshotRepository, LandscapeReader, SourceFetcher, BundleStore, Clock, IDs
+internal/application/ports       SnapshotRepository, ModelReader, SourceFetcher, BundleStore, Clock, IDs
 internal/application/usecases    import, push, and every read
 internal/adapters/inbound/http   REST (net/http ServeMux, problem+json)
-internal/adapters/outbound/github    ecosystem tarball, catalog evaluation (goja), bundles, pins
+internal/adapters/outbound/github    ecosystem tarball (catalog front matter streamed), goja catalog, bundles, pins
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention
 internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
 ```
@@ -56,9 +60,10 @@ over HTTPS only:
 
 | Source | What | Becomes |
 |---|---|---|
-| `IQVO/ecosystem` tarball at `ECOSYSTEM_REF` | `catalog.contexts.mjs` (evaluated with goja), `specs/<ctx>/asyncapi.yaml`, `openapi*.yaml`, `specs/no-consumer-reasons.yaml` | domains, bounded contexts, assets, event types, `derived` relations |
-| every `IQVO/<repo>` | highest-SemVer `system/<version>/` bundle | the application's assets, `declared` relations |
-| every `IQVO/<repo>` | `contracts/pinned.json` | `pinned` relations |
+| `IQVO/ecosystem` tarball at `ECOSYSTEM_REF` | `catalog.contexts.mjs` (evaluated with goja), `specs/<ctx>/asyncapi.yaml`, `openapi*.yaml`, `specs/no-consumer-reasons.yaml` | domains, systems, event types, `derived` relationships |
+| the same tarball | the YAML front matter of `domains/**/index.mdx`, services, events/queries/commands (with `versioned/`), `channels/`, `users/`, `teams/`, `flows/` | services, catalog ids and versions, owners, channels, catalog flows, `catalog` relationships |
+| every `IQVO/<repo>` | highest-SemVer `system/<version>/` bundle | the system's services and messages, derived flows, actors, `declared` relationships |
+| every `IQVO/<repo>` | `contracts/pinned.json` | `pinned` relationships |
 | `POST /v1/system-bundles` | a pushed bundle | outranks the GitHub bundle of the same application when newer |
 
 The CloudEvents type rule mirrors the ecosystem orphan sensor: in
@@ -99,8 +104,9 @@ Structured JSON logs (`log/slog`) for every import (snapshot id, counts, failure
 ## API
 
 Spec: [apis/openapi.yaml](apis/openapi.yaml) (OpenAPI 3.0.3, linted with the fleet REST guideline
-ruleset). Routes: snapshots (list, request, get, diff), system-bundles (push), domains, applications,
-events, relations, graph, impact, findings, search; every read takes `?snapshot=` (default `latest`).
+ruleset). Routes: snapshots (list, request, get, diff), system-bundles (push), domains, systems,
+services, messages, channels, flows, entities, owners, resources (the Resources table), graph (lenses),
+context-map, impact, findings, search; every read takes `?snapshot=` (default `latest`).
 Errors are RFC 9457 problem+json; POSTs honour `Idempotency-Key`. Unauthenticated, like every fleet
 endpoint. The full route -> use case table: [.claude/rules/rest-api.md](.claude/rules/rest-api.md).
 
@@ -109,15 +115,19 @@ endpoint. The full route -> use case table: [.claude/rules/rest-api.md](.claude/
 `make check` (fmt-check, vet, build, lint, test) runs on lefthook pre-push; `make check-all` adds
 coverage (90% gate over internal/domain and internal/application), arch-test and bdd.
 `make integration` needs only Docker (testcontainers). `make mutation` runs gremlins on
-internal/domain/landscape with the thresholds in `.gremlins.yaml`.
+internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full` on internal/domain
+(the scheduled `mutation` job), both with the thresholds in `.gremlins.yaml`.
 
 ## Tests
 
 - Unit: `internal/domain/...`, `internal/application/...`, the GitHub adapter against an httptest fake
   serving real ecosystem fixture copies (`internal/testkit/fakegithub`), and the REST adapter, whose
   every answer is validated against apis/openapi.yaml.
-- BDD: `features/landscape.feature` (godog, `TestFeatures`): import, provenance, graph, impact,
-  findings, pushed bundles, diff, failure.
+- Golden: `internal/domain/fleet/testdata/*.golden.json` pin the whole model, every lens and the
+  Resources tables the fixture builds (`go test ./internal/domain/fleet -update` rewrites them).
+- BDD: `features/fleet.feature` (godog, `TestFeatures`): import, services folding into systems, REST
+  queries and commands by method, multi-provenance relationships, the Resources table, lenses, the
+  context map, impact, derived flows, findings, pushed bundles, diff, failure.
 - Integration (`-tags=integration`, testcontainers PostgreSQL): the postgres adapter round trip, the
   SKIP LOCKED claim, retention, bundles, and `cmd/api` end to end.
 - CI jobs (`.github/workflows/ci.yml`): lint, guide-lint, complexity, file-length, test, bdd,
@@ -127,11 +137,12 @@ internal/domain/landscape with the thresholds in `.gremlins.yaml`.
 
 ## Architecture Decision Records
 
-3 ADRs in [docs/adr](docs/adr):
+4 ADRs in [docs/adr](docs/adr):
 
 1. [0001 iqvo-assets-control: a design-time architecture registry](docs/adr/0001-iqvo-assets-control-bounded-context.md)
 2. [0002 Sources and derivation rules](docs/adr/0002-sources-and-derivation-rules.md)
 3. [0003 Snapshot persistence and the import queue](docs/adr/0003-snapshot-persistence-and-import-queue.md)
+4. [0004 The fleet in EventCatalog's primitives](docs/adr/0004-eventcatalog-model.md)
 
 ## License
 

@@ -3,11 +3,13 @@
 `iqvo-assets-control` is a platform application of the `warehouse-systems` fleet (GitHub org `IQVO`, Go module
 github.com/IQVO/iqvo-assets-control, scaffolded from warehouse-harness-template; `application.kind: platform`,
 domain `platform`, a Generic subdomain). It answers one question: **what does the fleet look like at design
-time** -- which applications exist, which assets (OpenAPI, AsyncAPI, MCP, A2A) they publish, who depends on whom
-and why, what breaks when a contract changes, and where the published design drifts. It imports the ecosystem
+time** -- which systems and services exist, which messages (events, commands, queries) they send and receive on
+which channels, who depends on whom and why, what breaks when a contract changes, and where the published design
+drifts, in EventCatalog's vocabulary (ADR 0004). It imports the ecosystem
 catalog and spec copies, every repo's System Assets bundle and `contracts/pinned.json` from GitHub into immutable
-**Snapshots** (ADR 0001-0003). It does NOT own any of those contracts (it is a Conformist to every one of them),
-does not watch runtime traffic and publishes no events. The richest model is package `internal/domain/landscape`;
+**Snapshots** (ADR 0001-0004). It does NOT own any of those contracts (it is a Conformist to every one of them),
+does not watch runtime traffic and publishes no events. The richest models are `internal/domain/fleet` (served) and
+`internal/domain/landscape` (the derivation it is built from);
 the only binary is `cmd/api` (REST API + import worker).
 
 ## Hard rules (each one cost an incident or is fitness-tested)
@@ -31,7 +33,7 @@ the only binary is `cmd/api` (REST API + import worker).
 7. **Read sources by evaluating or decoding them, never by regex.** `catalog.contexts.mjs` is evaluated with
    goja (`github.EvaluateCatalog`, 5 s timeout); YAML/JSON specs are decoded. Event derivation mirrors the
    ecosystem repository's orphan sensor, check-orphan-events.mjs (ADR 0002): change both together.
-8. **A snapshot is immutable once completed.** An import writes its whole landscape in ONE transaction
+8. **A snapshot is immutable once completed.** An import writes its whole fleet model in ONE transaction
    (`SaveCompleted`); reads always name a snapshot (`?snapshot=`, default `latest`).
 9. **apis/openapi.yaml is the contract the web UI is built against.** Every REST answer is validated against
    it in `internal/adapters/inbound/http` tests (kin-openapi); change the spec and the views together.

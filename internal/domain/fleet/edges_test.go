@@ -17,7 +17,7 @@ func edgeModel() Model {
 	in.Ecosystem.Entries = append(in.Ecosystem.Entries,
 		entry(landscape.EntryService, "domains/wms/services/agent-a/index.mdx", "wms", "", "", landscape.Doc{"id": "agent-a",
 			"receives": []any{"x"}}),
-		entry(landscape.EntryService, "domains/wms/services/agent-b-runner/index.mdx", "wms", "", "", landscape.Doc{"id": "agent-b-runner"}),
+		entry(landscape.EntryService, "domains/wms/services/agent-b/index.mdx", "wms", "", "", landscape.Doc{"id": "agent-b"}),
 		entry(landscape.EntryService, "domains/wms/services/lonely-api/index.mdx", "wms", "", "", landscape.Doc{"id": "lonely-api"}),
 		entry(landscape.EntryService, "domains/wes/services/orphan/index.mdx", "wes", "", "", landscape.Doc{"id": "orphan", "name": "Orphan"}),
 		entry(landscape.EntryEvent, "domains/wes/services/orphan/events/orphan-Thing/index.mdx", "wes", "orphan", "",
@@ -39,8 +39,8 @@ func TestEdgeCasesOfTheCatalog(t *testing.T) {
 	for _, s := range m.Services {
 		kinds[s.ID] = s.Kind + "@" + s.System.ID
 	}
-	same(t, "agent services", []string{kinds["agent-a"], kinds["agent-b-runner"], kinds["lonely-api"], kinds["orphan"]},
-		[]string{"api@agent-a", "events@agent-b-runner", "api@lonely-api", "events@orphan"})
+	same(t, "agent services", []string{kinds["agent-a"], kinds["agent-b"], kinds["lonely-api"], kinds["orphan"], kinds["console"]},
+		[]string{"api@agent-a", "worker@agent-b", "api@lonely-api", "events@orphan", "web@console"})
 	orphan, ok := ix.System("orphan")
 	if !ok || orphan.Scope != ScopeInternal || orphan.Domain.ID != "wes" {
 		t.Fatalf("a catalogued service without an application is an internal system of its domain: %+v", orphan)
@@ -102,7 +102,7 @@ func TestUnownedAndKindMismatchFindings(t *testing.T) {
 		byCode[f.Code] = append(byCode[f.Code], f.Subject.Key())
 	}
 	same(t, "kind mismatch once per service", byCode[CatalogKindMismatch], []string{"service:alpha-api"})
-	same(t, "drift per system", byCode[CatalogDrift], []string{"system:alpha", "system:console"})
+	same(t, "drift per system with contracts (console has none)", byCode[CatalogDrift], []string{"system:alpha"})
 	for _, k := range byCode[UnownedResource] {
 		if k == "domain:wms" || k == "system:alpha" || k == "service:alpha" {
 			t.Fatalf("%s has an owner", k)
@@ -114,4 +114,22 @@ func TestUnownedAndKindMismatchFindings(t *testing.T) {
 	if m.Findings[0].Severity != SeverityError || m.Findings[len(m.Findings)-1].Severity != SeverityInfo {
 		t.Fatal("findings are ordered by severity")
 	}
+}
+
+func TestEventEndingInPrefersTheLongestNameThenTheSmallestType(t *testing.T) {
+	sys := Ref{Type: TypeSystem, ID: "p"}
+	b := &builder{messages: map[string]*Message{
+		"t.b.Created":   {ID: "t.b.Created", Kind: TypeEvent, Name: "Created", System: sys},
+		"t.a.Created":   {ID: "t.a.Created", Kind: TypeEvent, Name: "Created", System: sys},
+		"t.ItemCreated": {ID: "t.ItemCreated", Kind: TypeEvent, Name: "ItemCreated", System: sys},
+		"q":             {ID: "q", Kind: TypeQuery, Name: "BigItemCreated", System: sys},
+		"o":             {ID: "o", Kind: TypeEvent, Name: "BigItemCreated", System: Ref{ID: "other"}},
+	}}
+	same(t, "longest", b.eventEndingIn("p", "BigItemCreated").ID, "t.ItemCreated")
+	same(t, "smallest type among equals", b.eventEndingIn("p", "XCreated").ID, "t.a.Created")
+	if b.eventEndingIn("p", "Removed") != nil {
+		t.Fatal("no event ends in Removed")
+	}
+	same(t, "candidates", nameCandidates(landscape.CatalogEntry{Front: landscape.Doc{"name": "p ItemCreated (consumed) x"}}, "ItemCreatedAnalytics"),
+		[]string{"ItemCreatedAnalytics", "ItemCreated", "ItemCreatedAnalytics", "ItemCreatedAnalytics", "ItemCreated"})
 }

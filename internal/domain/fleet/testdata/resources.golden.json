@@ -7,6 +7,7 @@
   ],
   "event:com.warehouse.wms.alpha.item.ItemCreated": [
     "Appears in inbound flow:intake declared",
+    "Consumes outbound service:alpha catalog",
     "Consumes outbound service:beta declared+derived",
     "Consumes outbound service:gamma derived",
     "Owned by inbound team:platform catalog",

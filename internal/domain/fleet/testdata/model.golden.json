@@ -60,6 +60,12 @@
       "consumers": [
         {
           "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        },
+        {
+          "type": "service",
           "id": "beta",
           "version": "0.9.0",
           "name": "Beta Service (events)"
@@ -142,6 +148,12 @@
         }
       ],
       "consumers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        },
         {
           "type": "service",
           "id": "beta",
@@ -241,7 +253,7 @@
         "queries": 0,
         "channels": 0,
         "flows": 0,
-        "findings": 5
+        "findings": 4
       }
     },
     {
@@ -495,23 +507,6 @@
         "name": "Alpha"
       },
       "message": "the catalog and the contracts of alpha disagree: 2 sends/receives only in the catalog (e.g. receives alpha-api-purgeItems, sends alpha-ItemGhost), 5 only in the specs or bundle (e.g. receives alpha-api-DELETE /v1/items/{id}, sends com.warehouse.wms.alpha.item.ItemArchived, sends com.warehouse.wms.alpha.item.ItemCounted)",
-      "evidence": []
-    },
-    {
-      "id": "fnd-df7e205c40c71ff9",
-      "code": "CATALOG_DRIFT",
-      "severity": "warning",
-      "subject": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "system": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "message": "the catalog and the contracts of console disagree: 1 sends/receives only in the catalog (e.g. receives com.warehouse.wes.beta.task.TaskDone), 0 only in the specs or bundle",
       "evidence": []
     },
     {
@@ -2164,6 +2159,12 @@
       "consumers": [
         {
           "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        },
+        {
+          "type": "service",
           "id": "beta",
           "version": "0.9.0",
           "name": "Beta Service (events)"
@@ -3622,6 +3623,32 @@
       "evidence": []
     },
     {
+      "id": "rsh-af3cc3e04275b615",
+      "type": "receives",
+      "from": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        }
+      ]
+    },
+    {
       "id": "rsh-b7f1cb980189daf6",
       "type": "owns",
       "from": {
@@ -4399,7 +4426,19 @@
           ]
         }
       ],
-      "receives": [],
+      "receives": [
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated"
+          },
+          "provenance": [
+            "catalog"
+          ]
+        }
+      ],
       "badges": [
         "Items"
       ],
@@ -4971,7 +5010,7 @@
       ],
       "counts": {
         "sends": 6,
-        "receives": 4,
+        "receives": 5,
         "findings": 6
       }
     },
@@ -5184,7 +5223,7 @@
       "counts": {
         "sends": 0,
         "receives": 1,
-        "findings": 4
+        "findings": 3
       }
     },
     {

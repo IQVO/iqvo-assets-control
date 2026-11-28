@@ -2,6 +2,7 @@ package fleet
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 )
@@ -154,25 +155,43 @@ func (b *builder) matchCatalog(e landscape.CatalogEntry, cid string) *Message {
 	if producer == "" {
 		return nil
 	}
-	tail := strings.TrimPrefix(cid, producer+"-")
-	// the catalog files the analytics copy of a type as its `<Name>Analytics` twin, a consumer's
-	// copy of a foreign type as `<Name>Inbound` and an integration-stream copy as `<Name>Integration`
-	for _, t := range []string{tail, strings.TrimSuffix(tail, "Analytics"), strings.TrimSuffix(tail, "Inbound"),
-		strings.TrimSuffix(tail, "Integration")} {
-		var best *Message
-		for _, m := range b.messages {
-			if m.Kind != TypeEvent || m.System.ID != producer || !strings.HasSuffix(t, m.Name) {
-				continue
-			}
-			if best == nil || len(m.Name) > len(best.Name) || (len(m.Name) == len(best.Name) && m.ID < best.ID) {
-				best = m
-			}
-		}
-		if best != nil {
-			return best
+	for _, t := range nameCandidates(e, strings.TrimPrefix(cid, producer+"-")) {
+		if m := b.eventEndingIn(producer, t); m != nil {
+			return m
 		}
 	}
 	return nil
+}
+
+// nameCandidates are the names a catalog event copy may end in: the catalog files the analytics
+// copy of a type as its `<Name>Analytics` twin, a consumer's copy of a foreign type as
+// `<Name>Inbound` and an integration-stream copy as `<Name>Integration`; a consumer's copy may
+// rename it, but then names the type in its front matter `name`
+// (`dock-scheduling DockAppointmentBooked (consumed)`).
+func nameCandidates(e landscape.CatalogEntry, tail string) []string {
+	out := []string{tail, strings.TrimSuffix(tail, "Analytics"), strings.TrimSuffix(tail, "Inbound"),
+		strings.TrimSuffix(tail, "Integration")}
+	for _, w := range strings.Fields(str(e.Front["name"])) {
+		if unicode.IsUpper(rune(w[0])) {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// eventEndingIn is the producer's event whose name ends t, the longest name first (then the
+// smallest type).
+func (b *builder) eventEndingIn(producer, t string) *Message {
+	var best *Message
+	for _, m := range b.messages {
+		if m.Kind != TypeEvent || m.System.ID != producer || !strings.HasSuffix(t, m.Name) {
+			continue
+		}
+		if best == nil || len(m.Name) > len(best.Name) || len(m.Name) == len(best.Name) && m.ID < best.ID {
+			best = m
+		}
+	}
+	return best
 }
 
 // catalogProducer is the system a catalog event id names as its producer: the longest system id
