@@ -126,17 +126,17 @@ func TestPushedBundleThatNoLongerDecodes(t *testing.T) {
 
 func TestScheduleImport(t *testing.T) {
 	w := newWorld()
-	queued, err := w.svc.ScheduleImport(ctx, 0)
-	if err != nil || !queued {
-		t.Fatalf("the first import is scheduled even with interval 0: %v %v", queued, err)
+	if queued, err := w.svc.ScheduleImport(ctx, 0); err != nil || queued {
+		t.Fatalf("interval 0 = only on request, even the first import: %v %v", queued, err)
 	}
-	if queued, _ := w.svc.ScheduleImport(ctx, 0); queued {
+	queued, err := w.svc.ScheduleImport(ctx, time.Hour)
+	if err != nil || !queued {
+		t.Fatalf("the first import is due at once: %v %v", queued, err)
+	}
+	if queued, _ := w.svc.ScheduleImport(ctx, time.Hour); queued {
 		t.Fatal("never while one is pending")
 	}
 	_, _ = w.svc.RunNextImport(ctx)
-	if queued, _ := w.svc.ScheduleImport(ctx, 0); queued {
-		t.Fatal("interval 0 schedules only the first import")
-	}
 	if queued, _ := w.svc.ScheduleImport(ctx, time.Hour); queued {
 		t.Fatal("not before the interval")
 	}

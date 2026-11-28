@@ -33,6 +33,6 @@ unleash:
     # string) is read as 0 and the gate NEVER fails. Verified: a package at 95.24% efficacy exits 0
     # with "99" and exits 10 with 99. The values below stay 0 (dormant) until you replace them:
     # Measured on internal/domain/landscape (make mutation, 2026-11-28): efficacy 100.00%,
-    # mutator coverage 100.00% (183 killed, 0 lived, 0 not covered, 1 timed out).
+    # mutator coverage 100.00% (184 killed, 0 lived, 0 not covered, 1 timed out).
     efficacy: 97
     mutant-coverage: 97

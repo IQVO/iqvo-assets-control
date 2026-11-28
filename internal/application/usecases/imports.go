@@ -41,10 +41,13 @@ func (s *Service) RequestImport(ctx context.Context, idempotencyKey string) (Sna
 	return ViewOf(snap), false, nil
 }
 
-// ScheduleImport enqueues an import when none is pending or running and either no snapshot is
-// completed yet or the newest completed one is older than interval (0 = only the first one). A
-// recent failure backs the schedule off by RetryBackoff.
+// ScheduleImport enqueues an import when interval > 0 (0 = imports run only on request), none is
+// pending or running, and either no snapshot is completed yet or the newest completed one is older
+// than interval. A recent failure backs the schedule off by RetryBackoff.
 func (s *Service) ScheduleImport(ctx context.Context, interval time.Duration) (bool, error) {
+	if interval <= 0 { // IMPORT_INTERVAL=0: imports run only on request, even the first one
+		return false, nil
+	}
 	active, err := s.d.Snapshots.Active(ctx)
 	if err != nil || active != nil {
 		return false, err
@@ -54,7 +57,7 @@ func (s *Service) ScheduleImport(ctx context.Context, interval time.Duration) (b
 	if err != nil {
 		return false, err
 	}
-	if latest != nil && (interval <= 0 || now.Sub(latest.CompletedAt()) < interval) {
+	if latest != nil && now.Sub(latest.CompletedAt()) < interval {
 		return false, nil
 	}
 	all, err := s.d.Snapshots.List(ctx)
