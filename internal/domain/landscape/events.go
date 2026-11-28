@@ -1,6 +1,8 @@
 package landscape
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -66,10 +68,9 @@ func (d *eventDerivation) scanChannel(eco Ecosystem, ctx, key string, body Doc, 
 	for _, msg := range channelMessages(body, spec.Doc) {
 		for _, t := range structuralTypes(msg, spec.Doc) {
 			seg, _, _, _ := TypeParts(t)
-			switch {
-			case !isOwned:
+			if !isOwned {
 				consumed = append(consumed, t)
-			case segToCtx[seg] == ctx: // a foreign type quoted on an owned channel is not production
+			} else if segToCtx[seg] == ctx { // a foreign type quoted on an owned channel is not production
 				d.record(t, ctx, ch, msg, body, spec)
 			}
 		}
@@ -147,7 +148,7 @@ func (d *eventDerivation) eventTypes(allowlist map[string]string, domainOf map[s
 			Version: str(obj(e.doc["info"])["version"]), Description: str(e.message["description"]),
 			Schema: deref(e.doc, e.message["payload"])})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Type < out[j].Type })
+	slices.SortFunc(out, func(a, b EventType) int { return cmp.Compare(a.Type, b.Type) })
 	return out
 }
 

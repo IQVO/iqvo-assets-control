@@ -1,6 +1,7 @@
 package landscape
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"strconv"
@@ -135,18 +136,10 @@ func CompareVersions(a, b string) int {
 			return d
 		}
 	}
-	switch {
-	case ap == bp:
-		return 0
-	case ap == "":
-		return 1
-	case bp == "":
-		return -1
-	case ap < bp:
-		return -1
-	default:
-		return 1
+	if ap == "" || bp == "" { // a release sorts above its pre-releases
+		return cmp.Compare(len(bp), len(ap))
 	}
+	return cmp.Compare(ap, bp)
 }
 
 // IsVersion reports whether v is a MAJOR.MINOR.PATCH SemVer (optional -pre).

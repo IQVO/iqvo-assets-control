@@ -1,6 +1,8 @@
 package landscape
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 )
 
@@ -12,7 +14,7 @@ func Build(in Inputs) Landscape {
 	org := in.Ecosystem.Org()
 	for _, c := range in.Ecosystem.Catalog.Contexts {
 		apps[c.ID] = &Application{ID: c.ID, Name: titleCase(c.ID), Kind: KindBoundedContext, DomainID: c.Subdomain,
-			Classification: c.Classification, Tier: c.Tier, Purpose: c.Purpose,
+			Classification: Classification(c.Classification), Tier: c.Tier, Purpose: c.Purpose,
 			Repository: "https://github.com/" + org + "/" + c.ID, Publishes: c.Topics,
 			Standard: Standard{Level: LevelCatalog}}
 	}
@@ -64,7 +66,7 @@ func Build(in Inputs) Landscape {
 	for _, app := range apps {
 		l.Applications = append(l.Applications, *app)
 	}
-	sort.Slice(l.Applications, func(i, j int) bool { return l.Applications[i].ID < l.Applications[j].ID })
+	slices.SortFunc(l.Applications, func(a, b Application) int { return cmp.Compare(a.ID, b.ID) })
 	fillConsumers(&l)
 	return l
 }
@@ -83,9 +85,11 @@ func buildDomains(in Inputs) []Domain {
 			out = append(out, d)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	slices.SortFunc(out, byDomainID)
 	return out
 }
+
+func byDomainID(a, b Domain) int { return cmp.Compare(a.ID, b.ID) }
 
 func findDomain(ds []Domain, id string) (Domain, bool) {
 	for _, d := range ds {
@@ -105,7 +109,7 @@ func ensureDomain(ds []Domain, id string) []Domain {
 		return ds
 	}
 	ds = append(ds, Domain{ID: id, Name: titleCase(id)})
-	sort.Slice(ds, func(i, j int) bool { return ds[i].ID < ds[j].ID })
+	slices.SortFunc(ds, byDomainID)
 	return ds
 }
 

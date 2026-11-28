@@ -1,7 +1,9 @@
 package landscape
 
 import (
+	"cmp"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -94,7 +96,10 @@ func (l *Landscape) Impact(t ImpactTarget, depth int) (Impact, error) {
 	w.reached[root] = &Affected{ApplicationID: root, Path: []string{root}}
 	frontier := w.step(seeds, 1)
 	deps := l.dependents()
-	for d := 2; d <= depth && len(frontier) > 0; d++ {
+	for d := 2; d <= depth; d++ {
+		if len(frontier) == 0 {
+			break
+		}
 		var next []dependencyFrom
 		for _, n := range frontier {
 			for _, dep := range deps[n] {
@@ -154,16 +159,13 @@ func (w *impactWalk) result(t ImpactTarget, root string) Impact {
 		sort.Strings(a.RelationIDs)
 		out.Affected = append(out.Affected, *a)
 	}
-	sort.Slice(out.Affected, func(i, j int) bool {
-		if out.Affected[i].Distance != out.Affected[j].Distance {
-			return out.Affected[i].Distance < out.Affected[j].Distance
-		}
-		return out.Affected[i].ApplicationID < out.Affected[j].ApplicationID
+	slices.SortFunc(out.Affected, func(a, b Affected) int {
+		return cmp.Or(cmp.Compare(a.Distance, b.Distance), cmp.Compare(a.ApplicationID, b.ApplicationID))
 	})
 	for _, r := range w.used {
 		out.Relations = append(out.Relations, *r)
 	}
-	sort.Slice(out.Relations, func(i, j int) bool { return out.Relations[i].ID < out.Relations[j].ID })
+	slices.SortFunc(out.Relations, func(a, b Relation) int { return cmp.Compare(a.ID, b.ID) })
 	return out
 }
 

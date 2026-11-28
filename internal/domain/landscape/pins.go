@@ -1,8 +1,9 @@
 package landscape
 
 import (
+	"cmp"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -26,16 +27,8 @@ func pinnedRelations(sets []PinSet, isApp func(string) bool) []Relation {
 			base := path.Base(pin.Path)
 			ev := Evidence{Repository: set.Repository, Commit: set.Commit, Path: PinnedFile,
 				Note: "pins " + pin.Repo + ":" + pin.Path + " as " + pin.Local}
-			var r Relation
-			switch {
-			case strings.HasPrefix(base, "openapi"):
-				asset := producer + "/" + strings.TrimSuffix(base, path.Ext(base))
-				r = Relation{Kind: RelationInteraction, Technology: TechREST, From: set.Application, To: producer,
-					Operation: OperationRef{AssetID: asset}}
-			case strings.HasPrefix(base, "asyncapi"):
-				r = Relation{Kind: RelationSubscription, Technology: TechEvent, From: producer, To: set.Application,
-					Operation: OperationRef{AssetID: producer + "/" + AssetAsyncAPI}}
-			default:
+			r, ok := pinRelation(set.Application, producer, base)
+			if !ok {
 				continue
 			}
 			r.Provenance = ProvenancePinned
@@ -45,6 +38,20 @@ func pinnedRelations(sets []PinSet, isApp func(string) bool) []Relation {
 		}
 	}
 	return out
+}
+
+// pinRelation is the relation a pin of producer's file base implies: openapi* = rest from the
+// pinning application, asyncapi* = an event subscription to it; any other file implies none.
+func pinRelation(app, producer, base string) (Relation, bool) {
+	if strings.HasPrefix(base, "openapi") {
+		return Relation{Kind: RelationInteraction, Technology: TechREST, From: app, To: producer,
+			Operation: OperationRef{AssetID: producer + "/" + strings.TrimSuffix(base, path.Ext(base))}}, true
+	}
+	if strings.HasPrefix(base, "asyncapi") {
+		return Relation{Kind: RelationSubscription, Technology: TechEvent, From: producer, To: app,
+			Operation: OperationRef{AssetID: producer + "/" + AssetAsyncAPI}}, true
+	}
+	return Relation{}, false
 }
 
 // mergeRelations collapses relations with the same id into one, unioning their evidence and
@@ -69,7 +76,7 @@ func mergeRelations(rels []Relation) []Relation {
 			cur.Operation.EventTypes = uniqueSorted(append(cur.Operation.EventTypes, r.Operation.EventTypes...))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	slices.SortFunc(out, func(a, b Relation) int { return cmp.Compare(a.ID, b.ID) })
 	return out
 }
 

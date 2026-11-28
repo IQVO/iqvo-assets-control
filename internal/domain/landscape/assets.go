@@ -136,11 +136,10 @@ func a2aOperations(doc Doc) []Operation {
 		skill := obj(s)
 		op := Operation{ID: str(skill["id"]), Kind: "a2a-skill", Summary: str(skill["name"])}
 		for _, tag := range strs(skill["tags"]) {
-			switch {
-			case tag == "read" || tag == "write":
+			if tag == "read" || tag == "write" {
 				op.Effect = tag
-			case strings.HasPrefix(tag, "authority:"):
-				op.Authority = strings.TrimPrefix(tag, "authority:")
+			} else if level, ok := strings.CutPrefix(tag, "authority:"); ok {
+				op.Authority = level
 			}
 		}
 		ops = append(ops, op)
@@ -153,19 +152,19 @@ func metaAuthority(primitive Doc) string {
 	return str(obj(primitive["_meta"])["com.warehouse/authority"])
 }
 
+// maxSummary bounds an operation summary taken from a description.
+const maxSummary = 200
+
 // firstSentence is the title of a primitive, or the first sentence of its description.
 func firstSentence(primitive Doc) string {
 	if t := str(primitive["title"]); t != "" {
 		return t
 	}
 	d := strings.TrimSpace(str(primitive["description"]))
-	if i := strings.Index(d, ". "); i >= 0 {
-		d = d[:i+1]
+	if sentence, _, ok := strings.Cut(d, ". "); ok {
+		d = sentence + "."
 	}
-	if len(d) > 200 {
-		d = d[:200]
-	}
-	return d
+	return d[:min(len(d), maxSummary)]
 }
 
 // specAssets builds the catalog-level assets of an application from its ecosystem spec copies.

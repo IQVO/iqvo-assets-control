@@ -1,7 +1,9 @@
 package landscape
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -138,11 +140,7 @@ func (l *Landscape) Graph(q GraphQuery) Graph {
 	rels := l.selectRelations(q, apps)
 	included := map[string]bool{}
 	if q.Focus != "" {
-		depth := q.Depth
-		if depth < 1 {
-			depth = 1
-		}
-		included = reach(q.Focus, depth, rels)
+		included = reach(q.Focus, max(q.Depth, 1), rels)
 		var kept []Relation
 		for _, r := range rels {
 			if included[r.From] && included[r.To] {
@@ -311,7 +309,7 @@ var nodeOrder = map[string]int{NodeDomain: 0, NodeApplication: 1, NodeEvent: 2}
 func (b *graphBuilder) finish() Graph {
 	g := Graph{Nodes: []GraphNode{}, Edges: []GraphEdge{}}
 	for _, e := range b.edges {
-		sort.Slice(e.Provenance, func(i, j int) bool { return provenanceOrder[e.Provenance[i]] < provenanceOrder[e.Provenance[j]] })
+		slices.SortFunc(e.Provenance, func(a, b string) int { return cmp.Compare(provenanceOrder[a], provenanceOrder[b]) })
 		sort.Strings(e.RelationIDs)
 		e.Label = edgeLabel(e)
 		b.nodes[e.From].Metrics.Outbound++
@@ -321,16 +319,10 @@ func (b *graphBuilder) finish() Graph {
 	for _, n := range b.nodes {
 		g.Nodes = append(g.Nodes, *n)
 	}
-	sort.Slice(g.Edges, func(i, j int) bool { return g.Edges[i].ID < g.Edges[j].ID })
-	sort.Slice(g.Nodes, func(i, j int) bool {
-		a, c := g.Nodes[i], g.Nodes[j]
-		if a.Type != c.Type {
-			return nodeOrder[a.Type] < nodeOrder[c.Type]
-		}
-		if a.Metrics.Inbound != c.Metrics.Inbound {
-			return a.Metrics.Inbound > c.Metrics.Inbound
-		}
-		return a.ID < c.ID
+	slices.SortFunc(g.Edges, func(a, b GraphEdge) int { return cmp.Compare(a.ID, b.ID) })
+	// nodes of one type in rank order: most inbound edges first, then id
+	slices.SortFunc(g.Nodes, func(a, c GraphNode) int {
+		return cmp.Or(cmp.Compare(nodeOrder[a.Type], nodeOrder[c.Type]), cmp.Compare(c.Metrics.Inbound, a.Metrics.Inbound), cmp.Compare(a.ID, c.ID))
 	})
 	rank := map[string]int{}
 	for i := range g.Nodes {
@@ -340,21 +332,18 @@ func (b *graphBuilder) finish() Graph {
 	return g
 }
 
+// edgeLabel names the one event type or operation an edge carries, or counts them.
 func edgeLabel(e *GraphEdge) string {
-	switch {
-	case len(e.eventTypes) == 1:
-		for t := range e.eventTypes {
-			_, _, name, _ := TypeParts(t)
-			return name
-		}
-	case len(e.eventTypes) > 1:
-		return fmt.Sprintf("%d event types", len(e.eventTypes))
-	case len(e.operations) == 1:
-		for op := range e.operations {
-			return op
-		}
-	case len(e.operations) > 1:
-		return fmt.Sprintf("%d operations", len(e.operations))
+	if types := setToSorted(e.eventTypes); len(types) > 1 {
+		return fmt.Sprintf("%d event types", len(types))
+	} else if len(types) == 1 {
+		_, _, name, _ := TypeParts(types[0])
+		return name
+	}
+	if ops := setToSorted(e.operations); len(ops) > 1 {
+		return fmt.Sprintf("%d operations", len(ops))
+	} else if len(ops) == 1 {
+		return ops[0]
 	}
 	return ""
 }

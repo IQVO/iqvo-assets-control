@@ -6,6 +6,8 @@
 // The package is pure: no I/O. Adapters hand it already decoded documents (Doc).
 package landscape
 
+import "strings"
+
 // Application kinds (System Assets standard, Part 0).
 const (
 	KindBoundedContext = "bounded-context"
@@ -259,4 +261,21 @@ func AssetOwner(assetID string) string {
 		}
 	}
 	return assetID
+}
+
+// classifications are the strategic classifications a bounded context may carry.
+var classifications = []string{"Core", "Supporting", "Generic"}
+
+// Classification normalises a catalogued classification to one of Core, Supporting or Generic:
+// a compound value ("Generic/Supporting") keeps its first recognised part, anything else is "".
+func Classification(raw string) string {
+	for part := range strings.SplitSeq(raw, "/") {
+		part = strings.TrimSpace(part)
+		for _, c := range classifications {
+			if strings.EqualFold(part, c) {
+				return c
+			}
+		}
+	}
+	return ""
 }

@@ -26,7 +26,7 @@ func applyBundle(app *Application, b *Bundle) {
 	}
 	setIf(&app.DomainID, str(obj(desc["subdomain"])["id"]))
 	bc := obj(desc["boundedContext"])
-	setIf(&app.Classification, str(bc["classification"]))
+	setIf(&app.Classification, Classification(str(bc["classification"])))
 	setIf(&app.Tier, str(bc["tier"]))
 	setIf(&app.Purpose, strings.TrimSpace(str(bc["purpose"])))
 	if pub := strs(bc["publishes"]); pub != nil {

@@ -55,10 +55,9 @@ func Diff(from, to *Landscape) Changes {
 		a := &to.Applications[i]
 		after[a.ID] = true
 		fp, ok := before[a.ID]
-		switch {
-		case !ok:
+		if !ok {
 			c.Applications.Added = append(c.Applications.Added, a.ID)
-		case fp != fingerprint(a):
+		} else if fp != fingerprint(a) {
 			c.Applications.Changed = append(c.Applications.Changed, a.ID)
 		}
 	}
