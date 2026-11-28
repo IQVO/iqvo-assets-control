@@ -1,0 +1,186 @@
+package landscape
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strconv"
+	"strings"
+)
+
+// CatalogDomain is one SUBDOMAINS entry of the ecosystem catalog.
+type CatalogDomain struct {
+	ID          string
+	Name        string
+	Summary     string
+	Description string
+	TypeOrg     string
+}
+
+// CatalogContext is one CONTEXTS entry of the ecosystem catalog.
+type CatalogContext struct {
+	ID             string
+	Subdomain      string
+	CESegment      string
+	Classification string
+	Tier           string
+	Purpose        string
+	Topics         []string
+}
+
+// Catalog is the evaluated ecosystem catalog.contexts.mjs.
+type Catalog struct {
+	Domains  []CatalogDomain
+	Contexts []CatalogContext
+}
+
+// SpecFile is one decoded spec copy of the ecosystem (`specs/<ctx>/<name>.yaml`).
+type SpecFile struct {
+	Path string
+	Doc  Doc
+}
+
+// Ecosystem is everything the importer read from the ecosystem repository at one commit.
+type Ecosystem struct {
+	Repository string
+	Ref        string
+	Commit     string
+	Catalog    Catalog
+	// AsyncAPI maps a spec directory (context id) to its decoded asyncapi.yaml.
+	AsyncAPI map[string]SpecFile
+	// OpenAPI maps a spec directory to its decoded openapi*.yaml files.
+	OpenAPI map[string][]SpecFile
+	// NoConsumerReasons is specs/no-consumer-reasons.yaml (CloudEvents type -> reason).
+	NoConsumerReasons map[string]string
+}
+
+// Org is the GitHub organisation of the ecosystem repository (`IQVO/ecosystem` -> `IQVO`).
+func (e Ecosystem) Org() string {
+	if i := strings.Index(e.Repository, "/"); i > 0 {
+		return e.Repository[:i]
+	}
+	return "IQVO"
+}
+
+// RegisteredApplication is a non-context application of config/applications.yaml.
+type RegisteredApplication struct {
+	ID         string
+	Name       string
+	Kind       string
+	DomainID   string
+	Purpose    string
+	Repository string
+	Tags       []string
+}
+
+// Registry is config/applications.yaml: the domains the catalog lacks and the non-context
+// applications.
+type Registry struct {
+	Domains      []Domain
+	Applications []RegisteredApplication
+}
+
+// Bundle is one decoded `system/<version>/` folder (from GitHub or pushed).
+type Bundle struct {
+	Application string
+	Version     string
+	Repository  string
+	Ref         string
+	Commit      string
+	// Path is the folder inside the repository, e.g. `system/2.0.5`.
+	Path   string
+	Pushed bool
+	// Files maps a path relative to the version folder to its decoded document.
+	Files map[string]Doc
+}
+
+// Pin is one entry of a contracts/pinned.json.
+type Pin struct {
+	Local string
+	Repo  string
+	Path  string
+	Ref   string
+}
+
+// PinSet is the contracts/pinned.json of one application repository.
+type PinSet struct {
+	Application string
+	Repository  string
+	Ref         string
+	Commit      string
+	Pins        []Pin
+}
+
+// Inputs are every source of one import.
+type Inputs struct {
+	Ecosystem Ecosystem
+	Registry  Registry
+	Bundles   []Bundle
+	Pins      []PinSet
+}
+
+// stableID derives a short deterministic id from its parts, so the same fact gets the same id in
+// every snapshot (diffs match on it).
+func stableID(prefix string, parts ...string) string {
+	sum := sha256.Sum256([]byte(strings.Join(parts, "|")))
+	return prefix + hex.EncodeToString(sum[:8])
+}
+
+// CompareVersions compares two SemVer strings (MAJOR.MINOR.PATCH, optional -pre): negative when
+// a < b, zero when equal, positive when a > b. A release sorts above its pre-releases.
+func CompareVersions(a, b string) int {
+	ac, ap := splitPre(a)
+	bc, bp := splitPre(b)
+	for i := 0; i < 3; i++ {
+		if d := ac[i] - bc[i]; d != 0 {
+			return d
+		}
+	}
+	switch {
+	case ap == bp:
+		return 0
+	case ap == "":
+		return 1
+	case bp == "":
+		return -1
+	case ap < bp:
+		return -1
+	default:
+		return 1
+	}
+}
+
+// IsVersion reports whether v is a MAJOR.MINOR.PATCH SemVer (optional -pre).
+func IsVersion(v string) bool {
+	core, _, _ := strings.Cut(strings.TrimPrefix(v, "v"), "-")
+	parts := strings.Split(core, ".")
+	if len(parts) != 3 {
+		return false
+	}
+	for _, p := range parts {
+		if _, err := strconv.Atoi(p); err != nil || p == "" {
+			return false
+		}
+	}
+	return true
+}
+
+func splitPre(v string) ([3]int, string) {
+	core, pre, _ := strings.Cut(strings.TrimPrefix(v, "v"), "-")
+	var out [3]int
+	for i, p := range strings.SplitN(core, ".", 3) {
+		n, _ := strconv.Atoi(p)
+		out[i] = n
+	}
+	return out, pre
+}
+
+// titleCase turns a kebab id into a display name (`inventory-storage` -> `Inventory Storage`).
+func titleCase(id string) string {
+	words := strings.Split(id, "-")
+	for i, w := range words {
+		if w != "" {
+			words[i] = strings.ToUpper(w[:1]) + w[1:]
+		}
+	}
+	return strings.Join(words, " ")
+}
