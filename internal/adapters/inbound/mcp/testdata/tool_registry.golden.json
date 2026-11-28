@@ -409,7 +409,36 @@
                     "object"
                   ]
                 },
+                "system": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": [
+                    "null",
+                    "object"
+                  ]
+                },
                 "title": {
+                  "type": "string"
+                },
+                "useCase": {
                   "type": "string"
                 }
               },

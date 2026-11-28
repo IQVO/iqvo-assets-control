@@ -89,7 +89,8 @@ func TestGetSystemServiceAndFlow(t *testing.T) {
 	}
 	var f fleet.Flow
 	h.structured("get_flow", `{"id":"capacity-plan-publication"}`, &f)
-	if f.ID != "capacity-plan-publication" || len(f.Steps) != 10 || f.Source != "derived" {
+	if f.ID != "capacity-plan-publication" || len(f.Steps) != 6 || f.Source != "derived" ||
+		f.Steps[0].Title != "Capacity planner calls publish a DRAFT CapacityPlan on Warehouse Planning" || f.Steps[0].UseCase != "PublishCapacityPlan" {
 		t.Fatalf("get_flow = %+v", f)
 	}
 }
