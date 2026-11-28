@@ -2,7 +2,7 @@
 // groups they belong to (Group by domain / system / team / domain then
 // system), and the walk-through state machine (choose the way on at each
 // branch).
-import type { Flow, FlowStep, Message } from "../api/types";
+import type { Flow, FlowStep, Message, System } from "../api/types";
 
 export type GroupBy = "none" | "domain" | "system" | "team" | "domain-system";
 export const GROUP_OPTIONS: { id: GroupBy; label: string }[] = [
@@ -22,46 +22,34 @@ export function roots(f: Flow): FlowStep[] {
   return r.length ? r : f.steps.slice(0, 1);
 }
 
-/** Breadth-first order from the roots (the numbered steps list). */
-export function ordered(f: Flow): FlowStep[] {
-  const byId = new Map(f.steps.map((s) => [s.id, s]));
-  const seen = new Set<string>();
-  const out: FlowStep[] = [];
-  const queue = roots(f).map((s) => s.id);
-  while (queue.length) {
-    const id = queue.shift()!;
-    if (seen.has(id) || !byId.has(id)) continue;
-    seen.add(id);
-    out.push(byId.get(id)!);
-    for (const n of byId.get(id)!.next) queue.push(n.stepId);
-  }
-  for (const s of f.steps) if (!seen.has(s.id)) out.push(s);
-  return out;
-}
+/** The numbered steps list: the API lists the steps rank by rank (entry points first). */
+export const ordered = (f: Flow): FlowStep[] => f.steps;
 
-/** Owning system / domain / owner of every message a flow's systems own. */
-export function owningIndex(messages: Message[]): Map<string, Owning> {
+/** Owning system / domain / owner (a team first) of the flow's systems and of their messages. */
+export function owningIndex(messages: Message[], systems: System[] = []): Map<string, Owning> {
   const m = new Map<string, Owning>();
-  for (const x of messages) m.set(`${x.kind}:${x.id}`, { system: x.system, domain: x.domain, owner: x.owners.find((o) => o.type === "team") ?? x.owners[0] });
+  const owner = (o: { type: string; id: string; name: string }[]) => o.find((x) => x.type === "team") ?? o[0];
+  for (const x of systems) m.set(`system:${x.id}`, { system: { id: x.id, name: x.name }, domain: x.domain, owner: owner(x.owners) });
+  for (const x of messages) m.set(`${x.kind}:${x.id}`, { system: x.system, domain: x.domain, owner: owner(x.owners) });
   return m;
 }
 
 /**
- * The group of each step. A step on a message belongs to the message's owning
- * system / domain / team; a step on a system to that system; an actor-only
- * step to "External" (EventCatalog's rule for actors and external systems);
- * anything unknown takes the group of the step before it.
+ * The group of each step. A step belongs to the system that performs it
+ * (step.system, else a system it is about), to that system's domain or owning
+ * team; a catalog step on a message to the message's owner. A person's or an
+ * agent's step, and a derived step no system performs, is "External"
+ * (EventCatalog's rule for actors and external systems); anything else takes
+ * the group of the step before it.
  */
 export function groupSteps(f: Flow, by: GroupBy, owning: Map<string, Owning>): Map<string, Group | undefined> {
   const out = new Map<string, Group | undefined>();
   if (by === "none") return out;
   const external: Group = { key: "g:external", label: "External" };
   const own = (s: FlowStep): Owning | undefined => {
-    if (!s.resource) return undefined;
-    if (s.resource.type === "system") {
-      const sys = f.systems.find((x) => x.id === s.resource!.id) ?? s.resource;
-      return { system: sys };
-    }
+    const sys = s.system ?? (s.resource?.type === "system" ? (f.systems.find((x) => x.id === s.resource!.id) ?? s.resource) : undefined);
+    if (sys) return owning.get(`system:${sys.id}`) ?? { system: sys };
+    if (f.source === "derived" || !s.resource) return undefined;
     return owning.get(`${s.resource.type}:${s.resource.id}`);
   };
   const groupOf = (o: Owning): Group | undefined => {
@@ -79,15 +67,49 @@ export function groupSteps(f: Flow, by: GroupBy, owning: Map<string, Owning>): M
     }
   };
   const prev = new Map<string, string>();
-  for (const s of ordered(f)) for (const n of s.next) if (!prev.has(n.stepId)) prev.set(n.stepId, s.id);
-  for (const s of ordered(f)) {
+  for (const s of f.steps) for (const n of s.next) if (!prev.has(n.stepId)) prev.set(n.stepId, s.id);
+  for (const s of f.steps) {
     const o = own(s);
     if (o) out.set(s.id, groupOf(o));
-    else if (!s.resource && s.actor && s.actor.kind !== "system") out.set(s.id, external);
+    else if (f.source === "derived" || (s.actor && s.actor.kind !== "system")) out.set(s.id, external);
     else out.set(s.id, prev.has(s.id) ? out.get(prev.get(s.id)!) : undefined);
   }
   return out;
 }
+
+/** Who performs a step, in words ("person: floor-lead", "agent: bot", a system's name), unless its title already starts with it. */
+export function actorLabel(s: FlowStep): string | undefined {
+  if (!s.actor || (s.actor.kind === "system" && s.title.startsWith(`${s.actor.name} `))) return undefined;
+  if (s.actor.kind === "system") return s.actor.name;
+  return `${s.actor.kind === "human" ? "person" : s.actor.kind}: ${s.actor.name}`;
+}
+
+// ---------- diagram sizing ----------
+/** Below this zoom the 12 px step labels stop being readable. */
+export const MIN_ZOOM = 0.72;
+export const MAX_ZOOM = 1.1;
+export const DIAGRAM_PAD = 28;
+export const NODE_W = 212;
+const CHARS_PER_LINE = 28;
+
+/** Height of a step box: enough lines for its wrapped title. */
+export const stepHeight = (title: string) => Math.max(50, 24 + Math.ceil(title.length / CHARS_PER_LINE) * 15);
+
+/** The zoom that fits a diagram's width in the canvas, clamped to the readable range. */
+export const fitZoom = (canvasWidth: number, graphWidth: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, (canvasWidth - 2 * DIAGRAM_PAD) / Math.max(graphWidth, 1)));
+
+/**
+ * Top to bottom, unless that is too wide to read at the canvas width and left
+ * to right fits it at a larger zoom (a flow with many entry points side by side).
+ */
+export function pickDirection(canvasWidth: number, tb: { w: number }, lr: { w: number }): "TB" | "LR" {
+  const z = (w: number) => Math.min(MAX_ZOOM, (canvasWidth - 2 * DIAGRAM_PAD) / Math.max(w, 1));
+  return z(tb.w) < MIN_ZOOM && z(lr.w) > z(tb.w) ? "LR" : "TB";
+}
+
+/** The canvas height that shows a diagram at a zoom (capped lower on phones, so the page still scrolls). */
+export const canvasHeight = (graphHeight: number, zoom: number, phone = false) =>
+  Math.round(Math.max(300, Math.min(phone ? 640 : 2000, graphHeight * zoom + 2 * DIAGRAM_PAD)));
 
 export function groupCount(groups: Map<string, Group | undefined>): number {
   return new Set([...groups.values()].filter(Boolean).map((g) => g!.key)).size;

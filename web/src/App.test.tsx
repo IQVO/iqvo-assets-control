@@ -155,18 +155,32 @@ describe("catalog screens", () => {
   });
 
   it("flow page: group by in the URL and a walk-through that chooses the way on", async () => {
-    const { router } = renderRoute("/flows/acknowledgement-deadline-monitoring");
-    expect(await screen.findByRole("heading", { level: 1, name: /Acknowledgement Deadline Monitoring/ })).toBeInTheDocument();
+    const { router } = renderRoute("/flows/exception-on-silence");
+    expect(await screen.findByRole("heading", { level: 1, name: /Exception On Silence/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "System" }));
     await waitFor(() => expect(router.state.location.search).toContain("group=system"));
     await userEvent.click(screen.getByRole("button", { name: "Start" }));
     const walk = screen.getByRole("region", { name: "Walk-through" });
-    expect(within(walk).getByText("system runSweep")).toBeInTheDocument();
+    const sweep = "Shipping And Tracking runs schedule silence-sweep";
+    expect(within(walk).getByText(sweep)).toBeInTheDocument();
+    expect(within(walk).getByText("SweepSilence")).toBeInTheDocument(); // the use case, not the title
     expect(within(walk).getByRole("combobox")).toBeInTheDocument(); // two ways on
     await userEvent.click(within(walk).getByRole("button", { name: "Next" }));
     expect(await within(walk).findByText(/End of the flow/)).toBeInTheDocument();
     await userEvent.click(within(walk).getByRole("button", { name: "Back" }));
-    expect(within(walk).getByText("system runSweep")).toBeInTheDocument();
+    expect(within(walk).getByText(sweep)).toBeInTheDocument();
+  });
+
+  it("flow steps table: business titles, the actor and use case under them, next steps by title", async () => {
+    renderRoute("/flows/problem-solve-intake");
+    const table = await screen.findByRole("table", { name: /Steps of Problem Solve Intake/ });
+    const rows = within(table).getAllByRole("row");
+    expect(rows.length).toBe(36); // header + 35 steps, no duplicates
+    expect(within(rows[1]).getByText("1")).toHaveClass("c-idx");
+    expect(within(table).getAllByText("Exception Management publishes ExceptionOpened").length).toBeGreaterThan(1); // a step and where 17 lead
+    expect(within(table).getAllByText("ConsumeFact, OpenOrTouchException").length).toBeGreaterThan(0);
+    const ce = within(table).getAllByTitle("com.warehouse.wes.exception-management.exceptioncase.ExceptionOpened")[0];
+    expect(ce).toHaveClass("clip1");
   });
 });
 
@@ -190,6 +204,7 @@ describe("analysis screens", () => {
     renderRoute("/snapshots");
     expect(await screen.findByRole("heading", { name: "What changed" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /Relationships/ })).toBeInTheDocument();
-    expect(screen.getAllByText("material-flow-control").length).toBeGreaterThan(0);
+    const fx = (await import("./mocks/fixtures.json")).default as unknown as { diff: { flows: { changed: string[] } } };
+    expect(screen.getAllByText(fx.diff.flows.changed[0]).length).toBeGreaterThan(0);
   });
 });

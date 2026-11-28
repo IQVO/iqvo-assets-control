@@ -1,12 +1,20 @@
-// A flow's step diagram (EventCatalog's flow visualiser): steps left to right
-// (dagre), grouped in boxes by domain / system / team, the walked steps
+// A flow's step diagram (EventCatalog's flow visualiser): the steps top to
+// bottom (dagre), grouped in boxes by domain / system / team, the walked steps
 // numbered and the current one ringed.
+//
+// Readability over "everything on screen" (lib/flow.ts diagram sizing): laid
+// out top to bottom, or left to right when top to bottom is too wide to read at
+// the canvas width (many entry points side by side then stack downwards);
+// zoomed to fit the width but never below MIN_ZOOM; the canvas grows with the
+// diagram (up to a cap). What still does not fit is reached by dragging (pan)
+// or the zoom buttons; the mouse wheel scrolls the page, not the diagram.
 import cytoscape, { type Core, type ElementDefinition } from "cytoscape";
 import dagre from "cytoscape-dagre";
 import { useEffect, useMemo, useRef } from "react";
 import type { Flow, FlowStep } from "../api/types";
-import type { Group } from "../lib/flow";
+import { canvasHeight, DIAGRAM_PAD, fitZoom, MIN_ZOOM, NODE_W, pickDirection, stepHeight, type Group } from "../lib/flow";
 import { C, hexA, TYPE_COLOR } from "../lib/theme";
+import { IconFit, IconMinus, IconPlus } from "./Icons";
 
 let registered = false;
 function register() {
@@ -23,13 +31,32 @@ function register() {
 
 const FONT = '"Bricolage", ui-sans-serif, system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+type Box = { x1: number; y1: number; w: number; h: number };
 
-export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: Flow; groups: Map<string, Group | undefined>; walked: string[]; current?: string; onOpen?: (s: FlowStep) => void }) {
+export function FlowDiagram({
+  flow,
+  groups,
+  walked,
+  current,
+  onOpen,
+  onHeight,
+}: {
+  flow: Flow;
+  groups: Map<string, Group | undefined>;
+  walked: string[];
+  current?: string;
+  onOpen?: (s: FlowStep) => void;
+  /** The height the canvas should take to show the diagram at its zoom. */
+  onHeight?: (px: number) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
+  const view = useRef<{ bb: Box; zoom: number } | undefined>(undefined);
   const cb = useRef(onOpen);
+  const hb = useRef(onHeight);
   useEffect(() => {
     cb.current = onOpen;
+    hb.current = onHeight;
   });
 
   const elements = useMemo(() => {
@@ -49,24 +76,28 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
       const type = s.resource?.type ?? (s.actor ? "actor" : "step");
       const tc = TYPE_COLOR[type] ?? TYPE_COLOR.actor;
       const n = walked.indexOf(s.id);
+      const person = (s.actor && s.actor.kind !== "system") || (!s.resource && !s.system);
       els.push({
         group: "nodes",
         data: {
           id: s.id,
           parent,
           label: `${n >= 0 ? `${n + 1} · ` : ""}${s.title}`,
+          h: stepHeight(s.title),
           kind: "step",
           type,
           border: tc.border,
-          shape: s.resource ? "round-rectangle" : "ellipse",
+          shape: person ? "ellipse" : "round-rectangle",
           current: s.id === current ? 1 : 0,
           walked: n >= 0 ? 1 : 0,
           step: s,
         },
       });
     }
+    const ids = new Set(flow.steps.map((s) => s.id));
     for (const s of flow.steps)
-      for (const nx of s.next) els.push({ group: "edges", data: { id: `${s.id}>${nx.stepId}`, source: s.id, target: nx.stepId, label: nx.label && nx.label !== "triggers" ? nx.label : "" } });
+      for (const nx of s.next)
+        if (ids.has(nx.stepId)) els.push({ group: "edges", data: { id: `${s.id}>${nx.stepId}`, source: s.id, target: nx.stepId, label: nx.label && nx.label !== "triggers" ? nx.label : "" } });
     return els;
   }, [flow, groups, walked, current]);
 
@@ -74,29 +105,31 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
     register();
     const cy = cytoscape({
       container: host.current!,
-      minZoom: 0.15,
-      maxZoom: 2.5,
-      wheelSensitivity: 0.25,
+      minZoom: 0.2,
+      maxZoom: 2,
+      userZoomingEnabled: false, // the wheel scrolls the page; the buttons zoom
       boxSelectionEnabled: false,
+      autoungrabify: true,
       style: [
         {
           selector: 'node[kind = "step"]',
           style: {
             shape: "data(shape)" as never,
-            width: 176,
-            height: 58,
+            width: NODE_W,
+            height: "data(h)",
             "background-color": C.ink3,
             "border-width": 2,
             "border-color": "data(border)",
             label: "data(label)",
             color: C.onDark,
             "font-family": FONT,
-            "font-size": 11,
+            "font-size": 12,
+            "line-height": 1.25,
             "text-valign": "center",
             "text-halign": "center",
             "text-wrap": "wrap",
-            "text-max-width": "160px",
-          },
+            "text-max-width": `${NODE_W - 22}px`,
+          } as never,
         },
         { selector: 'node[type = "command"]', style: { "border-color": C.amber } },
         { selector: "node[walked = 1]", style: { "background-color": "#1d4a6b" } },
@@ -105,18 +138,22 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
           selector: 'node[kind = "group"]',
           style: {
             shape: "round-rectangle",
-            "background-color": hexA(C.blueHi, 0.06),
-            "border-color": hexA(C.blueHi, 0.6),
-            "border-width": 1,
-            padding: "18px",
+            "background-color": hexA(C.blueHi, 0.07),
+            "border-color": hexA(C.blueHi, 0.7),
+            "border-width": 1.5,
+            padding: "16px",
             label: "data(label)",
-            color: C.mutedDark,
+            color: C.onDark,
             "font-family": MONO,
-            "font-size": 11,
-            "font-weight": 650,
+            "font-size": 13,
+            "font-weight": 700,
             "text-valign": "top",
             "text-halign": "center",
-            "text-margin-y": -4,
+            "text-margin-y": -6,
+            "text-background-color": C.ink2,
+            "text-background-opacity": 0.95,
+            "text-background-padding": "3px",
+            "text-background-shape": "roundrectangle",
           } as never,
         },
         {
@@ -129,12 +166,12 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
             "curve-style": "bezier",
             label: "data(label)",
             "font-family": MONO,
-            "font-size": 9,
+            "font-size": 10,
             color: C.mutedDark,
             "text-background-color": C.ink2,
             "text-background-opacity": 0.9,
             "text-background-padding": "2px",
-            opacity: 0.8,
+            opacity: 0.75,
           },
         },
       ],
@@ -151,6 +188,17 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
     };
   }, []);
 
+  /** Zoom to fit the width (never below the readable minimum), the top of the diagram at the top. */
+  const fitWidth = () => {
+    const cy = cyRef.current;
+    const v = view.current;
+    if (!cy || !v) return;
+    const w = cy.width();
+    const gw = v.bb.w * v.zoom;
+    cy.zoom(v.zoom);
+    cy.pan({ x: gw <= w - 2 * DIAGRAM_PAD ? (w - gw) / 2 - v.bb.x1 * v.zoom : DIAGRAM_PAD - v.bb.x1 * v.zoom, y: DIAGRAM_PAD - v.bb.y1 * v.zoom });
+  };
+
   const structure = useMemo(() => `${flow.id}|${[...groups.values()].map((g) => g?.key ?? "").join(",")}`, [flow, groups]);
   useEffect(() => {
     const cy = cyRef.current;
@@ -159,14 +207,21 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
       cy.elements().remove();
       cy.add(elements);
     });
-    // many entry points side by side read better top-down; a chain reads left to right
-    const targets = new Set(flow.steps.flatMap((x) => x.next.map((n) => n.stepId)));
-    const entries = flow.steps.filter((x) => !targets.has(x.id)).length;
-    cy.layout({ name: "dagre", rankDir: entries > 3 && cy.width() > cy.height() * 1.2 ? "TB" : "LR", nodeSep: 24, rankSep: 70, edgeSep: 10, fit: true, padding: 24, animate: false } as cytoscape.LayoutOptions).run();
-    if (cy.zoom() > 1.2) {
-      cy.zoom(1.2);
-      cy.center();
+    // group boxes need room for their padding and the label above them
+    const nodeSep = [...groups.values()].some(Boolean) ? 54 : 22;
+    const lay = (rankDir: "TB" | "LR"): Box => {
+      cy.layout({ name: "dagre", rankDir, nodeSep, rankSep: rankDir === "TB" ? 64 : 72, edgeSep: 10, fit: false, animate: false } as cytoscape.LayoutOptions).run();
+      return cy.elements().boundingBox();
+    };
+    const width = cy.width() || host.current?.clientWidth || 800;
+    let bb = lay("TB");
+    if (fitZoom(width, bb.w) === MIN_ZOOM) {
+      const lr = lay("LR");
+      bb = pickDirection(width, bb, lr) === "LR" ? lr : lay("TB");
     }
+    view.current = { bb, zoom: fitZoom(width, bb.w) };
+    hb.current?.(canvasHeight(bb.h, view.current.zoom, width < 640));
+    fitWidth();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- relayout only when the structure changes
   }, [structure]);
 
@@ -186,5 +241,27 @@ export function FlowDiagram({ flow, groups, walked, current, onOpen }: { flow: F
     }
   }, [elements, current]);
 
-  return <div ref={host} className="canvas" role="img" aria-label={`Diagram of the ${flow.name} flow, ${flow.steps.length} steps. The steps are listed below.`} />;
+  const zoomBy = (f: number) => {
+    const cy = cyRef.current;
+    if (cy) cy.zoom({ level: Math.max(0.2, Math.min(2, cy.zoom() * f)), renderedPosition: { x: cy.width() / 2, y: Math.min(cy.height() / 2, 240) } });
+  };
+  return (
+    <>
+      <div ref={host} className="canvas" role="img" aria-label={`Diagram of the ${flow.name} flow, ${flow.steps.length} steps; drag to pan. The steps are listed below.`} />
+      <p className="mini__foot" aria-hidden="true">
+        <span>Drag to pan · double-click a step to open it</span>
+      </p>
+      <div className="zoom" role="group" aria-label="Zoom">
+        <button type="button" className="iconbtn" onClick={() => zoomBy(1.25)}>
+          <IconPlus label="Zoom in" />
+        </button>
+        <button type="button" className="iconbtn" onClick={() => zoomBy(0.8)}>
+          <IconMinus label="Zoom out" />
+        </button>
+        <button type="button" className="iconbtn" onClick={fitWidth}>
+          <IconFit label="Fit to width" />
+        </button>
+      </div>
+    </>
+  );
 }

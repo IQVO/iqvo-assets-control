@@ -572,6 +572,20 @@ a.flownode:hover { border-color: var(--mint); }
 .flowview { display: grid; gap: 0.75rem; }
 .tbl--wrap td { overflow-wrap: anywhere; }
 .mini--flow { height: 440px; }
+.mini--flow .canvas { cursor: grab; }
+.mini--flow .zoom { top: 0.6rem; bottom: auto; right: 0.6rem; }
+.mini--flow .mini__foot { right: auto; margin: 0; }
+.mini--flow .mini__foot span { padding: 0.1rem 0.45rem; border-radius: 6px; background: var(--ink); border: 1px solid var(--line-dark); }
+.tbl--steps { table-layout: fixed; width: 100%; }
+.tbl--steps .c-idx { width: 3.25rem; white-space: nowrap; }
+.tbl--steps .c-res { width: 27%; }
+.tbl--steps .c-next { width: 28%; }
+.tbl--steps td { overflow-wrap: break-word; vertical-align: top; }
+.tbl--steps .step-title { font-weight: 560; }
+.tbl--steps .res-line { display: flex; align-items: baseline; gap: 0.35rem; min-width: 0; }
+.tbl--steps .res-line a, .tbl--steps .res-line > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tbl .sub.clip1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: 0.7rem; }
+.nextlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: 0.82rem; }
 .walk { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: var(--r); background: var(--white); border: 1px solid var(--line); }
 .walk--on { border-color: var(--mint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 18%, transparent); }
 .walk h3 { font-size: 0.95rem; font-weight: 680; overflow-wrap: anywhere; }

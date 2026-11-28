@@ -50,6 +50,8 @@ const ROUTES = [
   ["channel-detail", "/channels/amrFleetControlEvents"],
   ["flows", "/flows"],
   ["flow-detail", "/flows/problem-solve-intake?group=system"],
+  ["flow-detail-ungrouped", "/flows/problem-solve-intake"],
+  ["flow-detail-chain", "/flows/trailer-movement?group=system"],
   ["flow-walk", "/flows/acknowledgement-and-inbound-observation"],
   ["entities", "/entities"],
   ["entity-detail", `/entities/${enc("amr-fleet-control.fleet")}`],

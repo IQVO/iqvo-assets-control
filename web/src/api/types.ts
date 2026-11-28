@@ -811,9 +811,13 @@ export interface components {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Channel"][];
         };
+        /** @description One step of a flow, titled in business language ("Exception Management publishes ExceptionOpened", "Exception Management handles StockHeld (OpenOrTouchException)", "Receiving clerk calls close a receipt on Inbound Receiving"). A derived flow has one step per fact; fan-in and fan-out are in next. `system` is the system that performs the step (absent for a person's or an agent's step). */
         FlowStep: {
             id: string;
             title: string;
+            /** @description The use case(s) the step runs or that publish its message, comma-separated. */
+            useCase?: string;
+            system?: components["schemas"]["Ref"];
             actor?: {
                 /** @enum {string} */
                 kind: "human" | "agent" | "system";

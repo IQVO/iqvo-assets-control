@@ -2,10 +2,10 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { useApi, useSnapshotId } from "../api/hooks";
-import type { Flow, FlowList, FlowStep, Message, MessageList } from "../api/types";
+import type { Flow, FlowList, FlowStep, Message, MessageList, SystemList } from "../api/types";
 import { ResourcePage } from "../components/ResourcePage";
 import { Async, Num, PageHeader, Pager, RefChips, RefLink, Seg, SLink, TypeBadge, usePaged, withSnapshot } from "../components/ui";
-import { advance, back, GROUP_OPTIONS, groupCount, groupSteps, nextOf, ordered, owningIndex, roots, startWalk, type GroupBy, type Walk } from "../lib/flow";
+import { actorLabel, advance, back, GROUP_OPTIONS, groupCount, groupSteps, nextOf, ordered, owningIndex, roots, startWalk, type GroupBy, type Walk } from "../lib/flow";
 import { refPath } from "../lib/paths";
 import { DomainSelect, useUrlFilter } from "./Systems";
 
@@ -79,22 +79,25 @@ export function FlowsIndex() {
   );
 }
 
-/** Messages of the flow's systems: who owns each step's message (for Group by). */
+/** Systems (and, for a catalog flow, the messages of its systems): who performs or owns each step (for Group by). */
 function useOwning(flow: Flow | undefined, enabled: boolean) {
   const snapshot = useSnapshotId();
-  const [msgs, setMsgs] = useState<Message[]>();
-  const ids = flow?.systems.map((s) => s.id).join(",") ?? "";
+  const [idx, setIdx] = useState<{ msgs: Message[]; systems: SystemList["items"] }>();
+  const ids = flow?.source === "catalog" ? flow.systems.map((s) => s.id).join(",") : "";
   useEffect(() => {
-    if (!enabled || !ids) return;
+    if (!enabled || !flow) return;
     let live = true;
-    Promise.all(ids.split(",").map((id) => api.get<MessageList>("/v1/messages", { system: id, snapshot })))
-      .then((rs) => live && setMsgs(rs.flatMap((r) => r.items)))
-      .catch(() => live && setMsgs([]));
+    Promise.all([
+      api.get<SystemList>("/v1/systems", { snapshot }).then((r) => r.items),
+      Promise.all((ids ? ids.split(",") : []).map((id) => api.get<MessageList>("/v1/messages", { system: id, snapshot }))).then((rs) => rs.flatMap((r) => r.items)),
+    ])
+      .then(([systems, msgs]) => live && setIdx({ systems, msgs }))
+      .catch(() => live && setIdx({ systems: [], msgs: [] }));
     return () => {
       live = false;
     };
-  }, [ids, enabled, snapshot]);
-  return useMemo(() => owningIndex(msgs ?? []), [msgs]);
+  }, [ids, enabled, snapshot, flow]);
+  return useMemo(() => owningIndex(idx?.msgs ?? [], idx?.systems ?? []), [idx]);
 }
 
 function WalkCard({ flow, walk, setWalk }: { flow: Flow; walk?: Walk; setWalk: (w?: Walk) => void }) {
@@ -152,9 +155,10 @@ function WalkCard({ flow, walk, setWalk }: { flow: Flow; walk?: Walk; setWalk: (
             <TypeBadge type={cur.resource.type} />
           </>
         )}
-        {cur.actor && <span className="muted"> · {cur.actor.kind} {cur.actor.name}</span>}
+        {actorLabel(cur) && <span className="muted"> · {actorLabel(cur)}</span>}
       </p>
       <h3>{cur.title}</h3>
+      {cur.useCase && <p className="muted">Use case <span className="mono">{cur.useCase}</span></p>}
       {cur.resource && to && (
         <p>
           <SLink to={to}>{cur.resource.name}</SLink>
@@ -203,26 +207,60 @@ function StepsTable({ flow }: { flow: Flow }) {
   return (
     <div className="card card--flush">
       <div className="tbl-wrap">
-        <table className="tbl tbl--compact tbl--wrap">
+        <table className="tbl tbl--compact tbl--steps">
           <caption className="sr">Steps of {flow.name}</caption>
           <thead>
             <tr>
-              <th className="num">#</th>
-              <th>Step</th>
-              <th className="hide-sm">Resource</th>
-              <th className="hide-md">Leads to</th>
+              <th className="num c-idx">#</th>
+              <th className="c-step">Step</th>
+              <th className="hide-sm c-res">Resource</th>
+              <th className="hide-md c-next">Leads to</th>
             </tr>
           </thead>
           <tbody>
             {steps.map((s, i) => (
               <tr key={s.id}>
-                <td className="num">{i + 1}</td>
-                <td>
-                  {s.title}
-                  {s.actor && <span className="sub">{s.actor.kind}: {s.actor.name}</span>}
+                <td className="num c-idx">{i + 1}</td>
+                <td className="c-step">
+                  <span className="step-title">{s.title}</span>
+                  {(actorLabel(s) || s.useCase) && (
+                    <span className="sub">
+                      {actorLabel(s)}
+                      {actorLabel(s) && s.useCase && " · "}
+                      {s.useCase && <span className="mono">{s.useCase}</span>}
+                    </span>
+                  )}
                 </td>
-                <td className="hide-sm">{s.resource ? <><TypeBadge type={s.resource.type} /> <RefLink r={s.resource} /></> : <span className="zero">—</span>}</td>
-                <td className="hide-md">{s.next.length ? s.next.map((n) => title(n.stepId)).join(" · ") : <span className="zero">end</span>}</td>
+                <td className="hide-sm c-res">
+                  {s.resource ? (
+                    <>
+                      <span className="res-line">
+                        <TypeBadge type={s.resource.type} /> <RefLink r={s.resource} />
+                      </span>
+                      {s.resource.id !== s.resource.name && (
+                        <span className="sub mono clip1" title={s.resource.id}>
+                          {s.resource.id}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="zero">—</span>
+                  )}
+                </td>
+                <td className="hide-md c-next">
+                  {s.next.length ? (
+                    <ul className="nextlist">
+                      {s.next.map((n) => (
+                        <li key={n.stepId}>
+                          {title(n.stepId)}
+                          {n.label && n.label !== "triggers" ? <span className="muted"> ({n.label})</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="zero">end</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -240,6 +278,7 @@ export function FlowPage() {
   const owning = useOwning(fl.data, group !== "none");
   const groups = useMemo(() => (fl.data ? groupSteps(fl.data, group, owning) : new Map()), [fl.data, group, owning]);
   const [walk, setWalk] = useState<Walk>();
+  const [height, setHeight] = useState<number>();
   const navigate = useNavigate();
   const openStep = (s: FlowStep) => {
     const to = s.resource ? refPath(s.resource) : undefined;
@@ -282,9 +321,9 @@ export function FlowPage() {
               </div>
             </div>
             <div className="flowview">
-              <div className="mini mini--flow">
+              <div className="mini mini--flow" style={height ? { height } : undefined}>
                 <Suspense fallback={null}>
-                  <FlowDiagram flow={x} groups={groups} walked={walk?.path ?? []} current={walk?.path[walk.path.length - 1]} onOpen={openStep} />
+                  <FlowDiagram flow={x} groups={groups} walked={walk?.path ?? []} current={walk?.path[walk.path.length - 1]} onOpen={openStep} onHeight={setHeight} />
                 </Suspense>
               </div>
               <WalkCard flow={x} walk={walk} setWalk={setWalk} />
