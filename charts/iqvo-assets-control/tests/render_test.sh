@@ -205,7 +205,7 @@ rm -f "$p_file"
 # and the security headers file is mounted where nginx.conf includes it.
 csp_of() { helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" \
   --set web.enabled=true --set "web.config.apiBaseUrl=$1" --show-only templates/web-configmap.yaml \
-  | grep -o "connect-src [^;]*"; }
+  | grep "add_header Content-Security-Policy" | grep -o "connect-src [^;]*"; }
 [ "$(csp_of http://localhost:8000/api/iqvo-assets-control)" = "connect-src 'self' http://localhost:8000" ] \
   || fail "absolute apiBaseUrl: $(csp_of http://localhost:8000/api/iqvo-assets-control)"
 [ "$(csp_of /api/iqvo-assets-control)" = "connect-src 'self'" ] || fail "relative apiBaseUrl: $(csp_of /api/iqvo-assets-control)"
