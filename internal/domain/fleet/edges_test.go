@@ -117,14 +117,14 @@ func TestUnownedAndKindMismatchFindings(t *testing.T) {
 }
 
 func TestEventEndingInPrefersTheLongestNameThenTheSmallestType(t *testing.T) {
-	sys := Ref{Type: TypeSystem, ID: "p"}
-	b := &builder{messages: map[string]*Message{
-		"t.b.Created":   {ID: "t.b.Created", Kind: TypeEvent, Name: "Created", System: sys},
-		"t.a.Created":   {ID: "t.a.Created", Kind: TypeEvent, Name: "Created", System: sys},
-		"t.ItemCreated": {ID: "t.ItemCreated", Kind: TypeEvent, Name: "ItemCreated", System: sys},
-		"q":             {ID: "q", Kind: TypeQuery, Name: "BigItemCreated", System: sys},
-		"o":             {ID: "o", Kind: TypeEvent, Name: "BigItemCreated", System: Ref{ID: "other"}},
-	}}
+	b := &builder{systems: map[string]*System{"p": {ID: "p", Name: "P"}, "other": {ID: "other", Name: "Other"}},
+		messages: map[string]*Message{}, events: map[string][]*Message{}}
+	b.newMessage("t.b.Created", TypeEvent, "Created", "", "p", nil)
+	b.newMessage("t.a.Created", TypeEvent, "Created", "", "p", nil)
+	b.newMessage("t.c.Created", TypeEvent, "Created", "", "p", nil)
+	b.newMessage("t.ItemCreated", TypeEvent, "ItemCreated", "", "p", nil)
+	b.newMessage("q", TypeQuery, "BigItemCreated", "", "p", nil)
+	b.newMessage("o", TypeEvent, "BigItemCreated", "", "other", nil)
 	same(t, "longest", b.eventEndingIn("p", "BigItemCreated").ID, "t.ItemCreated")
 	same(t, "smallest type among equals", b.eventEndingIn("p", "XCreated").ID, "t.a.Created")
 	if b.eventEndingIn("p", "Removed") != nil {

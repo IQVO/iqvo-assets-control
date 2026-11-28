@@ -105,10 +105,13 @@ func (ix *Index) edges(q GraphQuery, shown, types map[string]bool) map[string]*G
 // edge; ownership is drawn on the teams and all lenses; a channel's edges never lift (a channel is
 // owned by a system, not contained in it); the provenance filter keeps a relationship seen by one.
 func drawn(q GraphQuery, r *Relationship, shown map[string]bool) bool {
-	switch {
-	case r.Type == RelContains, r.Type == RelOwns && q.Lens != LensTeams && q.Lens != LensAll:
+	if r.Type == RelContains {
 		return false
-	case r.Type == RelTransports && !shown[r.From.Key()]:
+	}
+	if r.Type == RelOwns && q.Lens != LensTeams && q.Lens != LensAll {
+		return false
+	}
+	if r.Type == RelTransports && !shown[r.From.Key()] {
 		return false
 	}
 	return len(q.Provenances) == 0 || slices.ContainsFunc(r.Provenance, func(p string) bool { return slices.Contains(q.Provenances, p) })

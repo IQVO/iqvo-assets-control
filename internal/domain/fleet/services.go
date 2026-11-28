@@ -62,14 +62,16 @@ func (b *builder) catalogSystem(e landscape.CatalogEntry, id string) string {
 }
 
 func (b *builder) catalogServiceKind(id, systemID string, f landscape.Doc) string {
-	switch {
-	case strings.HasSuffix(id, "-api"):
+	if strings.HasSuffix(id, "-api") {
 		return ServiceAPI
-	case b.appKinds[systemID] == landscape.KindExperience:
+	}
+	if b.appKinds[systemID] == landscape.KindExperience {
 		return ServiceWeb
-	case b.appKinds[systemID] == landscape.KindAgent && len(list(f["receives"])) > 0:
+	}
+	if b.appKinds[systemID] == landscape.KindAgent && len(list(f["receives"])) > 0 {
 		return ServiceAPI
-	case b.appKinds[systemID] == landscape.KindAgent:
+	}
+	if b.appKinds[systemID] == landscape.KindAgent {
 		return ServiceWorker
 	}
 	return ServiceEvents

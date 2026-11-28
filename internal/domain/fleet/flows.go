@@ -76,7 +76,7 @@ func (b *builder) addFlowStep(d *flowDraft, r *landscape.Relation) {
 	}
 	step.Title = op
 	useCase := r.Business.UseCase
-	if useCase == "" && len(r.Business.UseCases) > 0 {
+	if useCase == "" {
 		useCase = strings.Join(r.Business.UseCases, ", ")
 	}
 	if useCase != "" {

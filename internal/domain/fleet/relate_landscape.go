@@ -1,6 +1,9 @@
 package fleet
 
 import (
+	"maps"
+	"slices"
+
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 )
 
@@ -14,14 +17,10 @@ func (b *builder) callerService(system string) Ref {
 			return b.serviceRef(serviceID(system, k))
 		}
 	}
-	best := ""
-	for id, s := range b.services { // a catalog service with another id (the smallest wins)
-		if s.System.ID == system && (best == "" || id < best) {
-			best = id
+	for _, id := range slices.Sorted(maps.Keys(b.services)) { // a catalog service with another id (the smallest wins)
+		if b.services[id].System.ID == system {
+			return b.serviceRef(id)
 		}
-	}
-	if best != "" {
-		return b.serviceRef(best)
 	}
 	return b.serviceRef(b.ensureService(system, ServiceWorker).ID)
 }
@@ -107,19 +106,7 @@ func (b *builder) relationMessages(r *landscape.Relation) []string {
 // the triggers and actors of its business facet.
 func (b *builder) relateMessage(r *landscape.Relation, id string) {
 	m := b.messages[id]
-	var ch *Ref
-	if c, ok := b.channelIDs[r.Operation.Channel]; ok {
-		ref := b.channelRef(c)
-		ch = &ref
-	}
-	switch {
-	case r.Technology == landscape.TechEvent && r.Kind == landscape.RelationSubscription:
-		b.relate(RelReceives, m.Ref(), b.serviceRef(b.ensureService(r.To, ServiceEvents).ID), ch, r.Technology, r.Provenance, r.Evidence, r.Business)
-	case r.Technology == landscape.TechEvent:
-		b.relate(RelSends, b.serviceRef(b.ensureService(r.From, ServiceEvents).ID), m.Ref(), ch, r.Technology, r.Provenance, r.Evidence, r.Business)
-	default:
-		b.relate(RelSends, b.callerService(r.From), m.Ref(), nil, r.Technology, r.Provenance, r.Evidence, r.Business)
-	}
+	b.relateCarrier(r, m)
 	if r.Business == nil {
 		return
 	}
@@ -129,6 +116,26 @@ func (b *builder) relateMessage(r *landscape.Relation, id string) {
 			b.relate(RelTriggers, b.messages[tid].Ref(), m.Ref(), nil, "", r.Provenance, r.Evidence, nil)
 		}
 	}
+}
+
+// relateCarrier records who sends or receives the message of a relation: an event subscription is
+// received by the consumer's events service, a published event is sent by the producer's, and a
+// call is sent by the caller's service.
+func (b *builder) relateCarrier(r *landscape.Relation, m *Message) {
+	if r.Technology != landscape.TechEvent {
+		b.relate(RelSends, b.callerService(r.From), m.Ref(), nil, r.Technology, r.Provenance, r.Evidence, r.Business)
+		return
+	}
+	var ch *Ref
+	if c, ok := b.channelIDs[r.Operation.Channel]; ok {
+		ref := b.channelRef(c)
+		ch = &ref
+	}
+	if r.Kind == landscape.RelationSubscription {
+		b.relate(RelReceives, m.Ref(), b.serviceRef(b.ensureService(r.To, ServiceEvents).ID), ch, r.Technology, r.Provenance, r.Evidence, r.Business)
+		return
+	}
+	b.relate(RelSends, b.serviceRef(b.ensureService(r.From, ServiceEvents).ID), m.Ref(), ch, r.Technology, r.Provenance, r.Evidence, r.Business)
 }
 
 // relateSpecs records what the contract documents prove: a producer sends its event types on

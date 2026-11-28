@@ -22,6 +22,8 @@ type builder struct {
 	systems  map[string]*System
 	services map[string]*Service
 	messages map[string]*Message
+	// events lists each system's events (by producer system id), ordered by type.
+	events map[string][]*Message
 	// catalogIDs maps an EventCatalog message id to the id of its message.
 	catalogIDs map[string]string
 	channels   map[string]*Channel
@@ -41,7 +43,7 @@ type builder struct {
 // into the fleet model.
 func Build(l *landscape.Landscape, in landscape.Inputs) Model {
 	b := &builder{l: l, in: in, domains: map[string]*Domain{}, systems: map[string]*System{},
-		services: map[string]*Service{}, messages: map[string]*Message{}, catalogIDs: map[string]string{},
+		services: map[string]*Service{}, messages: map[string]*Message{}, events: map[string][]*Message{}, catalogIDs: map[string]string{},
 		channels: map[string]*Channel{}, channelIDs: map[string]string{}, entities: map[string]*Entity{},
 		owners: map[string]*Owner{}, actors: map[string]*Actor{}, rels: map[string]*Relationship{},
 		appKinds: map[string]string{}, relMessages: map[string]string{}}

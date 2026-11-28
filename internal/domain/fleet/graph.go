@@ -96,11 +96,11 @@ func includedTypes(q GraphQuery) map[string]bool {
 	if n == 0 {
 		n = defaultDetail[q.Lens]
 	}
-	if n <= 0 || n > len(layers) {
+	if n <= 0 {
 		n = len(layers)
 	}
 	out := map[string]bool{}
-	for _, layer := range layers[:n] {
+	for _, layer := range layers[:min(n, len(layers))] {
 		for _, t := range layer {
 			if len(q.Types) == 0 || slices.Contains(q.Types, t) {
 				out[t] = true

@@ -1,6 +1,7 @@
 package fleet
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -39,6 +40,11 @@ func (b *builder) newMessage(id, kind, name, version, systemID string, svc *Serv
 		m.Owners = append(m.Owners, svc.Owners...)
 	}
 	b.messages[id] = m
+	if kind == TypeEvent {
+		evs := b.events[m.System.ID]
+		i, _ := slices.BinarySearchFunc(evs, id, func(x *Message, id string) int { return strings.Compare(x.ID, id) })
+		b.events[m.System.ID] = slices.Insert(evs, i, m)
+	}
 	return m
 }
 
@@ -183,11 +189,8 @@ func nameCandidates(e landscape.CatalogEntry, tail string) []string {
 // smallest type).
 func (b *builder) eventEndingIn(producer, t string) *Message {
 	var best *Message
-	for _, m := range b.messages {
-		if m.Kind != TypeEvent || m.System.ID != producer || !strings.HasSuffix(t, m.Name) {
-			continue
-		}
-		if best == nil || len(m.Name) > len(best.Name) || len(m.Name) == len(best.Name) && m.ID < best.ID {
+	for _, m := range b.events[producer] { // ordered by type: the first of equally long names wins
+		if strings.HasSuffix(t, m.Name) && (best == nil || len(m.Name) > len(best.Name)) {
 			best = m
 		}
 	}
@@ -197,13 +200,12 @@ func (b *builder) eventEndingIn(producer, t string) *Message {
 // catalogProducer is the system a catalog event id names as its producer: the longest system id
 // the id starts with (a consumer's service folder may hold a copy of a foreign event).
 func (b *builder) catalogProducer(cid string) string {
-	best := ""
-	for id := range b.systems {
-		if strings.HasPrefix(cid, id+"-") && len(id) > len(best) {
-			best = id
+	for i := strings.LastIndexByte(cid, '-'); i != -1; i = strings.LastIndexByte(cid[:i], '-') {
+		if _, ok := b.systems[cid[:i]]; ok {
+			return cid[:i]
 		}
 	}
-	return best
+	return ""
 }
 
 // catalogOnly records a catalog message no spec describes.

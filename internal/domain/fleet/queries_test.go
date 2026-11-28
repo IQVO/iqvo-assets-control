@@ -171,6 +171,9 @@ func TestImpactIsTransitive(t *testing.T) {
 	}
 	same(t, "transitive", affected(im), []string{"beta@1 via event,mcp,rest [alpha>beta]", "gamma@1 via event [alpha>gamma]",
 		"console@2 via rest [alpha>beta>console]"})
+	im, _ = ix.ImpactOf(TypeSystem, "alpha", 2)
+	same(t, "depth 2 reaches the second hop", affected(im), []string{"beta@1 via event,mcp,rest [alpha>beta]",
+		"gamma@1 via event [alpha>gamma]", "console@2 via rest [alpha>beta>console]"})
 	im, _ = ix.ImpactOf(TypeSystem, "alpha", 1)
 	same(t, "depth 1", len(im.Affected), 2)
 }
