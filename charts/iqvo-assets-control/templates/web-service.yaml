@@ -1,0 +1,21 @@
+{{- if .Values.web.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "iqvo-assets-control.webFullname" . }}
+  labels:
+    {{- include "iqvo-assets-control.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+spec:
+  # ClusterIP only, always: warehouse-infra's Nginx web gateway is the single host-exposed frontend endpoint and
+  # routes /assets-control/ here. No HTTPRoute/Ingress for the UI in this chart (it never goes through Kong).
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.web.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "iqvo-assets-control.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+{{- end }}
