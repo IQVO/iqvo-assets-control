@@ -78,7 +78,9 @@ Feature: The fleet in EventCatalog's primitives
   Scenario: flows are derived from the business processes of the bundles
     When an import is requested and run
     Then there are 8 flows derived from the bundles
-    And flow "capacity-plan-publication" has 10 steps across 1 system
+    And flow "capacity-plan-publication" has 6 steps across 1 system
+    And flow "capacity-plan-publication" has the step "Warehouse Planning publishes CapacityPlanPublished" leading nowhere
+    And flow "capacity-plan-publication" has the step "Capacity planner calls publish a DRAFT CapacityPlan on Warehouse Planning" leading to 4 steps
 
   Scenario: the finding rules flag drift in the published contracts
     When an import is requested and run

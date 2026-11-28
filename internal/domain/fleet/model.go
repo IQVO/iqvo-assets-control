@@ -252,11 +252,15 @@ type FlowNext struct {
 	Label  string `json:"label,omitempty"`
 }
 
-// FlowStep is one step of a flow.
+// FlowStep is one step of a flow, titled in business language ("Exception Management publishes
+// ExceptionOpened"). UseCase names the use case(s) it runs and System the system that performs
+// it (absent for a person's or an agent's step); the resource carries the message's own id.
 type FlowStep struct {
 	ID       string     `json:"id"`
 	Title    string     `json:"title"`
+	UseCase  string     `json:"useCase,omitempty"`
 	Actor    *FlowActor `json:"actor,omitempty"`
+	System   *Ref       `json:"system,omitempty"`
 	Resource *Ref       `json:"resource,omitempty"`
 	Next     []FlowNext `json:"next"`
 }

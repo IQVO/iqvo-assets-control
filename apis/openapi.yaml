@@ -1148,10 +1148,19 @@ components:
 
     FlowStep:
       type: object
+      description: >-
+        One step of a flow, titled in business language ("Exception Management publishes ExceptionOpened",
+        "Exception Management handles StockHeld (OpenOrTouchException)", "Receiving clerk calls close a receipt
+        on Inbound Receiving"). A derived flow has one step per fact; fan-in and fan-out are in next.
+        `system` is the system that performs the step (absent for a person's or an agent's step).
       required: [id, title, next]
       properties:
         id: {type: string}
         title: {type: string}
+        useCase:
+          type: string
+          description: The use case(s) the step runs or that publish its message, comma-separated.
+        system: {$ref: '#/components/schemas/Ref'}
         actor:
           type: object
           required: [kind, name]

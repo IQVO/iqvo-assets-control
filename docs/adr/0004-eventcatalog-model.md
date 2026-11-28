@@ -58,9 +58,17 @@ released, so the v1 API is reshaped in place, without a compatibility layer.
   One fact found in several sources is ONE relationship whose `provenance` lists every source
   (`catalog`, `declared`, `derived`, `pinned`, in that order) and whose `evidence` lists every file.
 - **Flows** are derived from the bundles: interactions and subscriptions grouped by
-  `business.process`, chained by their triggers (an api/agent trigger starts a use case; an event
-  trigger links the step that consumes the event). Flows authored in the catalog's `flows/` are
-  imported with their steps and branches.
+  `business.process`, chained by their triggers. A derived flow is a graph of business steps, ONE
+  per fact, titled the way EventCatalog flow steps read: "<System> publishes <Event>", "<System>
+  handles <Event> (<UseCase>)", "<System> calls <operation summary> on <System>", "<Role> calls
+  <operation summary> on <System>" (a `human:`/`agent:` trigger), "<System> runs schedule <job>".
+  The actor is the real one (the system, the person's role, the agent), the step's `system` is who
+  performs it, and the use case and the message id are secondary fields (`useCase`, `resource`),
+  not the title. An event published on two channels, or named by a subscription and a trigger, is
+  one step: fan-in and fan-out live in `next`. A call by another system resolves to the systems
+  that send the operation (the same step as their own call interaction). Steps are listed rank by
+  rank from the entry points. Flows authored in the catalog's `flows/` are imported with their
+  steps and branches.
 - **Findings** add, after the landscape's: `CATALOG_KIND_MISMATCH` (info, once per service, the
   catalog files its operations under another kind), `CATALOG_DRIFT` (warning, once per catalogued
   system that publishes contracts: the catalog's sends/receives disagree with the specs or bundle; a

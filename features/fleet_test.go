@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -433,6 +434,25 @@ func (w *world) flowSteps(id string, steps, systems int) error {
 	return err
 }
 
+// flowStep: the flow has a step with that business-language title and that many next steps.
+func (w *world) flowStep(id, title, next string) error {
+	f, err := w.svc.GetFlow(ctx, "", id)
+	if err != nil {
+		return err
+	}
+	var titles []string
+	for _, s := range f.Steps {
+		if s.Title == title {
+			if got := strconv.Itoa(len(s.Next)); got != next && (next != "" || got != "0") {
+				return fmt.Errorf("step %q leads to %s steps", title, got)
+			}
+			return nil
+		}
+		titles = append(titles, s.Title)
+	}
+	return fmt.Errorf("flow %s has no step %q: %q", id, title, titles)
+}
+
 func (w *world) findings(code, subject string) ([]fleet.Finding, error) {
 	l, err := w.svc.ListFindings(ctx, "", usecases.FindingFilter{Code: code})
 	var out []fleet.Finding
@@ -544,6 +564,7 @@ func moreSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^changing "([^"]*)" at depth (\d+) does not affect "([^"]*)"$`, w.notAffectedAt)
 	sc.Step(`^there are (\d+) flows derived from the bundles$`, w.derivedFlows)
 	sc.Step(`^flow "([^"]*)" has (\d+) steps across (\d+) systems?$`, w.flowSteps)
+	sc.Step(`^flow "([^"]*)" has the step "([^"]*)" leading (?:to (\d+) steps?|nowhere)$`, w.flowStep)
 	sc.Step(`^there is an? "([^"]*)" finding about "([^"]*)"$`, w.finding)
 	sc.Step(`^there is no "([^"]*)" finding about "([^"]*)"$`, w.noFinding)
 	sc.Step(`^there are (\d+) "([^"]*)" findings$`, w.countFindings)

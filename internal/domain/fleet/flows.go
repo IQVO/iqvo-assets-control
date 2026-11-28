@@ -6,20 +6,33 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 )
 
-// flowDraft accumulates one derived flow.
+// flowDraft accumulates one flow.
 type flowDraft struct {
-	flow    Flow
-	steps   map[string]*FlowStep
-	byEvent map[string][]string // CE type -> the trigger steps it starts
+	flow     Flow
+	steps    map[string]*FlowStep
+	useCases map[string][]string // step id -> the use cases it runs
+	handles  map[string]string   // handle step id -> the event's name (titled with its use cases)
 }
 
-func (d *flowDraft) step(id string) *FlowStep {
+func newFlowDraft(f Flow) *flowDraft {
+	return &flowDraft{flow: f, steps: map[string]*FlowStep{}, useCases: map[string][]string{},
+		handles: map[string]string{}}
+}
+
+// step returns the step with that id, creating it (created true) the first time.
+func (d *flowDraft) step(id string) (s *FlowStep, created bool) {
 	if s, ok := d.steps[id]; ok {
-		return s
+		return s, false
 	}
-	s := &FlowStep{ID: id, Next: []FlowNext{}}
+	s = &FlowStep{ID: id, Next: []FlowNext{}}
 	d.steps[id] = s
-	return s
+	return s, true
+}
+
+func (d *flowDraft) addUseCases(id string, uc []string) {
+	for _, u := range uc {
+		d.useCases[id] = addString(d.useCases[id], u)
+	}
 }
 
 func link(s *FlowStep, to, label string) {
@@ -31,92 +44,18 @@ func link(s *FlowStep, to, label string) {
 	s.Next = append(s.Next, FlowNext{StepID: to, Label: label})
 }
 
-// buildFlows derives one flow per business process of the bundles (interactions and
-// subscriptions grouped by `business.process`, chained by their triggers) and adds the flows
-// the catalog authors.
-func (b *builder) buildFlows() {
-	drafts := map[string]*flowDraft{}
-	for i := range b.l.Relations {
-		r := &b.l.Relations[i]
-		if r.Provenance != landscape.ProvenanceDeclared || r.Business == nil || r.Business.Process == "" {
-			continue
-		}
-		d, ok := drafts[r.Business.Process]
-		if !ok {
-			p := r.Business.Process
-			d = &flowDraft{flow: Flow{ID: p, Name: titleCase(p), Source: "derived", Process: p, Capability: r.Business.Capability,
-				Domains: []Ref{}, Systems: []Ref{}, Resources: []Ref{}, Owners: []Ref{}}, steps: map[string]*FlowStep{},
-				byEvent: map[string][]string{}}
-			drafts[p] = d
-		}
-		b.addFlowStep(d, r)
-	}
-	for _, d := range drafts {
-		for _, s := range d.steps {
-			if s.Resource != nil && s.Resource.Type == TypeEvent && s.Actor == nil { // a use case step, not a trigger
-				for _, t := range d.byEvent[s.Resource.ID] {
-					link(s, t, "triggers")
-				}
-			}
-		}
-		b.finishFlow(d)
-	}
-	b.catalogFlows()
-}
-
-func (b *builder) addFlowStep(d *flowDraft, r *landscape.Relation) {
-	step := d.step(r.ID)
-	op := r.Operation.OperationID
-	if mid, ok := b.relMessages[r.ID]; ok {
-		ref := b.messages[mid].Ref()
-		step.Resource, op = &ref, b.messages[mid].Name
-	} else {
-		ref := b.systemRef(r.To)
-		step.Resource = &ref
-	}
-	step.Title = op
-	useCase := r.Business.UseCase
-	if useCase == "" {
-		useCase = strings.Join(r.Business.UseCases, ", ")
-	}
-	if useCase != "" {
-		step.Title = useCase + ": " + op
-	}
-	for _, sys := range []string{r.From, r.To} {
-		d.flow.Systems = addRef(d.flow.Systems, b.systemRef(sys))
-		if s, ok := b.systems[sys]; ok {
-			d.flow.Domains = addRef(d.flow.Domains, s.Domain)
-		}
-	}
-	for _, t := range r.Business.Triggers {
-		id := stableID("trg-", d.flow.ID, t.Kind, t.Via, t.Ref, t.Actor)
-		ts := d.step(id)
-		kind, name, _ := strings.Cut(t.Actor, ":")
-		if name == "" {
-			kind, name = "system", t.Actor
-		}
-		ts.Actor = &FlowActor{Kind: kind, Name: name}
-		ts.Title = strings.TrimSpace(name + " " + strings.TrimSpace(t.Via+" "+t.Ref))
-		if mid := b.triggerMessage(r.From, t); mid != "" {
-			ref := b.messages[mid].Ref()
-			ts.Resource = &ref
-		}
-		if t.Kind == "event" {
-			d.byEvent[t.Ref] = addString(d.byEvent[t.Ref], id)
-		}
-		link(ts, r.ID, "")
-	}
-}
-
 func (b *builder) finishFlow(d *flowDraft) {
-	for _, s := range d.steps {
+	for id, s := range d.steps {
+		s.UseCase = strings.Join(d.useCases[id], ", ")
+		if event, ok := d.handles[id]; ok {
+			s.Title += titleUseCases(event, d.useCases[id])
+		}
 		if s.Resource != nil {
 			d.flow.Resources = addRef(d.flow.Resources, *s.Resource)
 		}
 		sortBy(s.Next, func(x FlowNext) string { return x.StepID })
-		d.flow.Steps = append(d.flow.Steps, *s)
 	}
-	sortBy(d.flow.Steps, func(x FlowStep) string { return x.ID })
+	d.flow.Steps = orderSteps(d.steps)
 	for _, sys := range d.flow.Systems {
 		if s, ok := b.systems[sys.ID]; ok {
 			for _, o := range s.Owners {
@@ -129,15 +68,84 @@ func (b *builder) finishFlow(d *flowDraft) {
 	b.flows = append(b.flows, d.flow)
 }
 
+// titleUseCases is the use cases a handle step's title names: the ones named after the event (a
+// subscription lists the use cases of all its event types), else all of them when one or two.
+func titleUseCases(event string, uc []string) string {
+	var named []string
+	for _, u := range uc {
+		if strings.Contains(u, event) {
+			named = append(named, u)
+		}
+	}
+	if len(named) == 0 && len(uc) <= 2 {
+		named = uc
+	}
+	if len(named) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(named, ", ") + ")"
+}
+
+// orderSteps lists the steps rank by rank: the entry points, then the steps whose every
+// predecessor is listed, by title within a rank; the steps of a cycle come last, by title.
+func orderSteps(steps map[string]*FlowStep) []FlowStep {
+	preds := map[string]int{}
+	for _, s := range steps {
+		for _, n := range s.Next {
+			preds[n.StepID]++
+		}
+	}
+	var rank []*FlowStep
+	for _, s := range steps {
+		if preds[s.ID] == 0 {
+			rank = append(rank, s)
+		}
+	}
+	out := []FlowStep{}
+	listed := map[string]bool{}
+	for len(rank) > 0 {
+		sortBy(rank, stepTitleKey)
+		var next []*FlowStep
+		for _, s := range rank {
+			out, listed[s.ID] = append(out, *s), true
+			next = append(next, released(steps, s, preds)...)
+		}
+		rank = next
+	}
+	var rest []*FlowStep
+	for _, s := range steps {
+		if !listed[s.ID] {
+			rest = append(rest, s)
+		}
+	}
+	sortBy(rest, stepTitleKey)
+	for _, s := range rest {
+		out = append(out, *s)
+	}
+	return out
+}
+
+func stepTitleKey(s *FlowStep) string { return s.Title + "\x00" + s.ID }
+
+// released counts s as listed for its next steps and returns the ones it was the last predecessor of.
+func released(steps map[string]*FlowStep, s *FlowStep, preds map[string]int) []*FlowStep {
+	var out []*FlowStep
+	for _, n := range s.Next {
+		if preds[n.StepID]--; preds[n.StepID] == 0 && steps[n.StepID] != nil {
+			out = append(out, steps[n.StepID])
+		}
+	}
+	return out
+}
+
 // catalogFlows reads the flows authored in the catalog (EventCatalog's `steps` with
 // `message`, `service`, `flow`, `actor`, `next_step` and `next_steps`).
 func (b *builder) catalogFlows() {
 	entries, _ := b.catalogEntries(landscape.EntryFlow)
 	for _, e := range entries {
 		f := e.Front
-		d := &flowDraft{flow: Flow{ID: str(f["id"]), Name: str(f["name"]), Summary: str(f["summary"]), Source: "catalog",
-			Domains: []Ref{}, Systems: []Ref{}, Resources: []Ref{}, Owners: b.ownerRefs(strs(f["owners"]))},
-			steps: map[string]*FlowStep{}}
+		d := newFlowDraft(Flow{ID: str(f["id"]), Name: str(f["name"]), Summary: str(f["summary"]), Source: "catalog",
+			Owners: b.ownerRefs(strs(f["owners"]))})
 		if d.flow.Name == "" {
 			d.flow.Name = titleCase(d.flow.ID)
 		}
@@ -149,7 +157,7 @@ func (b *builder) catalogFlows() {
 }
 
 func (b *builder) catalogFlowStep(d *flowDraft, st landscape.Doc) {
-	s := d.step(str(st["id"]))
+	s, _ := d.step(str(st["id"]))
 	s.Title = str(st["title"])
 	if a := obj(st["actor"]); a != nil {
 		s.Actor = &FlowActor{Kind: "human", Name: str(a["name"])}
@@ -158,8 +166,8 @@ func (b *builder) catalogFlowStep(d *flowDraft, st landscape.Doc) {
 		ref := b.messages[id].Ref()
 		s.Resource = &ref
 	} else if svc, ok := b.services[str(obj(st["service"])["id"])]; ok {
-		ref := b.serviceRef(svc.ID)
-		s.Resource = &ref
+		ref, sys := b.serviceRef(svc.ID), svc.System
+		s.Resource, s.System = &ref, &sys
 		d.flow.Systems = addRef(d.flow.Systems, svc.System)
 		d.flow.Domains = addRef(d.flow.Domains, svc.Domain)
 	}

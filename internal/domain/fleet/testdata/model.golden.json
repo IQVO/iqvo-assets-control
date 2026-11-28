@@ -986,6 +986,7 @@
       "name": "Intake",
       "source": "derived",
       "process": "intake",
+      "capability": "work.items",
       "domains": [
         {
           "type": "domain",
@@ -1019,8 +1020,17 @@
       ],
       "steps": [
         {
-          "id": "rel-6df1252cdd855778",
-          "title": "RefreshItems: ItemCreated",
+          "id": "step-449fadd53c92d228",
+          "title": "Alpha publishes ItemCreated",
+          "actor": {
+            "kind": "system",
+            "name": "Alpha"
+          },
+          "system": {
+            "type": "system",
+            "id": "alpha",
+            "name": "Alpha"
+          },
           "resource": {
             "type": "event",
             "id": "com.warehouse.wms.alpha.item.ItemCreated",
@@ -1029,36 +1039,23 @@
           },
           "next": [
             {
-              "stepId": "trg-e08ff60d87c97ee3",
-              "label": "triggers"
+              "stepId": "step-71a5c201f564681e"
             }
           ]
         },
         {
-          "id": "rel-d3caa3233fff5bc7",
-          "title": "CompleteTask: TaskDone",
-          "resource": {
-            "type": "event",
-            "id": "com.warehouse.wes.beta.task.TaskDone",
-            "version": "1.0.0",
-            "name": "TaskDone"
+          "id": "step-9add8bb16f219eee",
+          "title": "Beta Service calls createShipment on Carrier X",
+          "useCase": "Ship",
+          "actor": {
+            "kind": "system",
+            "name": "Beta Service"
           },
-          "next": []
-        },
-        {
-          "id": "rel-d9b4ee739a90bf4e",
-          "title": "CreateItem: createItem",
-          "resource": {
-            "type": "command",
-            "id": "alpha-api-createItem",
-            "version": "0.3.0",
-            "name": "createItem"
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
           },
-          "next": []
-        },
-        {
-          "id": "rel-e6b222319e7ebf28",
-          "title": "Ship: createShipment",
           "resource": {
             "type": "system",
             "id": "carrier-x",
@@ -1067,21 +1064,9 @@
           "next": []
         },
         {
-          "id": "trg-4c34b34ab5241fa4",
-          "title": "planner rest createTask",
-          "actor": {
-            "kind": "human",
-            "name": "planner"
-          },
-          "next": [
-            {
-              "stepId": "rel-d9b4ee739a90bf4e"
-            }
-          ]
-        },
-        {
-          "id": "trg-d24dcfc85d741438",
-          "title": "helper get_task",
+          "id": "step-c660ca3a116c2fcc",
+          "title": "Helper agent calls get a task on Beta Service",
+          "useCase": "CompleteTask",
           "actor": {
             "kind": "agent",
             "name": "helper"
@@ -1093,16 +1078,57 @@
           },
           "next": [
             {
-              "stepId": "rel-d3caa3233fff5bc7"
+              "stepId": "step-bba579acb0c7e57e"
             }
           ]
         },
         {
-          "id": "trg-e08ff60d87c97ee3",
-          "title": "system com.warehouse.wms.alpha.item.ItemCreated",
+          "id": "step-bfddf7db22983224",
+          "title": "Planner calls createTask on Beta Service",
+          "useCase": "CreateItem",
+          "actor": {
+            "kind": "human",
+            "name": "planner"
+          },
+          "next": [
+            {
+              "stepId": "step-9690f496ef2b74b1"
+            }
+          ]
+        },
+        {
+          "id": "step-9690f496ef2b74b1",
+          "title": "Beta Service calls createItem on Alpha",
+          "useCase": "CreateItem",
           "actor": {
             "kind": "system",
-            "name": "system"
+            "name": "Beta Service"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "resource": {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem"
+          },
+          "next": []
+        },
+        {
+          "id": "step-71a5c201f564681e",
+          "title": "Beta Service handles ItemCreated (RefreshItems, CompleteTask)",
+          "useCase": "RefreshItems, CompleteTask",
+          "actor": {
+            "kind": "system",
+            "name": "Beta Service"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
           },
           "resource": {
             "type": "event",
@@ -1112,9 +1138,30 @@
           },
           "next": [
             {
-              "stepId": "rel-d3caa3233fff5bc7"
+              "stepId": "step-bba579acb0c7e57e"
             }
           ]
+        },
+        {
+          "id": "step-bba579acb0c7e57e",
+          "title": "Beta Service publishes TaskDone",
+          "useCase": "CompleteTask",
+          "actor": {
+            "kind": "system",
+            "name": "Beta Service"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "resource": {
+            "type": "event",
+            "id": "com.warehouse.wes.beta.task.TaskDone",
+            "version": "1.0.0",
+            "name": "TaskDone"
+          },
+          "next": []
         }
       ],
       "resources": [
@@ -1182,6 +1229,20 @@
       ],
       "steps": [
         {
+          "id": "start",
+          "title": "Planner asks",
+          "actor": {
+            "kind": "human",
+            "name": "Planner"
+          },
+          "next": [
+            {
+              "stepId": "create",
+              "label": "go"
+            }
+          ]
+        },
+        {
           "id": "create",
           "title": "Create the item",
           "resource": {
@@ -1201,13 +1262,13 @@
           ]
         },
         {
-          "id": "end",
-          "title": "Done",
-          "next": []
-        },
-        {
           "id": "publish",
           "title": "Alpha publishes",
+          "system": {
+            "type": "system",
+            "id": "alpha",
+            "name": "Alpha"
+          },
           "resource": {
             "type": "service",
             "id": "alpha",
@@ -1221,18 +1282,9 @@
           ]
         },
         {
-          "id": "start",
-          "title": "Planner asks",
-          "actor": {
-            "kind": "human",
-            "name": "Planner"
-          },
-          "next": [
-            {
-              "stepId": "create",
-              "label": "go"
-            }
-          ]
+          "id": "end",
+          "title": "Done",
+          "next": []
         }
       ],
       "resources": [
