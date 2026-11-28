@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/IQVO/iqvo-assets-control/internal/application/ports"
-	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 )
 
 // Errors the inbound adapters map to problems.
@@ -57,15 +57,15 @@ func DefaultConfig() Config {
 
 // Deps are the ports the service drives.
 type Deps struct {
-	Snapshots  ports.SnapshotRepository
-	Landscapes ports.LandscapeReader
-	Fetcher    ports.SourceFetcher
-	Registry   ports.ApplicationRegistry
-	Bundles    ports.BundleStore
-	Decoder    ports.DocumentDecoder
-	Clock      ports.Clock
-	IDs        ports.IDs
-	Log        *slog.Logger
+	Snapshots ports.SnapshotRepository
+	Models    ports.ModelReader
+	Fetcher   ports.SourceFetcher
+	Registry  ports.ApplicationRegistry
+	Bundles   ports.BundleStore
+	Decoder   ports.DocumentDecoder
+	Clock     ports.Clock
+	IDs       ports.IDs
+	Log       *slog.Logger
 }
 
 // Service is the application service.
@@ -73,16 +73,16 @@ type Service struct {
 	cfg   Config
 	d     Deps
 	mu    sync.Mutex
-	cache map[string]*indexed
+	cache map[string]*fleet.Index
 	order []string
 }
 
-// cacheSize is how many immutable landscapes the service keeps in memory.
+// cacheSize is how many immutable models the service keeps in memory.
 const cacheSize = 4
 
 // New builds the service.
 func New(cfg Config, d Deps) (*Service, error) {
-	if d.Snapshots == nil || d.Landscapes == nil || d.Fetcher == nil || d.Registry == nil || d.Bundles == nil ||
+	if d.Snapshots == nil || d.Models == nil || d.Fetcher == nil || d.Registry == nil || d.Bundles == nil ||
 		d.Decoder == nil || d.Clock == nil || d.IDs == nil {
 		return nil, errors.New("usecases: every dependency is required")
 	}
@@ -92,25 +92,25 @@ func New(cfg Config, d Deps) (*Service, error) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Service{cfg: cfg, d: d, cache: map[string]*indexed{}}, nil
+	return &Service{cfg: cfg, d: d, cache: map[string]*fleet.Index{}}, nil
 }
 
-// cached returns the indexed landscape of a completed snapshot, loading it once.
-func (s *Service) cached(id string, load func() (*landscape.Landscape, error)) (*indexed, error) {
+// cached returns the indexed model of a completed snapshot, loading it once.
+func (s *Service) cached(id string, load func() (*fleet.Model, error)) (*fleet.Index, error) {
 	s.mu.Lock()
 	if ix, ok := s.cache[id]; ok {
 		s.mu.Unlock()
 		return ix, nil
 	}
 	s.mu.Unlock()
-	l, err := load()
+	m, err := load()
 	if err != nil {
 		return nil, err
 	}
-	if l == nil {
-		return nil, fmt.Errorf("the landscape of snapshot %s is missing", id)
+	if m == nil {
+		return nil, fmt.Errorf("the model of snapshot %s is missing", id)
 	}
-	ix := newIndexed(l)
+	ix := fleet.NewIndex(m)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, ok := s.cache[id]; !ok {

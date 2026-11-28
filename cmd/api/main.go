@@ -93,7 +93,7 @@ func wire(cfg config, pool *pgxpool.Pool, log *slog.Logger) (*usecases.Service, 
 		Org: cfg.GitHubOrg, EcosystemRepository: cfg.EcosystemRepository, EcosystemRef: cfg.EcosystemRef})
 	sc := usecases.DefaultConfig()
 	sc.Retention = cfg.Retention
-	return usecases.New(sc, usecases.Deps{Snapshots: repo, Landscapes: repo, Fetcher: fetcher, Registry: registry,
+	return usecases.New(sc, usecases.Deps{Snapshots: repo, Models: repo, Fetcher: fetcher, Registry: registry,
 		Bundles: postgres.NewBundles(pool), Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{}, Log: log})
 }
 

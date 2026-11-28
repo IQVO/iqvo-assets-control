@@ -1,0 +1,110 @@
+---
+id: product-master-api
+version: 1.0.0
+name: Product Master API
+summary: >-
+  REST API of product-master. SKU-level product master data: handling
+  classification and physical profile (declared versus measured dimensions and
+  weight).
+schemaPath: openapi.yaml
+specifications:
+  - type: openapi
+    path: openapi.yaml
+    name: Product Master API
+badges:
+  - content: Products
+    textColor: blue
+    backgroundColor: blue
+  - content: Classification
+    textColor: blue
+    backgroundColor: blue
+  - content: Physical profile
+    textColor: blue
+    backgroundColor: blue
+  - content: Health
+    textColor: blue
+    backgroundColor: blue
+  - content: Reports
+    textColor: blue
+    backgroundColor: blue
+owners:
+  - claudioed
+writesTo: []
+readsFrom: []
+sends: []
+receives:
+  - id: product-master-api-listProducts
+    version: 1.0.0
+  - id: product-master-api-registerProduct
+    version: 1.0.0
+  - id: product-master-api-getProduct
+    version: 1.0.0
+  - id: product-master-api-classifyProduct
+    version: 1.0.0
+  - id: product-master-api-getProductClassification
+    version: 1.0.0
+  - id: product-master-api-declareDimensions
+    version: 1.0.0
+  - id: product-master-api-recordMeasurement
+    version: 1.0.0
+  - id: product-master-api-getPhysicalProfile
+    version: 1.0.0
+  - id: product-master-api-resolveGtin
+    version: 1.0.0
+  - id: product-master-api-listPackLevels
+    version: 1.0.0
+  - id: product-master-api-declarePackLevel
+    version: 1.0.0
+  - id: product-master-api-retirePackLevel
+    version: 1.0.0
+  - id: product-master-api-recordPackLevelMeasurement
+    version: 1.0.0
+  - id: product-master-api-healthz
+    version: 1.0.0
+  - id: product-master-api-readyz
+    version: 1.0.0
+  - id: product-master-api-product-master-api_SERVERS_reports_master-data-quality
+    version: 1.0.0
+  - id: product-master-api-getMasterDataQuality
+    version: 1.0.0
+  - id: product-master-api-product-master-api_SERVERS_reports_freshness
+    version: 1.0.0
+  - id: product-master-api-getReportsFreshness
+    version: 1.0.0
+---
+## Purpose
+SKU-level product master data: handling classification and physical profile (declared versus measured dimensions and weight). Publishes ProductClassified, which several contexts keep as a local copy.
+
+| | |
+|---|---|
+| Bounded context | `product-master` |
+| Domain | WMS (`wms`) |
+| DDD classification | Supporting |
+| Tier | WMS |
+| Repository | [IQVO/product-master](https://github.com/IQVO/product-master) |
+| Events | [product-master](/docs/services/product-master) |
+
+This service groups the context's synchronous surface: the OLTP REST API (`openapi.yaml`) and, where the
+context has one, the separate read-only reports API (`openapi-reports.yaml`) served by its `*-reports`
+binary from an isolated analytical database. Endpoints are unauthenticated fleet-wide.
+
+
+The WMS-tier source of truth for SKU-level product master data in the
+warehouse-systems platform (ADR 0001): what a SKU *is* for handling
+purposes (its classification) and physically (declared and measured unit
+dimensions and weight, ADR 0002). It answers no "where" or "how many"
+question; stock lives in inventory-storage.
+
+Every write is an idempotent `PUT`: repeating a request with the same body
+changes nothing, bumps no version and publishes no event. Accepted changes
+are published as CloudEvents on `warehouse.product-master.events` through a
+transactional outbox (see `apis/asyncapi.yaml`); sibling contexts keep a
+local copy from those events and never call this API at request time.
+
+Errors are RFC 7807 problem documents with
+`type = https://errors.product-master.warehouse-systems.dev/<slug>`.
+There is no authentication layer (fleet decision 2026-09-11).
+  
+
+## Architecture diagram
+<NodeGraph />

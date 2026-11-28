@@ -22,7 +22,7 @@ func TestNewRequiresEveryDependency(t *testing.T) {
 	}
 	cfg := usecases.DefaultConfig()
 	cfg.Retention = 0
-	if _, err := usecases.New(cfg, usecases.Deps{Snapshots: w.store, Landscapes: w.store, Fetcher: w.fetch, Registry: w.reg,
+	if _, err := usecases.New(cfg, usecases.Deps{Snapshots: w.store, Models: w.store, Fetcher: w.fetch, Registry: w.reg,
 		Bundles: w.bundles, Decoder: jsonDecoder{}, Clock: w.clock, IDs: &ids{}}); err == nil {
 		t.Fatal("retention 0 accepted")
 	}
@@ -41,7 +41,7 @@ func TestImportCompletes(t *testing.T) {
 	id := w.imported()
 	v, err := w.svc.GetSnapshot(ctx, id)
 	same(t, "snapshot", []any{err, v.Status, v.StartedAt != nil, v.CompletedAt != nil, v.FailureReason}, []any{nil, "completed", true, true, ""})
-	same(t, "stats", *v.Stats, snapshot.Stats{Domains: 3, Applications: 4, Assets: 2, Operations: 2, EventTypes: 3, Relations: 3, Findings: 5})
+	same(t, "stats", *v.Stats, snapshot.Stats{Domains: 3, Systems: 4, Services: 3, Messages: 4, Channels: 2, Flows: 1, Entities: 2, Owners: 2, Relationships: 20, Findings: 14})
 	kinds := map[string]int{}
 	for _, s := range v.Sources {
 		kinds[s.Kind]++
@@ -51,7 +51,7 @@ func TestImportCompletes(t *testing.T) {
 	same(t, "ecosystem source", v.Sources[0], snapshot.Source{Kind: snapshot.SourceEcosystem, Repository: "IQVO/ecosystem", Ref: "develop", Commit: "ec0"})
 	claimed, err := w.svc.RunNextImport(ctx)
 	same(t, "nothing left to claim", []any{claimed, err}, []any{false, nil})
-	app, err := w.svc.GetApplication(ctx, "latest", "gamma")
+	app, err := w.svc.GetSystem(ctx, "latest", "gamma")
 	same(t, "the pushed bundle is imported", []any{err, app.Standard}, []any{nil, landscape.Standard{Level: "bundle", BundleVersion: "0.1.0"}})
 }
 

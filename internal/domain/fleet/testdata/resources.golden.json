@@ -1,0 +1,61 @@
+{
+  "channel:alphaEvents": [
+    "Transports outbound event:com.warehouse.wms.alpha.item.ItemArchived derived",
+    "Transports outbound event:com.warehouse.wms.alpha.item.ItemCreated catalog+derived",
+    "Transports outbound event:com.warehouse.wms.alpha.item.ItemDeleted derived",
+    "Transports outbound event:com.warehouse.wms.alpha.item.ItemLost derived"
+  ],
+  "event:com.warehouse.wms.alpha.item.ItemCreated": [
+    "Appears in inbound flow:intake declared",
+    "Consumes outbound service:beta declared+derived",
+    "Consumes outbound service:gamma derived",
+    "Owned by inbound team:platform catalog",
+    "Owned by inbound user:claudioed catalog",
+    "Produces inbound service:alpha catalog+derived",
+    "Transports inbound channel:alphaEvents catalog+derived",
+    "Transports inbound channel:warehouse.alpha.analytics catalog+derived",
+    "Triggers outbound event:com.warehouse.wes.beta.task.TaskDone declared"
+  ],
+  "flow:intake-flow": [
+    "Appears in outbound command:alpha-api-createItem catalog",
+    "Appears in outbound service:alpha catalog"
+  ],
+  "service:alpha-api": [
+    "Consumes inbound command:alpha-api-DELETE /v1/items/{id} derived",
+    "Consumes inbound command:alpha-api-createItem catalog+derived",
+    "Consumes inbound command:alpha-api-purgeItems catalog",
+    "Consumes inbound query:alpha-api-listItems catalog+derived",
+    "Contained in inbound system:alpha catalog",
+    "Owned by inbound user:claudioed catalog"
+  ],
+  "subdomain:storage": [
+    "Contained in inbound domain:wms catalog"
+  ],
+  "system:beta": [
+    "Contained in inbound domain:wes catalog",
+    "Contains outbound service:beta declared",
+    "Contains outbound service:beta-a2a declared",
+    "Contains outbound service:beta-api declared",
+    "Contains outbound service:beta-mcp declared",
+    "Depends on outbound system:alpha declared",
+    "Depends on outbound system:alpha declared+pinned",
+    "Depends on outbound system:alpha declared+derived",
+    "Depends on outbound system:carrier-x declared",
+    "Depends on outbound system:wes-work-planning derived",
+    "Owned by inbound user:claudioed declared"
+  ],
+  "user:claudioed": [
+    "Owns outbound command:alpha-api-createItem catalog",
+    "Owns outbound command:alpha-api-purgeItems catalog",
+    "Owns outbound domain:wms catalog",
+    "Owns outbound event:alpha-ItemGhost catalog",
+    "Owns outbound event:com.warehouse.wes.beta.task.TaskDone catalog",
+    "Owns outbound event:com.warehouse.wms.alpha.item.ItemCreated catalog",
+    "Owns outbound query:alpha-api-listItems catalog",
+    "Owns outbound query:alpha-api-odd catalog",
+    "Owns outbound service:alpha catalog",
+    "Owns outbound service:alpha-api catalog",
+    "Owns outbound system:alpha catalog",
+    "Owns outbound system:beta declared"
+  ]
+}

@@ -3,15 +3,15 @@ package usecases
 import (
 	"context"
 
-	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
 
 // Latest is the snapshot selector of the newest completed snapshot.
 const Latest = "latest"
 
-// resolve returns the completed snapshot a read targets and its indexed landscape.
-func (s *Service) resolve(ctx context.Context, selector string) (*snapshot.Snapshot, *indexed, error) {
+// resolve returns the completed snapshot a read targets and its indexed model.
+func (s *Service) resolve(ctx context.Context, selector string) (*snapshot.Snapshot, *fleet.Index, error) {
 	var snap *snapshot.Snapshot
 	var err error
 	if selector == "" || selector == Latest {
@@ -25,7 +25,7 @@ func (s *Service) resolve(ctx context.Context, selector string) (*snapshot.Snaps
 	if snap == nil || snap.Status() != snapshot.Completed {
 		return nil, nil, ErrSnapshotNotFound
 	}
-	ix, err := s.cached(snap.ID(), func() (*landscape.Landscape, error) { return s.d.Landscapes.Load(ctx, snap.ID()) })
+	ix, err := s.cached(snap.ID(), func() (*fleet.Model, error) { return s.d.Models.Load(ctx, snap.ID()) })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -83,9 +83,7 @@ func (s *Service) Diff(ctx context.Context, id, against string) (DiffView, error
 	if err != nil {
 		return DiffView{}, err
 	}
-	c := landscape.Diff(fromIx.l, toIx.l)
-	return DiffView{From: refOf(from), To: refOf(to), Applications: c.Applications, EventTypes: c.EventTypes,
-		Relations: c.Relations, Findings: c.Findings}, nil
+	return DiffView{From: refOf(from), To: refOf(to), Diff: fleet.DiffOf(fromIx.M, toIx.M)}, nil
 }
 
 func (s *Service) completed(ctx context.Context, id string) (*snapshot.Snapshot, error) {

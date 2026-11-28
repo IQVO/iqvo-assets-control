@@ -279,3 +279,11 @@ func Classification(raw string) string {
 	}
 	return ""
 }
+
+// StreamOf is the stream of a channel: analytics for `*.analytics`, events otherwise.
+func StreamOf(channel string) string {
+	if strings.HasSuffix(channel, ".analytics") {
+		return StreamAnalytics
+	}
+	return StreamEvents
+}

@@ -1,0 +1,5305 @@
+{
+  "actors": [
+    {
+      "id": "agent:helper",
+      "kind": "agent",
+      "name": "helper"
+    },
+    {
+      "id": "human:planner",
+      "kind": "human",
+      "name": "planner"
+    }
+  ],
+  "channels": [
+    {
+      "id": "alphaEvents",
+      "name": "Alpha events",
+      "address": "warehouse.alpha.events",
+      "protocol": "kafka",
+      "stream": "events",
+      "owner": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemArchived",
+          "version": "1.2.0",
+          "name": "ItemArchived"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemCreated",
+          "version": "1.2.0",
+          "name": "ItemCreated"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+          "version": "1.2.0",
+          "name": "ItemDeleted"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemLost",
+          "version": "1.2.0",
+          "name": "ItemLost"
+        }
+      ],
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        },
+        {
+          "type": "service",
+          "id": "gamma",
+          "name": "Gamma (events)"
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "name": "legacy",
+      "address": "legacy",
+      "protocol": "kafka",
+      "stream": "events",
+      "messages": [],
+      "producers": [],
+      "consumers": []
+    },
+    {
+      "id": "retailnetwork.gamma.events",
+      "name": "retailnetwork.gamma.events",
+      "address": "retailnetwork.gamma.events",
+      "protocol": "kafka",
+      "stream": "events",
+      "owner": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+          "name": "OfferPublished"
+        }
+      ],
+      "producers": [
+        {
+          "type": "service",
+          "id": "gamma",
+          "name": "Gamma (events)"
+        }
+      ],
+      "consumers": []
+    },
+    {
+      "id": "warehouse.alpha.analytics",
+      "name": "warehouse.alpha.analytics",
+      "address": "warehouse.alpha.analytics",
+      "protocol": "kafka",
+      "stream": "analytics",
+      "owner": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemCounted",
+          "version": "1.2.0",
+          "name": "ItemCounted"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemCreated",
+          "version": "1.2.0",
+          "name": "ItemCreated"
+        }
+      ],
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        },
+        {
+          "type": "service",
+          "id": "gamma",
+          "name": "Gamma (events)"
+        }
+      ]
+    },
+    {
+      "id": "warehouse.beta.events",
+      "name": "warehouse.beta.events",
+      "address": "warehouse.beta.events",
+      "protocol": "kafka",
+      "stream": "events",
+      "owner": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wes.beta.task.TaskDone",
+          "version": "1.0.0",
+          "name": "TaskDone"
+        }
+      ],
+      "producers": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "console",
+          "version": "0.1.0",
+          "name": "Console"
+        }
+      ]
+    },
+    {
+      "id": "warehouse.work-planning.events",
+      "name": "warehouse.work-planning.events",
+      "address": "warehouse.work-planning.events",
+      "protocol": "kafka",
+      "stream": "events",
+      "owner": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+          "name": "WaveReleased"
+        }
+      ],
+      "producers": [
+        {
+          "type": "service",
+          "id": "wes-work-planning",
+          "name": "Wes Work Planning (events)"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        }
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "id": "operator-experience",
+      "name": "Operator Experience",
+      "version": "",
+      "subdomains": [],
+      "owners": [],
+      "counts": {
+        "systems": 1,
+        "services": 1,
+        "events": 0,
+        "commands": 0,
+        "queries": 0,
+        "channels": 0,
+        "flows": 0,
+        "findings": 5
+      }
+    },
+    {
+      "id": "retail-network",
+      "name": "Retail Network",
+      "version": "",
+      "subdomains": [],
+      "owners": [],
+      "counts": {
+        "systems": 1,
+        "services": 1,
+        "events": 1,
+        "commands": 0,
+        "queries": 0,
+        "channels": 1,
+        "flows": 0,
+        "findings": 7
+      }
+    },
+    {
+      "id": "storage",
+      "name": "Storage",
+      "version": "0.2.0",
+      "parent": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "subdomains": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        }
+      ],
+      "counts": {
+        "systems": 0,
+        "services": 0,
+        "events": 0,
+        "commands": 0,
+        "queries": 0,
+        "channels": 0,
+        "flows": 0,
+        "findings": 0
+      }
+    },
+    {
+      "id": "wes",
+      "name": "WES",
+      "version": "0.1.0",
+      "summary": "wes summary",
+      "subdomains": [],
+      "owners": [],
+      "counts": {
+        "systems": 3,
+        "services": 5,
+        "events": 2,
+        "commands": 1,
+        "queries": 2,
+        "channels": 2,
+        "flows": 1,
+        "findings": 11
+      }
+    },
+    {
+      "id": "wms",
+      "name": "Warehouse Management",
+      "version": "1.0.0",
+      "summary": "Stock and storage.",
+      "subdomains": [
+        {
+          "type": "subdomain",
+          "id": "storage",
+          "version": "0.2.0",
+          "name": "Storage"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "counts": {
+        "systems": 1,
+        "services": 2,
+        "events": 6,
+        "commands": 3,
+        "queries": 2,
+        "channels": 2,
+        "flows": 2,
+        "findings": 6
+      }
+    }
+  ],
+  "entities": [
+    {
+      "id": "alpha.item",
+      "name": "item",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemArchived",
+          "version": "1.2.0",
+          "name": "ItemArchived"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemCounted",
+          "version": "1.2.0",
+          "name": "ItemCounted"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemCreated",
+          "version": "1.2.0",
+          "name": "ItemCreated"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+          "version": "1.2.0",
+          "name": "ItemDeleted"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemLost",
+          "version": "1.2.0",
+          "name": "ItemLost"
+        }
+      ]
+    },
+    {
+      "id": "beta.task",
+      "name": "task",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wes.beta.task.TaskDone",
+          "version": "1.0.0",
+          "name": "TaskDone"
+        }
+      ]
+    },
+    {
+      "id": "gamma.offer",
+      "name": "offer",
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "retail-network",
+        "name": "Retail Network"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+          "name": "OfferPublished"
+        }
+      ]
+    },
+    {
+      "id": "wes-work-planning.wave",
+      "name": "wave",
+      "system": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "messages": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+          "name": "WaveReleased"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "fnd-8ddeff6afcb1c6a0",
+      "code": "CROSS_ORG_EVENT",
+      "severity": "error",
+      "subject": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "message": "gamma (retailnetwork organisation) consumes warehouse.alpha.events: the org boundary forbids consuming another organisation's topics",
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/gamma/asyncapi.yaml",
+          "note": "gamma declares channel warehouse.alpha.events"
+        }
+      ]
+    },
+    {
+      "id": "fnd-bfada59518046998",
+      "code": "CATALOG_DRIFT",
+      "severity": "warning",
+      "subject": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "the catalog and the contracts of alpha disagree: 2 sends/receives only in the catalog (e.g. receives alpha-api-purgeItems, sends alpha-ItemGhost), 5 only in the specs or bundle (e.g. receives alpha-api-DELETE /v1/items/{id}, sends com.warehouse.wms.alpha.item.ItemArchived, sends com.warehouse.wms.alpha.item.ItemCounted)",
+      "evidence": []
+    },
+    {
+      "id": "fnd-df7e205c40c71ff9",
+      "code": "CATALOG_DRIFT",
+      "severity": "warning",
+      "subject": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "system": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "message": "the catalog and the contracts of console disagree: 1 sends/receives only in the catalog (e.g. receives com.warehouse.wes.beta.task.TaskDone), 0 only in the specs or bundle",
+      "evidence": []
+    },
+    {
+      "id": "fnd-c82e003f8c3cb315",
+      "code": "DANGLING_SUBSCRIPTION",
+      "severity": "warning",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemMissing",
+        "name": "com.warehouse.wms.alpha.item.ItemMissing"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "beta declares com.warehouse.wms.alpha.item.ItemMissing on warehouse.alpha.events (owned by alpha), but no application publishes that type",
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/beta/asyncapi.yaml",
+          "note": "beta declares channel warehouse.alpha.events"
+        }
+      ]
+    },
+    {
+      "id": "fnd-499bb785b2d74ae0",
+      "code": "ORPHAN_EVENT",
+      "severity": "warning",
+      "subject": {
+        "type": "event",
+        "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+        "name": "OfferPublished"
+      },
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "message": "com.retailnetwork.commerce.gamma.offer.OfferPublished is published by gamma on retailnetwork.gamma.events and no application consumes it",
+      "evidence": []
+    },
+    {
+      "id": "fnd-ef220bbace5959f6",
+      "code": "ORPHAN_EVENT",
+      "severity": "warning",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "com.warehouse.wes.beta.task.TaskDone is published by beta on warehouse.beta.events and no application consumes it",
+      "evidence": []
+    },
+    {
+      "id": "fnd-1208993e5ea3de04",
+      "code": "ORPHAN_EVENT",
+      "severity": "warning",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemLost",
+        "version": "1.2.0",
+        "name": "ItemLost"
+      },
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "com.warehouse.wms.alpha.item.ItemLost is published by alpha on warehouse.alpha.events and no application consumes it",
+      "evidence": []
+    },
+    {
+      "id": "fnd-2459e1654b739aac",
+      "code": "UNRESOLVED_INTERACTION",
+      "severity": "warning",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "declared interaction of beta: operation publishDone is not an operation of beta/asyncapi",
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction publish-done"
+        }
+      ]
+    },
+    {
+      "id": "fnd-1d52d006c085d29a",
+      "code": "UNRESOLVED_INTERACTION",
+      "severity": "warning",
+      "subject": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "declared interaction of beta: operation noSuchOperation is not an operation of alpha/openapi",
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction wrong-op"
+        }
+      ]
+    },
+    {
+      "id": "fnd-56f5b3a8c7b2ab4a",
+      "code": "UNRESOLVED_INTERACTION",
+      "severity": "warning",
+      "subject": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "declared interaction of beta: asset carrier-x/openapi is not in the landscape",
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction ship"
+        }
+      ]
+    },
+    {
+      "id": "fnd-d6e7fe10fede5150",
+      "code": "UNRESOLVED_INTERACTION",
+      "severity": "warning",
+      "subject": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "declared interaction of beta: asset alpha/mcp is not in the landscape",
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction ghost"
+        }
+      ]
+    },
+    {
+      "id": "fnd-27fa2d84f4168b96",
+      "code": "CATALOG_KIND_MISMATCH",
+      "severity": "info",
+      "subject": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "the catalog files 2 message(s) of alpha-api under another kind, e.g. createItem (query in the catalog, command by its operation); purgeItems (query in the catalog, command by its operation)",
+      "evidence": []
+    },
+    {
+      "id": "fnd-295ca92157edb044",
+      "code": "MISSING_BUNDLE",
+      "severity": "info",
+      "subject": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "alpha publishes no system/\u003cversion\u003e/ System Assets bundle: it is described by the catalog only",
+      "evidence": []
+    },
+    {
+      "id": "fnd-843d8a0ea82f0781",
+      "code": "MISSING_BUNDLE",
+      "severity": "info",
+      "subject": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "system": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "message": "console publishes no system/\u003cversion\u003e/ System Assets bundle: it is described by the catalog only",
+      "evidence": []
+    },
+    {
+      "id": "fnd-0132b6deaf5c5603",
+      "code": "MISSING_BUNDLE",
+      "severity": "info",
+      "subject": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "message": "gamma publishes no system/\u003cversion\u003e/ System Assets bundle: it is described by the catalog only",
+      "evidence": []
+    },
+    {
+      "id": "fnd-0f46fc2fc44cf93e",
+      "code": "MISSING_BUNDLE",
+      "severity": "info",
+      "subject": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "system": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "message": "wes-work-planning publishes no system/\u003cversion\u003e/ System Assets bundle: it is described by the catalog only",
+      "evidence": []
+    },
+    {
+      "id": "fnd-7468681d4bc00a65",
+      "code": "ORPHAN_EVENT_REASONED",
+      "severity": "info",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemArchived",
+        "version": "1.2.0",
+        "name": "ItemArchived"
+      },
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "com.warehouse.wms.alpha.item.ItemArchived is published by alpha on warehouse.alpha.events and no application consumes it; reason: allowlisted",
+      "evidence": []
+    },
+    {
+      "id": "fnd-df19ac4a4aae0c82",
+      "code": "ORPHAN_EVENT_REASONED",
+      "severity": "info",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+        "version": "1.2.0",
+        "name": "ItemDeleted"
+      },
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "com.warehouse.wms.alpha.item.ItemDeleted is published by alpha on warehouse.alpha.events and no application consumes it; reason: audit only",
+      "evidence": []
+    },
+    {
+      "id": "fnd-4a09d413c41e88a9",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "domain",
+        "id": "operator-experience",
+        "name": "Operator Experience"
+      },
+      "message": "domain operator-experience has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-43bd7f035923e1d0",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "domain",
+        "id": "retail-network",
+        "name": "Retail Network"
+      },
+      "message": "domain retail-network has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-1e155b263c922edd",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "message": "domain wes has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-e442e13708d6a32d",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "event",
+        "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+        "name": "OfferPublished"
+      },
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "message": "event com.retailnetwork.commerce.gamma.offer.OfferPublished has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-eff9d06ef534a08b",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+        "name": "WaveReleased"
+      },
+      "system": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "message": "event com.warehouse.wes.work-planning.wave.WaveReleased has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-ebf3ed2d1b082829",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "service",
+        "id": "console",
+        "version": "0.1.0",
+        "name": "Console"
+      },
+      "system": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "message": "service console has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-6ba737f4269ab173",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "service",
+        "id": "gamma",
+        "name": "Gamma (events)"
+      },
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "message": "service gamma has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-202a5df2d67bcb36",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "service",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning (events)"
+      },
+      "system": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "message": "service wes-work-planning has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-2f8b00dce92842a4",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "system": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "message": "system console has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-3211f7ec73510722",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "message": "system gamma has no owner",
+      "evidence": []
+    },
+    {
+      "id": "fnd-499d36da94ee2dde",
+      "code": "UNOWNED_RESOURCE",
+      "severity": "info",
+      "subject": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "system": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "message": "system wes-work-planning has no owner",
+      "evidence": []
+    }
+  ],
+  "flows": [
+    {
+      "id": "intake",
+      "name": "Intake",
+      "source": "derived",
+      "process": "intake",
+      "domains": [
+        {
+          "type": "domain",
+          "id": "wes",
+          "version": "0.1.0",
+          "name": "WES"
+        },
+        {
+          "type": "domain",
+          "id": "wms",
+          "version": "1.0.0",
+          "name": "Warehouse Management"
+        }
+      ],
+      "systems": [
+        {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        },
+        {
+          "type": "system",
+          "id": "beta",
+          "name": "Beta Service"
+        },
+        {
+          "type": "system",
+          "id": "carrier-x",
+          "name": "Carrier X"
+        }
+      ],
+      "steps": [
+        {
+          "id": "rel-6df1252cdd855778",
+          "title": "RefreshItems: ItemCreated",
+          "resource": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated"
+          },
+          "next": [
+            {
+              "stepId": "trg-e08ff60d87c97ee3",
+              "label": "triggers"
+            }
+          ]
+        },
+        {
+          "id": "rel-d3caa3233fff5bc7",
+          "title": "CompleteTask: TaskDone",
+          "resource": {
+            "type": "event",
+            "id": "com.warehouse.wes.beta.task.TaskDone",
+            "version": "1.0.0",
+            "name": "TaskDone"
+          },
+          "next": []
+        },
+        {
+          "id": "rel-d9b4ee739a90bf4e",
+          "title": "CreateItem: createItem",
+          "resource": {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem"
+          },
+          "next": []
+        },
+        {
+          "id": "rel-e6b222319e7ebf28",
+          "title": "Ship: createShipment",
+          "resource": {
+            "type": "system",
+            "id": "carrier-x",
+            "name": "Carrier X"
+          },
+          "next": []
+        },
+        {
+          "id": "trg-4c34b34ab5241fa4",
+          "title": "planner rest createTask",
+          "actor": {
+            "kind": "human",
+            "name": "planner"
+          },
+          "next": [
+            {
+              "stepId": "rel-d9b4ee739a90bf4e"
+            }
+          ]
+        },
+        {
+          "id": "trg-d24dcfc85d741438",
+          "title": "helper get_task",
+          "actor": {
+            "kind": "agent",
+            "name": "helper"
+          },
+          "resource": {
+            "type": "query",
+            "id": "beta-mcp-get_task",
+            "name": "get_task"
+          },
+          "next": [
+            {
+              "stepId": "rel-d3caa3233fff5bc7"
+            }
+          ]
+        },
+        {
+          "id": "trg-e08ff60d87c97ee3",
+          "title": "system com.warehouse.wms.alpha.item.ItemCreated",
+          "actor": {
+            "kind": "system",
+            "name": "system"
+          },
+          "resource": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated"
+          },
+          "next": [
+            {
+              "stepId": "rel-d3caa3233fff5bc7"
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "type": "command",
+          "id": "alpha-api-createItem",
+          "version": "0.3.0",
+          "name": "createItem"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wes.beta.task.TaskDone",
+          "version": "1.0.0",
+          "name": "TaskDone"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemCreated",
+          "version": "1.2.0",
+          "name": "ItemCreated"
+        },
+        {
+          "type": "query",
+          "id": "beta-mcp-get_task",
+          "name": "get_task"
+        },
+        {
+          "type": "system",
+          "id": "carrier-x",
+          "name": "Carrier X"
+        }
+      ],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "intake-flow",
+      "name": "Intake Flow",
+      "summary": "Items come in.",
+      "source": "catalog",
+      "domains": [
+        {
+          "type": "domain",
+          "id": "wms",
+          "version": "1.0.0",
+          "name": "Warehouse Management"
+        }
+      ],
+      "systems": [
+        {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        }
+      ],
+      "steps": [
+        {
+          "id": "create",
+          "title": "Create the item",
+          "resource": {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem"
+          },
+          "next": [
+            {
+              "stepId": "end",
+              "label": "nothing to publish"
+            },
+            {
+              "stepId": "publish"
+            }
+          ]
+        },
+        {
+          "id": "end",
+          "title": "Done",
+          "next": []
+        },
+        {
+          "id": "publish",
+          "title": "Alpha publishes",
+          "resource": {
+            "type": "service",
+            "id": "alpha",
+            "version": "1.2.0",
+            "name": "Alpha"
+          },
+          "next": [
+            {
+              "stepId": "end"
+            }
+          ]
+        },
+        {
+          "id": "start",
+          "title": "Planner asks",
+          "actor": {
+            "kind": "human",
+            "name": "Planner"
+          },
+          "next": [
+            {
+              "stepId": "create",
+              "label": "go"
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "type": "command",
+          "id": "alpha-api-createItem",
+          "version": "0.3.0",
+          "name": "createItem"
+        },
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "alpha-ItemGhost",
+      "kind": "event",
+      "catalogId": "alpha-ItemGhost",
+      "name": "ItemGhost",
+      "version": "0.0.1",
+      "versions": [
+        "0.0.1"
+      ],
+      "summary": "Only the catalog knows it.",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "channels": [],
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/events/alpha-ItemGhost/0.0.1"
+    },
+    {
+      "id": "alpha-api-DELETE /v1/items/{id}",
+      "kind": "command",
+      "name": "DELETE /v1/items/{id}",
+      "version": "0.3.0",
+      "versions": [
+        "0.3.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "channels": [],
+      "http": {
+        "method": "DELETE",
+        "path": "/v1/items/{id}",
+        "operationId": "DELETE /v1/items/{id}"
+      },
+      "producers": [],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "alpha-api",
+          "version": "0.3.0",
+          "name": "Alpha API"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "alpha-api-createItem",
+      "kind": "command",
+      "catalogId": "alpha-api-createItem",
+      "catalogKind": "query",
+      "name": "createItem",
+      "version": "0.3.0",
+      "versions": [
+        "0.3.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "channels": [],
+      "http": {
+        "method": "POST",
+        "path": "/v1/items",
+        "operationId": "createItem"
+      },
+      "producers": [
+        {
+          "type": "service",
+          "id": "beta-api",
+          "name": "Beta Service API"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "alpha-api",
+          "version": "0.3.0",
+          "name": "Alpha API"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        },
+        {
+          "type": "flow",
+          "id": "intake-flow",
+          "name": "Intake Flow"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/queries/alpha-api-createItem/0.3.0"
+    },
+    {
+      "id": "alpha-api-listItems",
+      "kind": "query",
+      "catalogId": "alpha-api-listItems",
+      "name": "listItems",
+      "version": "0.3.0",
+      "versions": [
+        "0.3.0"
+      ],
+      "summary": "List items",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "channels": [],
+      "http": {
+        "method": "GET",
+        "path": "/v1/items",
+        "operationId": "listItems"
+      },
+      "producers": [],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "alpha-api",
+          "version": "0.3.0",
+          "name": "Alpha API"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/queries/alpha-api-listItems/0.3.0"
+    },
+    {
+      "id": "alpha-api-odd",
+      "kind": "query",
+      "catalogId": "alpha-api-odd",
+      "name": "alpha-api-odd",
+      "version": "0.3.0",
+      "versions": [
+        "0.3.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "channels": [],
+      "producers": [],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/queries/alpha-api-odd/0.3.0"
+    },
+    {
+      "id": "alpha-api-purgeItems",
+      "kind": "command",
+      "catalogId": "alpha-api-purgeItems",
+      "catalogKind": "query",
+      "name": "purgeItems",
+      "version": "0.3.0",
+      "versions": [
+        "0.3.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "channels": [],
+      "http": {
+        "method": "DELETE",
+        "path": "/v1/items",
+        "operationId": "purgeItems"
+      },
+      "producers": [],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "alpha-api",
+          "version": "0.3.0",
+          "name": "Alpha API"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/queries/alpha-api-purgeItems/0.3.0"
+    },
+    {
+      "id": "beta-a2a-plan",
+      "kind": "query",
+      "name": "plan",
+      "version": "",
+      "versions": [],
+      "summary": "Plan work",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta-a2a",
+        "name": "Beta Service A2A"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "channels": [],
+      "producers": [],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta-a2a",
+          "name": "Beta Service A2A"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "beta-mcp-close_task",
+      "kind": "command",
+      "name": "close_task",
+      "version": "",
+      "versions": [],
+      "summary": "Close a task.",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta-mcp",
+        "name": "Beta Service MCP"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "channels": [],
+      "producers": [],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta-mcp",
+          "name": "Beta Service MCP"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "beta-mcp-get_task",
+      "kind": "query",
+      "name": "get_task",
+      "version": "",
+      "versions": [],
+      "summary": "Get a task",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta-mcp",
+        "name": "Beta Service MCP"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "channels": [],
+      "producers": [],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta-mcp",
+          "name": "Beta Service MCP"
+        }
+      ],
+      "triggers": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wes.beta.task.TaskDone",
+          "version": "1.0.0",
+          "name": "TaskDone"
+        }
+      ],
+      "triggeredBy": [],
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+      "kind": "event",
+      "name": "OfferPublished",
+      "version": "",
+      "versions": [],
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "service": {
+        "type": "service",
+        "id": "gamma",
+        "name": "Gamma (events)"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "retail-network",
+        "name": "Retail Network"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "gamma.offer",
+        "name": "offer"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "retailnetwork.gamma.events",
+          "name": "retailnetwork.gamma.events"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "producers": [
+        {
+          "type": "service",
+          "id": "gamma",
+          "name": "Gamma (events)"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": []
+    },
+    {
+      "id": "com.warehouse.wes.beta.task.TaskDone",
+      "kind": "event",
+      "catalogId": "beta-TaskDone",
+      "name": "TaskDone",
+      "version": "1.0.0",
+      "versions": [
+        "1.0.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service (events)"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "beta.task",
+        "name": "task"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "warehouse.beta.events",
+          "name": "warehouse.beta.events"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wes.beta.task.TaskDone",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "producers": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "console",
+          "version": "0.1.0",
+          "name": "Console"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemCreated",
+          "version": "1.2.0",
+          "name": "ItemCreated"
+        },
+        {
+          "type": "query",
+          "id": "beta-mcp-get_task",
+          "name": "get_task"
+        }
+      ],
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/events/beta-TaskDone/1.0.0"
+    },
+    {
+      "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+      "kind": "event",
+      "name": "WaveReleased",
+      "version": "",
+      "versions": [],
+      "system": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "service": {
+        "type": "service",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning (events)"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "wes-work-planning.wave",
+        "name": "wave"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "warehouse.work-planning.events",
+          "name": "warehouse.work-planning.events"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wes.work-planning.wave.WaveReleased",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "producers": [
+        {
+          "type": "service",
+          "id": "wes-work-planning",
+          "name": "Wes Work Planning (events)"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        }
+      ],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": []
+    },
+    {
+      "id": "com.warehouse.wms.alpha.item.ItemArchived",
+      "kind": "event",
+      "name": "ItemArchived",
+      "version": "1.2.0",
+      "versions": [
+        "1.2.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "alpha.item",
+        "name": "item"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wms.alpha.item.ItemArchived",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "noConsumerReason": "allowlisted",
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "com.warehouse.wms.alpha.item.ItemCounted",
+      "kind": "event",
+      "name": "ItemCounted",
+      "version": "1.2.0",
+      "versions": [
+        "1.2.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "alpha.item",
+        "name": "item"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "warehouse.alpha.analytics",
+          "name": "warehouse.alpha.analytics"
+        }
+      ],
+      "stream": "analytics",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wms.alpha.item.ItemCounted",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "noConsumerReason": "analytics channel",
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "com.warehouse.wms.alpha.item.ItemCreated",
+      "kind": "event",
+      "catalogId": "alpha-ItemCreated",
+      "name": "ItemCreated",
+      "version": "1.2.0",
+      "versions": [
+        "1.0.0",
+        "1.2.0"
+      ],
+      "summary": "An item was created.",
+      "description": "Raised on create.",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "alpha.item",
+        "name": "item"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        },
+        {
+          "type": "channel",
+          "id": "warehouse.alpha.analytics",
+          "name": "warehouse.alpha.analytics"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wms.alpha.item.ItemCreated",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "noConsumerReason": "analytics channel",
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        },
+        {
+          "type": "service",
+          "id": "gamma",
+          "name": "Gamma (events)"
+        }
+      ],
+      "triggers": [
+        {
+          "type": "event",
+          "id": "com.warehouse.wes.beta.task.TaskDone",
+          "version": "1.0.0",
+          "name": "TaskDone"
+        }
+      ],
+      "triggeredBy": [],
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        }
+      ],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/events/alpha-ItemCreated/1.2.0"
+    },
+    {
+      "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+      "kind": "event",
+      "name": "ItemDeleted",
+      "version": "1.2.0",
+      "versions": [
+        "1.2.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "alpha.item",
+        "name": "item"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "enum": [
+              "com.warehouse.wms.alpha.item.ItemDeleted"
+            ]
+          }
+        }
+      },
+      "noConsumerReason": "audit only",
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    },
+    {
+      "id": "com.warehouse.wms.alpha.item.ItemLost",
+      "kind": "event",
+      "name": "ItemLost",
+      "version": "1.2.0",
+      "versions": [
+        "1.2.0"
+      ],
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "alpha.item",
+        "name": "item"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wms.alpha.item.ItemLost",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ]
+    }
+  ],
+  "owners": [
+    {
+      "type": "user",
+      "id": "claudioed",
+      "name": "Claudio",
+      "role": "Architect",
+      "email": "c@example.com",
+      "slack": "https://slack/c"
+    },
+    {
+      "type": "user",
+      "id": "ghost-user",
+      "name": "ghost-user"
+    },
+    {
+      "type": "team",
+      "id": "platform",
+      "name": "platform",
+      "slack": "#platform",
+      "members": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        },
+        {
+          "type": "user",
+          "id": "ghost-user",
+          "name": "ghost-user"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rsh-017700d4d46cd036",
+      "type": "contains",
+      "from": {
+        "type": "domain",
+        "id": "retail-network",
+        "name": "Retail Network"
+      },
+      "to": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "catalog.contexts.mjs"
+        }
+      ]
+    },
+    {
+      "id": "rsh-032abdef3b4e9182",
+      "type": "contains",
+      "from": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "to": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "catalog.contexts.mjs"
+        }
+      ]
+    },
+    {
+      "id": "rsh-04b66654b535c57e",
+      "type": "owns",
+      "from": {
+        "type": "team",
+        "id": "platform",
+        "name": "platform"
+      },
+      "to": {
+        "type": "domain",
+        "id": "storage",
+        "version": "0.2.0",
+        "name": "Storage"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-080efde119b44af0",
+      "type": "receives",
+      "from": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "to": {
+        "type": "service",
+        "id": "console",
+        "version": "0.1.0",
+        "name": "Console"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "warehouse.beta.events",
+        "name": "warehouse.beta.events"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/operator-experience/services/console/index.mdx"
+        }
+      ]
+    },
+    {
+      "id": "rsh-0f45a4724bd4defd",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "warehouse.alpha.analytics",
+        "name": "warehouse.alpha.analytics"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-103aa8792e4c13d5",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "warehouse.beta.events",
+        "name": "warehouse.beta.events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/operator-experience/services/console/index.mdx"
+        },
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "specs/beta/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-10815f83d031a7e8",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-1263458ca471480d",
+      "type": "receives",
+      "from": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service (events)"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "provenance": [
+        "declared",
+        "derived"
+      ],
+      "business": {
+        "process": "intake",
+        "useCases": [
+          "RefreshItems"
+        ],
+        "projection": "ItemView"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/beta/asyncapi.yaml",
+          "note": "beta declares channel warehouse.alpha.events"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml",
+          "note": "alpha produces the types"
+        },
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "subscription consume-alpha"
+        }
+      ]
+    },
+    {
+      "id": "rsh-15534de4c887c53a",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "to": {
+        "type": "service",
+        "id": "console",
+        "version": "0.1.0",
+        "name": "Console"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-1a57273281271b12",
+      "type": "owns",
+      "from": {
+        "type": "team",
+        "id": "platform",
+        "name": "platform"
+      },
+      "to": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-1c3acdf45f58adc3",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemArchived",
+        "version": "1.2.0",
+        "name": "ItemArchived"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-1dc554eff7a34bbc",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-1f9b848d690072b5",
+      "type": "owns",
+      "from": {
+        "type": "team",
+        "id": "platform",
+        "name": "platform"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-23081d81d7251c9c",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-2961eb0c9648a1f3",
+      "type": "receives",
+      "from": {
+        "type": "command",
+        "id": "alpha-api-DELETE /v1/items/{id}",
+        "version": "0.3.0",
+        "name": "DELETE /v1/items/{id}"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "technology": "rest",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/openapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-2aa57642435379d3",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-37f7de9612d81ee0",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "to": {
+        "type": "service",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning (events)"
+      },
+      "provenance": [
+        "derived"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-391c9885dc984954",
+      "type": "contains",
+      "from": {
+        "type": "domain",
+        "id": "operator-experience",
+        "name": "Operator Experience"
+      },
+      "to": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/iqvo-assets-control",
+          "path": "config/applications.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-4420519d2b4c9df1",
+      "type": "receives",
+      "from": {
+        "type": "query",
+        "id": "beta-a2a-plan",
+        "name": "plan"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta-a2a",
+        "name": "Beta Service A2A"
+      },
+      "technology": "a2a",
+      "provenance": [
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/a2a/agent-card.json"
+        }
+      ]
+    },
+    {
+      "id": "rsh-4679e098a80b7b17",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-48eeb45527c160ff",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "retailnetwork.gamma.events",
+        "name": "retailnetwork.gamma.events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+        "name": "OfferPublished"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/gamma/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-4d1542a08930a734",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta-a2a",
+        "name": "Beta Service A2A"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-4da545f45fa37bed",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "gamma",
+        "name": "Gamma (events)"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+        "name": "OfferPublished"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "retailnetwork.gamma.events",
+        "name": "retailnetwork.gamma.events"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/gamma/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-4ea53bc773707711",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning (events)"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+        "name": "WaveReleased"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "warehouse.work-planning.events",
+        "name": "warehouse.work-planning.events"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/wes-work-planning/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-4f5fc1484166d1cf",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+        "version": "1.2.0",
+        "name": "ItemDeleted"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-525556210c397867",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "beta-api",
+        "name": "Beta Service API"
+      },
+      "to": {
+        "type": "command",
+        "id": "alpha-api-createItem",
+        "version": "0.3.0",
+        "name": "createItem"
+      },
+      "technology": "rest",
+      "provenance": [
+        "declared"
+      ],
+      "business": {
+        "capability": "work.items",
+        "process": "intake",
+        "useCase": "CreateItem",
+        "purpose": "Make an item.",
+        "criticality": "blocking",
+        "onFailure": "reject",
+        "triggers": [
+          {
+            "kind": "api",
+            "via": "rest",
+            "ref": "createTask",
+            "actor": "human:planner"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction create-item"
+        }
+      ]
+    },
+    {
+      "id": "rsh-5aea6e0fb0f354b5",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-6141a35cd7f90526",
+      "type": "dependsOn",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "technology": "mcp",
+      "label": "uses MCP tools of",
+      "provenance": [
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction ghost"
+        }
+      ]
+    },
+    {
+      "id": "rsh-63fd2d9636a36af7",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "to": {
+        "type": "service",
+        "id": "gamma",
+        "name": "Gamma (events)"
+      },
+      "provenance": [
+        "derived"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-67affd562dc62a42",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-68314e4768178d21",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta-api",
+        "name": "Beta Service API"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-6995a9a6389fb2ad",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta-mcp",
+        "name": "Beta Service MCP"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-6dc86d5b70968d75",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service (events)"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "warehouse.beta.events",
+        "name": "warehouse.beta.events"
+      },
+      "technology": "event",
+      "provenance": [
+        "declared"
+      ],
+      "business": {
+        "process": "intake",
+        "useCase": "CompleteTask",
+        "triggers": [
+          {
+            "kind": "event",
+            "ref": "com.warehouse.wms.alpha.item.ItemCreated",
+            "actor": "system"
+          },
+          {
+            "kind": "agent",
+            "ref": "get_task",
+            "actor": "agent:helper"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "specs/beta/asyncapi.yaml"
+        },
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction publish-done"
+        }
+      ]
+    },
+    {
+      "id": "rsh-70b9626553bba0d3",
+      "type": "triggers",
+      "from": {
+        "type": "query",
+        "id": "beta-mcp-get_task",
+        "name": "get_task"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction publish-done"
+        }
+      ]
+    },
+    {
+      "id": "rsh-71210059677caf29",
+      "type": "contains",
+      "from": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "to": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "catalog.contexts.mjs"
+        }
+      ]
+    },
+    {
+      "id": "rsh-72c18d72b17ab2f0",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemLost",
+        "version": "1.2.0",
+        "name": "ItemLost"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-78ad5adf56cd6738",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+        "version": "1.2.0",
+        "name": "ItemDeleted"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-7e0b9c76c879c4c8",
+      "type": "receives",
+      "from": {
+        "type": "event",
+        "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+        "name": "WaveReleased"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service (events)"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "warehouse.work-planning.events",
+        "name": "warehouse.work-planning.events"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/beta/asyncapi.yaml",
+          "note": "beta declares channel warehouse.work-planning.events"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/wes-work-planning/asyncapi.yaml",
+          "note": "wes-work-planning produces the types"
+        }
+      ]
+    },
+    {
+      "id": "rsh-8a2e80186203df4b",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "alpha-ItemGhost",
+        "version": "0.0.1",
+        "name": "ItemGhost"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        }
+      ]
+    },
+    {
+      "id": "rsh-8eef07f3b6264876",
+      "type": "contains",
+      "from": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "to": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "catalog.contexts.mjs"
+        }
+      ]
+    },
+    {
+      "id": "rsh-9032b552a68d31ed",
+      "type": "dependsOn",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "technology": "rest",
+      "label": "calls via REST",
+      "provenance": [
+        "declared",
+        "pinned"
+      ],
+      "business": {
+        "capability": "work.items",
+        "process": "intake",
+        "useCase": "CreateItem",
+        "purpose": "Make an item.",
+        "criticality": "blocking",
+        "onFailure": "reject",
+        "triggers": [
+          {
+            "kind": "api",
+            "via": "rest",
+            "ref": "createTask",
+            "actor": "human:planner"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "b1",
+          "path": "contracts/pinned.json",
+          "note": "pins IQVO/alpha:apis/openapi.yaml as testdata/alpha.openapi.yaml"
+        },
+        {
+          "repository": "IQVO/beta",
+          "commit": "b1",
+          "path": "contracts/pinned.json",
+          "note": "pins IQVO/alpha:apis/openapi.yaml as testdata/alpha2.openapi.yaml"
+        },
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction create-item"
+        },
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction wrong-op"
+        }
+      ]
+    },
+    {
+      "id": "rsh-955bd7d6874bfa7a",
+      "type": "owns",
+      "from": {
+        "type": "team",
+        "id": "platform",
+        "name": "platform"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-956d7a370d7061f0",
+      "type": "contains",
+      "from": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "to": {
+        "type": "subdomain",
+        "id": "storage",
+        "version": "0.2.0",
+        "name": "Storage"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-9d8831b8aa4d4d4d",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "event",
+        "id": "alpha-ItemGhost",
+        "version": "0.0.1",
+        "name": "ItemGhost"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-9fa1b24535da53b9",
+      "type": "receives",
+      "from": {
+        "type": "command",
+        "id": "alpha-api-createItem",
+        "version": "0.3.0",
+        "name": "createItem"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "technology": "rest",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha-api/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/openapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-abc1cbec3556d07f",
+      "type": "owns",
+      "from": {
+        "type": "team",
+        "id": "platform",
+        "name": "platform"
+      },
+      "to": {
+        "type": "event",
+        "id": "alpha-ItemGhost",
+        "version": "0.0.1",
+        "name": "ItemGhost"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-ac2b746912e10281",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "command",
+        "id": "alpha-api-purgeItems",
+        "version": "0.3.0",
+        "name": "purgeItems"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-b7f1cb980189daf6",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "query",
+        "id": "alpha-api-listItems",
+        "version": "0.3.0",
+        "name": "listItems"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-bdf31ae17cf958b0",
+      "type": "receives",
+      "from": {
+        "type": "query",
+        "id": "alpha-api-listItems",
+        "version": "0.3.0",
+        "name": "listItems"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "technology": "rest",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha-api/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/openapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-bf0964225a14a7b3",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "command",
+        "id": "alpha-api-createItem",
+        "version": "0.3.0",
+        "name": "createItem"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-bfd56052faebe522",
+      "type": "dependsOn",
+      "from": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "to": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "technology": "event",
+      "label": "consumes events from",
+      "provenance": [
+        "derived",
+        "pinned"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/gamma",
+          "commit": "g1",
+          "path": "contracts/pinned.json",
+          "note": "pins IQVO/alpha:apis/asyncapi.yaml as a.yaml"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/gamma/asyncapi.yaml",
+          "note": "gamma declares channel warehouse.alpha.events"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml",
+          "note": "alpha produces the types"
+        }
+      ]
+    },
+    {
+      "id": "rsh-bfec9d2a26f4df75",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-c205c51b57dd85ef",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemLost",
+        "version": "1.2.0",
+        "name": "ItemLost"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-c5a5ae8fcd420446",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCounted",
+        "version": "1.2.0",
+        "name": "ItemCounted"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "warehouse.alpha.analytics",
+        "name": "warehouse.alpha.analytics"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-ca03e1383c4c21e8",
+      "type": "dependsOn",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "system",
+        "id": "carrier-x",
+        "name": "Carrier X"
+      },
+      "technology": "rest",
+      "label": "calls via REST",
+      "provenance": [
+        "declared"
+      ],
+      "business": {
+        "process": "intake",
+        "useCase": "Ship"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction ship"
+        }
+      ]
+    },
+    {
+      "id": "rsh-d4ccffbd6e69c430",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-d4fc0e93289f5ccf",
+      "type": "receives",
+      "from": {
+        "type": "command",
+        "id": "beta-mcp-close_task",
+        "name": "close_task"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta-mcp",
+        "name": "Beta Service MCP"
+      },
+      "technology": "mcp",
+      "provenance": [
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json"
+        }
+      ]
+    },
+    {
+      "id": "rsh-da85bd4ed8944448",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service (events)"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-de56f4c295257e11",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "warehouse.work-planning.events",
+        "name": "warehouse.work-planning.events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+        "name": "WaveReleased"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/wes-work-planning/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-e950d9f3e916e15f",
+      "type": "receives",
+      "from": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "to": {
+        "type": "service",
+        "id": "gamma",
+        "name": "Gamma (events)"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/gamma/asyncapi.yaml",
+          "note": "gamma declares channel warehouse.alpha.events"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml",
+          "note": "alpha produces the types"
+        }
+      ]
+    },
+    {
+      "id": "rsh-e97d7204f4cc4f0c",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "query",
+        "id": "alpha-api-odd",
+        "version": "0.3.0",
+        "name": "alpha-api-odd"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-e9ef0e7ff2a566dd",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "warehouse.alpha.analytics",
+        "name": "warehouse.alpha.analytics"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCounted",
+        "version": "1.2.0",
+        "name": "ItemCounted"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-eb31d0a87c43508d",
+      "type": "triggers",
+      "from": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wes.beta.task.TaskDone",
+        "version": "1.0.0",
+        "name": "TaskDone"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "interaction publish-done"
+        }
+      ]
+    },
+    {
+      "id": "rsh-ed722f23d8a4b47a",
+      "type": "receives",
+      "from": {
+        "type": "command",
+        "id": "alpha-api-purgeItems",
+        "version": "0.3.0",
+        "name": "purgeItems"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha-api",
+        "version": "0.3.0",
+        "name": "Alpha API"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha-api/index.mdx"
+        }
+      ]
+    },
+    {
+      "id": "rsh-efb02ea81e4b5938",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemArchived",
+        "version": "1.2.0",
+        "name": "ItemArchived"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-f12e354542bc08fb",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-f2c9ec196a92226b",
+      "type": "dependsOn",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "technology": "event",
+      "label": "consumes events from",
+      "provenance": [
+        "declared",
+        "derived"
+      ],
+      "business": {
+        "process": "intake",
+        "useCases": [
+          "RefreshItems"
+        ],
+        "projection": "ItemView"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/beta/asyncapi.yaml",
+          "note": "beta declares channel warehouse.alpha.events"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml",
+          "note": "alpha produces the types"
+        },
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/interactions.yaml",
+          "note": "subscription consume-alpha"
+        }
+      ]
+    },
+    {
+      "id": "rsh-f6467728c7288d2b",
+      "type": "contains",
+      "from": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-f7de47631e6d2650",
+      "type": "receives",
+      "from": {
+        "type": "query",
+        "id": "beta-mcp-get_task",
+        "name": "get_task"
+      },
+      "to": {
+        "type": "service",
+        "id": "beta-mcp",
+        "name": "Beta Service MCP"
+      },
+      "technology": "mcp",
+      "provenance": [
+        "declared"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json"
+        }
+      ]
+    },
+    {
+      "id": "rsh-fd752e657dcae26c",
+      "type": "dependsOn",
+      "from": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "to": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "technology": "event",
+      "label": "consumes events from",
+      "provenance": [
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/beta/asyncapi.yaml",
+          "note": "beta declares channel warehouse.work-planning.events"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/wes-work-planning/asyncapi.yaml",
+          "note": "wes-work-planning produces the types"
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "alpha",
+      "name": "Alpha",
+      "version": "1.2.0",
+      "versions": [
+        "1.1.0",
+        "1.2.0"
+      ],
+      "kind": "events",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "summary": "Alpha events.",
+      "exposure": "kafka",
+      "specifications": [
+        {
+          "type": "asyncapi",
+          "path": "domains/wms/services/alpha/asyncapi.yaml"
+        },
+        {
+          "type": "asyncapi",
+          "path": "specs/alpha/asyncapi.yaml",
+          "version": "1.2.0"
+        }
+      ],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "sends": [
+        {
+          "message": {
+            "type": "event",
+            "id": "alpha-ItemGhost",
+            "version": "0.0.1",
+            "name": "ItemGhost"
+          },
+          "provenance": [
+            "catalog"
+          ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemArchived",
+            "version": "1.2.0",
+            "name": "ItemArchived"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "provenance": [
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCounted",
+            "version": "1.2.0",
+            "name": "ItemCounted"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "warehouse.alpha.analytics",
+            "name": "warehouse.alpha.analytics"
+          },
+          "provenance": [
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "provenance": [
+            "catalog",
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+            "version": "1.2.0",
+            "name": "ItemDeleted"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "provenance": [
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemLost",
+            "version": "1.2.0",
+            "name": "ItemLost"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "provenance": [
+            "derived"
+          ]
+        }
+      ],
+      "receives": [],
+      "badges": [
+        "Items"
+      ],
+      "catalogUrl": "/catalog/docs/services/alpha/1.2.0"
+    },
+    {
+      "id": "alpha-api",
+      "name": "Alpha API",
+      "version": "0.3.0",
+      "kind": "api",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "exposure": "kong",
+      "specifications": [
+        {
+          "type": "openapi",
+          "path": "domains/wms/services/alpha-api/openapi.yaml"
+        },
+        {
+          "type": "openapi",
+          "path": "specs/alpha/openapi.yaml",
+          "version": "0.3.0"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "sends": [],
+      "receives": [
+        {
+          "message": {
+            "type": "command",
+            "id": "alpha-api-DELETE /v1/items/{id}",
+            "version": "0.3.0",
+            "name": "DELETE /v1/items/{id}"
+          },
+          "provenance": [
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem"
+          },
+          "provenance": [
+            "catalog",
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "query",
+            "id": "alpha-api-listItems",
+            "version": "0.3.0",
+            "name": "listItems"
+          },
+          "provenance": [
+            "catalog",
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "command",
+            "id": "alpha-api-purgeItems",
+            "version": "0.3.0",
+            "name": "purgeItems"
+          },
+          "provenance": [
+            "catalog"
+          ]
+        }
+      ],
+      "badges": [],
+      "catalogUrl": "/catalog/docs/services/alpha-api/0.3.0"
+    },
+    {
+      "id": "beta",
+      "name": "Beta Service (events)",
+      "version": "0.9.0",
+      "kind": "events",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "exposure": "kafka",
+      "specifications": [
+        {
+          "type": "asyncapi",
+          "path": "system/1.4.0/asyncapi/asyncapi.yaml",
+          "version": "0.9.0"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "sends": [
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wes.beta.task.TaskDone",
+            "version": "1.0.0",
+            "name": "TaskDone"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "warehouse.beta.events",
+            "name": "warehouse.beta.events"
+          },
+          "provenance": [
+            "declared"
+          ]
+        }
+      ],
+      "receives": [
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+            "name": "WaveReleased"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "warehouse.work-planning.events",
+            "name": "warehouse.work-planning.events"
+          },
+          "provenance": [
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "provenance": [
+            "declared",
+            "derived"
+          ]
+        }
+      ],
+      "badges": []
+    },
+    {
+      "id": "beta-a2a",
+      "name": "Beta Service A2A",
+      "version": "",
+      "kind": "a2a",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "exposure": "agent-router",
+      "specifications": [
+        {
+          "type": "a2a",
+          "path": "system/1.4.0/a2a/agent-card.json"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "sends": [],
+      "receives": [
+        {
+          "message": {
+            "type": "query",
+            "id": "beta-a2a-plan",
+            "name": "plan"
+          },
+          "provenance": [
+            "declared"
+          ]
+        }
+      ],
+      "badges": []
+    },
+    {
+      "id": "beta-api",
+      "name": "Beta Service API",
+      "version": "",
+      "kind": "api",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "exposure": "kong",
+      "specifications": [
+        {
+          "type": "openapi",
+          "path": "system/1.4.0/openapi/missing.yaml"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "sends": [
+        {
+          "message": {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem"
+          },
+          "provenance": [
+            "declared"
+          ]
+        }
+      ],
+      "receives": [],
+      "badges": []
+    },
+    {
+      "id": "beta-mcp",
+      "name": "Beta Service MCP",
+      "version": "",
+      "kind": "mcp",
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "exposure": "agent-router",
+      "specifications": [
+        {
+          "type": "mcp",
+          "path": "system/1.4.0/mcp/primitives.json"
+        },
+        {
+          "type": "mcp",
+          "path": "system/1.4.0/mcp/server-card.json"
+        }
+      ],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "sends": [],
+      "receives": [
+        {
+          "message": {
+            "type": "command",
+            "id": "beta-mcp-close_task",
+            "name": "close_task"
+          },
+          "provenance": [
+            "declared"
+          ]
+        },
+        {
+          "message": {
+            "type": "query",
+            "id": "beta-mcp-get_task",
+            "name": "get_task"
+          },
+          "provenance": [
+            "declared"
+          ]
+        }
+      ],
+      "badges": []
+    },
+    {
+      "id": "console",
+      "name": "Console",
+      "version": "0.1.0",
+      "kind": "web",
+      "system": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "operator-experience",
+        "name": "Operator Experience"
+      },
+      "exposure": "web-gateway",
+      "specifications": [],
+      "owners": [],
+      "sends": [],
+      "receives": [
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wes.beta.task.TaskDone",
+            "version": "1.0.0",
+            "name": "TaskDone"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "warehouse.beta.events",
+            "name": "warehouse.beta.events"
+          },
+          "provenance": [
+            "catalog"
+          ]
+        }
+      ],
+      "badges": [],
+      "catalogUrl": "/catalog/docs/services/console/0.1.0"
+    },
+    {
+      "id": "gamma",
+      "name": "Gamma (events)",
+      "version": "",
+      "kind": "events",
+      "system": {
+        "type": "system",
+        "id": "gamma",
+        "name": "Gamma"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "retail-network",
+        "name": "Retail Network"
+      },
+      "exposure": "kafka",
+      "specifications": [
+        {
+          "type": "asyncapi",
+          "path": "specs/gamma/asyncapi.yaml"
+        }
+      ],
+      "owners": [],
+      "sends": [
+        {
+          "message": {
+            "type": "event",
+            "id": "com.retailnetwork.commerce.gamma.offer.OfferPublished",
+            "name": "OfferPublished"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "retailnetwork.gamma.events",
+            "name": "retailnetwork.gamma.events"
+          },
+          "provenance": [
+            "derived"
+          ]
+        }
+      ],
+      "receives": [
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "provenance": [
+            "derived"
+          ]
+        }
+      ],
+      "badges": []
+    },
+    {
+      "id": "wes-work-planning",
+      "name": "Wes Work Planning (events)",
+      "version": "",
+      "kind": "events",
+      "system": {
+        "type": "system",
+        "id": "wes-work-planning",
+        "name": "Wes Work Planning"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "exposure": "kafka",
+      "specifications": [
+        {
+          "type": "asyncapi",
+          "path": "specs/wes-work-planning/asyncapi.yaml"
+        }
+      ],
+      "owners": [],
+      "sends": [
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+            "name": "WaveReleased"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "warehouse.work-planning.events",
+            "name": "warehouse.work-planning.events"
+          },
+          "provenance": [
+            "derived"
+          ]
+        }
+      ],
+      "receives": [],
+      "badges": []
+    }
+  ],
+  "systems": [
+    {
+      "id": "alpha",
+      "name": "Alpha",
+      "summary": "Holds items.",
+      "scope": "internal",
+      "kind": "bounded-context",
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "classification": "Core",
+      "tier": "WMS",
+      "repository": "https://github.com/IQVO/alpha",
+      "standard": {
+        "level": "catalog"
+      },
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "actors": [],
+      "services": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        },
+        {
+          "type": "service",
+          "id": "alpha-api",
+          "version": "0.3.0",
+          "name": "Alpha API"
+        }
+      ],
+      "entities": [
+        {
+          "type": "entity",
+          "id": "alpha.item",
+          "name": "item"
+        }
+      ],
+      "dependsOn": [],
+      "dependedOnBy": [
+        {
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "label": "consumes events from, uses MCP tools of, calls via REST",
+          "technologies": [
+            "event",
+            "mcp",
+            "rest"
+          ],
+          "provenance": [
+            "declared",
+            "derived",
+            "pinned"
+          ],
+          "relationshipIds": [
+            "rsh-6141a35cd7f90526",
+            "rsh-9032b552a68d31ed",
+            "rsh-f2c9ec196a92226b"
+          ]
+        },
+        {
+          "system": {
+            "type": "system",
+            "id": "gamma",
+            "name": "Gamma"
+          },
+          "label": "consumes events from",
+          "technologies": [
+            "event"
+          ],
+          "provenance": [
+            "derived",
+            "pinned"
+          ],
+          "relationshipIds": [
+            "rsh-bfd56052faebe522"
+          ]
+        }
+      ],
+      "counts": {
+        "sends": 6,
+        "receives": 4,
+        "findings": 6
+      }
+    },
+    {
+      "id": "beta",
+      "name": "Beta Service",
+      "summary": "Runs tasks.",
+      "description": "Beta does work.",
+      "scope": "internal",
+      "kind": "bounded-context",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "classification": "Core",
+      "tier": "WES, core",
+      "repository": "https://github.com/IQVO/beta",
+      "standard": {
+        "level": "bundle",
+        "bundleVersion": "1.4.0"
+      },
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "actors": [
+        {
+          "id": "agent:helper",
+          "kind": "agent",
+          "name": "helper"
+        },
+        {
+          "id": "human:planner",
+          "kind": "human",
+          "name": "planner"
+        }
+      ],
+      "services": [
+        {
+          "type": "service",
+          "id": "beta",
+          "version": "0.9.0",
+          "name": "Beta Service (events)"
+        },
+        {
+          "type": "service",
+          "id": "beta-a2a",
+          "name": "Beta Service A2A"
+        },
+        {
+          "type": "service",
+          "id": "beta-api",
+          "name": "Beta Service API"
+        },
+        {
+          "type": "service",
+          "id": "beta-mcp",
+          "name": "Beta Service MCP"
+        }
+      ],
+      "entities": [
+        {
+          "type": "entity",
+          "id": "beta.task",
+          "name": "task"
+        }
+      ],
+      "dependsOn": [
+        {
+          "system": {
+            "type": "system",
+            "id": "alpha",
+            "name": "Alpha"
+          },
+          "label": "consumes events from, uses MCP tools of, calls via REST",
+          "technologies": [
+            "event",
+            "mcp",
+            "rest"
+          ],
+          "provenance": [
+            "declared",
+            "derived",
+            "pinned"
+          ],
+          "relationshipIds": [
+            "rsh-6141a35cd7f90526",
+            "rsh-9032b552a68d31ed",
+            "rsh-f2c9ec196a92226b"
+          ]
+        },
+        {
+          "system": {
+            "type": "system",
+            "id": "carrier-x",
+            "name": "Carrier X"
+          },
+          "label": "calls via REST",
+          "technologies": [
+            "rest"
+          ],
+          "provenance": [
+            "declared"
+          ],
+          "relationshipIds": [
+            "rsh-ca03e1383c4c21e8"
+          ]
+        },
+        {
+          "system": {
+            "type": "system",
+            "id": "wes-work-planning",
+            "name": "Wes Work Planning"
+          },
+          "label": "consumes events from",
+          "technologies": [
+            "event"
+          ],
+          "provenance": [
+            "derived"
+          ],
+          "relationshipIds": [
+            "rsh-fd752e657dcae26c"
+          ]
+        }
+      ],
+      "dependedOnBy": [],
+      "counts": {
+        "sends": 2,
+        "receives": 5,
+        "findings": 6
+      }
+    },
+    {
+      "id": "carrier-x",
+      "name": "Carrier X",
+      "scope": "external",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "standard": {
+        "level": "catalog"
+      },
+      "owners": [],
+      "actors": [],
+      "services": [],
+      "entities": [],
+      "dependsOn": [],
+      "dependedOnBy": [
+        {
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "label": "calls via REST",
+          "technologies": [
+            "rest"
+          ],
+          "provenance": [
+            "declared"
+          ],
+          "relationshipIds": [
+            "rsh-ca03e1383c4c21e8"
+          ]
+        }
+      ],
+      "counts": {
+        "sends": 0,
+        "receives": 0,
+        "findings": 0
+      }
+    },
+    {
+      "id": "console",
+      "name": "Console",
+      "summary": "UI",
+      "scope": "internal",
+      "kind": "experience",
+      "domain": {
+        "type": "domain",
+        "id": "operator-experience",
+        "name": "Operator Experience"
+      },
+      "repository": "https://github.com/IQVO/console",
+      "standard": {
+        "level": "catalog"
+      },
+      "owners": [],
+      "actors": [],
+      "services": [
+        {
+          "type": "service",
+          "id": "console",
+          "version": "0.1.0",
+          "name": "Console"
+        }
+      ],
+      "entities": [],
+      "dependsOn": [],
+      "dependedOnBy": [],
+      "counts": {
+        "sends": 0,
+        "receives": 1,
+        "findings": 4
+      }
+    },
+    {
+      "id": "gamma",
+      "name": "Gamma",
+      "scope": "internal",
+      "kind": "bounded-context",
+      "domain": {
+        "type": "domain",
+        "id": "retail-network",
+        "name": "Retail Network"
+      },
+      "repository": "https://github.com/IQVO/gamma",
+      "standard": {
+        "level": "catalog"
+      },
+      "owners": [],
+      "actors": [],
+      "services": [
+        {
+          "type": "service",
+          "id": "gamma",
+          "name": "Gamma (events)"
+        }
+      ],
+      "entities": [
+        {
+          "type": "entity",
+          "id": "gamma.offer",
+          "name": "offer"
+        }
+      ],
+      "dependsOn": [
+        {
+          "system": {
+            "type": "system",
+            "id": "alpha",
+            "name": "Alpha"
+          },
+          "label": "consumes events from",
+          "technologies": [
+            "event"
+          ],
+          "provenance": [
+            "derived",
+            "pinned"
+          ],
+          "relationshipIds": [
+            "rsh-bfd56052faebe522"
+          ]
+        }
+      ],
+      "dependedOnBy": [],
+      "counts": {
+        "sends": 1,
+        "receives": 1,
+        "findings": 6
+      }
+    },
+    {
+      "id": "wes-work-planning",
+      "name": "Wes Work Planning",
+      "scope": "internal",
+      "kind": "bounded-context",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "repository": "https://github.com/IQVO/wes-work-planning",
+      "standard": {
+        "level": "catalog"
+      },
+      "owners": [],
+      "actors": [],
+      "services": [
+        {
+          "type": "service",
+          "id": "wes-work-planning",
+          "name": "Wes Work Planning (events)"
+        }
+      ],
+      "entities": [
+        {
+          "type": "entity",
+          "id": "wes-work-planning.wave",
+          "name": "wave"
+        }
+      ],
+      "dependsOn": [],
+      "dependedOnBy": [
+        {
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "label": "consumes events from",
+          "technologies": [
+            "event"
+          ],
+          "provenance": [
+            "derived"
+          ],
+          "relationshipIds": [
+            "rsh-fd752e657dcae26c"
+          ]
+        }
+      ],
+      "counts": {
+        "sends": 1,
+        "receives": 0,
+        "findings": 4
+      }
+    }
+  ]
+}

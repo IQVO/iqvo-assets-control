@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -23,7 +24,7 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/application/ports"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/bundle"
-	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 	"github.com/IQVO/iqvo-assets-control/internal/testkit/fakegithub"
 	"github.com/IQVO/iqvo-assets-control/internal/testkit/pgtest"
@@ -60,7 +61,7 @@ func (i *ids) NewID() string {
 
 func service(t *testing.T, repo interface {
 	ports.SnapshotRepository
-	ports.LandscapeReader
+	ports.ModelReader
 }, bundles ports.BundleStore, fake *fakegithub.Server,
 ) *usecases.Service {
 	t.Helper()
@@ -68,7 +69,7 @@ func service(t *testing.T, repo interface {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: repo, Landscapes: repo,
+	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: repo, Models: repo,
 		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg, Bundles: bundles,
 		Decoder: github.Decoder{}, Clock: &clock{now: t0}, IDs: &ids{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {
@@ -100,7 +101,7 @@ func asJSON(t *testing.T, v any) string {
 
 // TestImportRoundTripsThroughPostgres imports the fixture fleet (real ecosystem catalog and spec
 // copies, a real System Assets bundle, real pinned.json files) once into PostgreSQL and once into
-// the memory double: the landscape PostgreSQL loads back equals the one the import built.
+// the memory double: the fleet model PostgreSQL loads back equals the one the import built.
 func TestImportRoundTripsThroughPostgres(t *testing.T) {
 	fake := fakegithub.New(fakegithub.Dir())
 	defer fake.Close()
@@ -119,14 +120,15 @@ func TestImportRoundTripsThroughPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	want, _ := mem.Load(ctx, id)
-	if len(got.Applications) < 40 || len(got.EventTypes) == 0 || len(got.Relations) == 0 || len(got.Findings) == 0 {
-		t.Fatalf("landscape = %d apps, %d events, %d relations, %d findings", len(got.Applications), len(got.EventTypes),
-			len(got.Relations), len(got.Findings))
+	sizes := []int{len(got.Systems), len(got.Services), len(got.Messages), len(got.Channels), len(got.Flows), len(got.Owners),
+		len(got.Entities), len(got.Relationships), len(got.Findings)}
+	if len(got.Systems) < 40 || slices.Contains(sizes, 0) {
+		t.Fatalf("model sizes (systems, services, messages, channels, flows, owners, entities, relationships, findings) = %v", sizes)
 	}
 	if g, w := asJSON(t, got), asJSON(t, want); g != w {
 		_ = os.WriteFile(filepath.Join(os.TempDir(), "iac-got.json"), []byte(g), 0o600)
 		_ = os.WriteFile(filepath.Join(os.TempDir(), "iac-want.json"), []byte(w), 0o600)
-		t.Fatalf("the landscape loaded from PostgreSQL differs from the one built (%d vs %d bytes)", len(g), len(w))
+		t.Fatalf("the model loaded from PostgreSQL differs from the one built (%d vs %d bytes)", len(g), len(w))
 	}
 	s, err := repo.Get(ctx, id)
 	if err != nil {
@@ -139,11 +141,17 @@ func TestImportRoundTripsThroughPostgres(t *testing.T) {
 	// the REST views read the same answers from both stores
 	for _, read := range []func(*usecases.Service) (any, error){
 		func(svc *usecases.Service) (any, error) {
-			return svc.ListApplications(ctx, "", usecases.ApplicationFilter{})
+			return svc.ListSystems(ctx, "", usecases.SystemFilter{})
 		},
-		func(svc *usecases.Service) (any, error) { return svc.GetApplication(ctx, "", "warehouse-planning") },
+		func(svc *usecases.Service) (any, error) { return svc.GetSystem(ctx, "", "warehouse-planning") },
 		func(svc *usecases.Service) (any, error) {
-			return svc.Graph(ctx, "", usecases.GraphParams{Granularity: "event"})
+			return svc.ListMessages(ctx, "", usecases.MessageFilter{})
+		},
+		func(svc *usecases.Service) (any, error) {
+			return svc.Graph(ctx, "", usecases.GraphParams{Lens: "message-flow"})
+		},
+		func(svc *usecases.Service) (any, error) {
+			return svc.Resources(ctx, "", "system", "product-master")
 		},
 	} {
 		a, errA := read(pg)
@@ -258,13 +266,17 @@ func complete(t *testing.T, repo *postgres.Snapshots, id string, at time.Time) {
 	if err := s.Start(at); err != nil {
 		t.Fatal(err)
 	}
-	l := &landscape.Landscape{Domains: []landscape.Domain{{ID: "wms", Name: "WMS"}}, Applications: []landscape.Application{{ID: "a", Name: "A",
-		Kind: landscape.KindBoundedContext, DomainID: "wms", Repository: "https://github.com/IQVO/a"}}}
+	m := &fleet.Model{Domains: []fleet.Domain{{ID: "wms", Name: "WMS", Subdomains: []fleet.Ref{}, Owners: []fleet.Ref{}}},
+		Systems: []fleet.System{{ID: "a", Name: "A", Scope: fleet.ScopeInternal, Domain: fleet.Ref{Type: fleet.TypeDomain, ID: "wms", Name: "WMS"}}},
+		Relationships: []fleet.Relationship{{ID: "rsh-1", Type: fleet.RelContains, From: fleet.Ref{Type: fleet.TypeDomain, ID: "wms"},
+			To: fleet.Ref{Type: fleet.TypeSystem, ID: "a"}, Provenance: []string{fleet.ProvenanceCatalog}}},
+		Findings: []fleet.Finding{{ID: "fnd-1", Code: fleet.UnownedResource, Severity: fleet.SeverityInfo,
+			Subject: fleet.Ref{Type: fleet.TypeSystem, ID: "a"}, System: &fleet.Ref{Type: fleet.TypeSystem, ID: "a"}}}}
 	if err := s.Complete(at.Add(time.Second), []snapshot.Source{{Kind: snapshot.SourceEcosystem, Repository: "IQVO/ecosystem", Ref: "develop",
-		Commit: "c"}}, snapshot.Stats{Domains: 1, Applications: 1}); err != nil {
+		Commit: "c"}}, snapshot.Stats{Domains: 1, Systems: 1, Relationships: 1, Findings: 1}); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.SaveCompleted(ctx, s, l); err != nil {
+	if err := repo.SaveCompleted(ctx, s, m); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -300,11 +312,13 @@ func TestRetentionKeepsTheNewestCompleted(t *testing.T) {
 		t.Fatalf("list = %v", list)
 	}
 	if got, err := repo.Load(ctx, "c0"); got != nil || err != nil {
-		t.Fatalf("a pruned landscape = %v %v", got, err)
+		t.Fatalf("a pruned model = %v %v", got, err)
 	}
-	var orphans int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM applications WHERE snapshot_id NOT IN (SELECT id FROM snapshots)`).Scan(&orphans); err != nil || orphans != 0 {
-		t.Fatalf("orphan application rows = %d %v", orphans, err)
+	for _, table := range []string{"resources", "relationships", "findings", "snapshot_sources"} {
+		var orphans int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM `+table+` WHERE snapshot_id NOT IN (SELECT id FROM snapshots)`).Scan(&orphans); err != nil || orphans != 0 {
+			t.Fatalf("orphan %s rows = %d %v", table, orphans, err)
+		}
 	}
 }
 

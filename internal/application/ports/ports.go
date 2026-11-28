@@ -7,11 +7,12 @@ import (
 	"time"
 
 	"github.com/IQVO/iqvo-assets-control/internal/domain/bundle"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
 
-// SnapshotRepository persists snapshots, the import queue and completed landscapes.
+// SnapshotRepository persists snapshots, the import queue and the fleet models of completed ones.
 type SnapshotRepository interface {
 	// Enqueue stores a new pending snapshot.
 	Enqueue(ctx context.Context, s *snapshot.Snapshot) error
@@ -22,8 +23,9 @@ type SnapshotRepository interface {
 	// ClaimNext locks the oldest pending snapshot (FOR UPDATE SKIP LOCKED), applies start to it and
 	// persists the result. It returns nil when no snapshot is pending.
 	ClaimNext(ctx context.Context, start func(*snapshot.Snapshot) error) (*snapshot.Snapshot, error)
-	// SaveCompleted writes the completed snapshot, its landscape and its findings in ONE transaction.
-	SaveCompleted(ctx context.Context, s *snapshot.Snapshot, l *landscape.Landscape) error
+	// SaveCompleted writes the completed snapshot and its fleet model (resources, relationships
+	// and findings) in ONE transaction.
+	SaveCompleted(ctx context.Context, s *snapshot.Snapshot, m *fleet.Model) error
 	// SaveFailed persists a failed snapshot.
 	SaveFailed(ctx context.Context, s *snapshot.Snapshot) error
 	// Get returns the snapshot with the id, or nil.
@@ -41,9 +43,9 @@ type SnapshotRepository interface {
 	Prune(ctx context.Context, keep int) (int, error)
 }
 
-// LandscapeReader loads the landscape (with findings) of a completed snapshot.
-type LandscapeReader interface {
-	Load(ctx context.Context, snapshotID string) (*landscape.Landscape, error)
+// ModelReader loads the fleet model (with findings) of a completed snapshot.
+type ModelReader interface {
+	Load(ctx context.Context, snapshotID string) (*fleet.Model, error)
 }
 
 // SourceFetcher reads the import sources from GitHub.

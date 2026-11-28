@@ -20,7 +20,7 @@ func TestLifecycle(t *testing.T) {
 	check(t, s.Sources() == nil && s.FailureReason() == "", "no sources, no reason: %+v", s.State())
 	err = s.Start(t0.Add(time.Second))
 	check(t, err == nil && s.Status() == Importing && s.StartedAt().Equal(t0.Add(time.Second)), "start: %v %+v", err, s.State())
-	stats := Stats{Domains: 1, Applications: 2, Assets: 3, Operations: 4, EventTypes: 5, Relations: 6, Findings: 7}
+	stats := Stats{Domains: 1, Systems: 2, Services: 3, Messages: 4, Channels: 5, Flows: 6, Entities: 7, Owners: 8, Relationships: 9, Findings: 10}
 	err = s.Complete(t0.Add(2*time.Second), eco, stats)
 	check(t, err == nil && s.Status() == Completed && s.CompletedAt().Equal(t0.Add(2*time.Second)), "complete: %v %+v", err, s.State())
 	check(t, *s.Stats() == stats && reflect.DeepEqual(s.Sources(), eco), "completed = %+v", s.State())
