@@ -53,7 +53,8 @@ export default defineConfig({
   build: {
     target: "es2023",
     sourcemap: false,
-    chunkSizeWarningLimit: 700,
+    // mock builds carry ~2 MB of fixtures in their own lazy chunk
+    chunkSizeWarningLimit: MOCK ? 2500 : 700,
     rollupOptions: {
       output: {
         manualChunks(id: string) {
@@ -67,6 +68,8 @@ export default defineConfig({
       },
     },
   },
+  // `npm run dev` (no mock): /api goes to Kong on localhost:8000 (or API_PROXY).
+  server: { proxy: MOCK ? undefined : { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true } } },
   // `vite preview` serves the built bundle with the production CSP so a
   // CSP violation shows up in local QA, not first in the cluster.
   preview: { headers: { "Content-Security-Policy": CSP } },

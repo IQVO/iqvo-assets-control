@@ -131,7 +131,7 @@ export default function Events() {
                                 <tr key={e.type}>
                                   <td>
                                     <SLink to={eventPath(e.type)}>{e.name}</SLink>
-                                    <span className="sub cell-type">{shortType(e.type)}</span>
+                                    <span className="sub cell-type hide-sm">{shortType(e.type)}</span>
                                   </td>
                                   <td className="hide-md mono">{e.entity}</td>
                                   <td className="hide-sm cell-type">{e.channel}</td>

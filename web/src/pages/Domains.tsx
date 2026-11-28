@@ -98,7 +98,7 @@ export default function DomainPage() {
                     <tr key={a.id}>
                       <td>
                         <SLink to={appPath(a.id)}>{a.name}</SLink>
-                        <span className="sub">{a.purpose}</span>
+                        <span className="sub clamp">{a.purpose}</span>
                       </td>
                       <td className="hide-md nowrap">
                         {KIND_LABEL[a.kind]}

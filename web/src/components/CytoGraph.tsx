@@ -12,6 +12,17 @@ import { C, domainTint, TECH_COLOR } from "../lib/theme";
 let registered = false;
 function register() {
   if (registered) return;
+  // Cytoscape injects <style id="__________cytoscape_stylesheet"> (one rule:
+  // position:relative on its container) unless an element with that id exists.
+  // Our strict CSP (style-src 'self') would block it and log a violation; the
+  // rule is not needed (.canvas is position:absolute), so pre-empt it with an
+  // inert placeholder.
+  if (typeof document !== "undefined" && !document.getElementById("__________cytoscape_stylesheet")) {
+    const marker = document.createElement("meta");
+    marker.id = "__________cytoscape_stylesheet";
+    marker.setAttribute("name", "cytoscape-csp-placeholder");
+    document.head.appendChild(marker);
+  }
   cytoscape.use(fcose);
   cytoscape.use(dagre);
   registered = true;
@@ -340,7 +351,17 @@ export const CytoGraph = forwardRef<CytoHandle, CytoProps>(function CytoGraph(pr
       });
     });
     const visible = cy.elements().not(".hidden");
-    if (visible.length) visible.layout(layoutOptions(layout, compact, visible.nodes().length)).run();
+    if (!visible.length) return;
+    const run = visible.layout(layoutOptions(layout, compact, visible.nodes().length));
+    // small graphs (domain view, a focus of 3 nodes) would otherwise be fitted
+    // at a huge zoom; cap it so labels keep their design size
+    run.one("layoutstop", () => {
+      if (cy.zoom() > 1.25) {
+        cy.zoom(1.25);
+        cy.center(visible);
+      }
+    });
+    run.run();
   }, [elements, layout, hide, compact]);
 
   // find + selection highlighting (no relayout)
@@ -379,7 +400,8 @@ export const CytoGraph = forwardRef<CytoHandle, CytoProps>(function CytoGraph(pr
         keep.edges().addClass("near");
       } else if (find && found) {
         const keep = cy.elements(".found");
-        cy.elements().not(keep.union(keep.nodes().ancestors()).union(keep.edges().connectedNodes())).addClass("faded");
+        const keepNodes = keep.nodes().union(keep.edges().connectedNodes());
+        cy.elements().not(keep.union(keepNodes).union(keepNodes.ancestors()).union(keep.nodes().edgesWith(keep.nodes()))).addClass("faded");
       }
       cb.current.onStats?.({ visibleNodes: cy.nodes().not(".hidden").filter((n) => n.data("type") !== "box").length, visibleEdges: cy.edges(":visible").length, found });
     });
