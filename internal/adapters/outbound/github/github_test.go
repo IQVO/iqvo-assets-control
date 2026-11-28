@@ -145,9 +145,7 @@ func TestRateLimitIsReported(t *testing.T) {
 }
 
 func TestUnexpectedAnswers(t *testing.T) {
-	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls++
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/orgs/"):
 			_, _ = w.Write([]byte(`[{"name":"empty","default_branch":"main"},{"name":"broken"},{"name":"gone","archived":true}]`))
