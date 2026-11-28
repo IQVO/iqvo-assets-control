@@ -1,0 +1,75 @@
+{{- /*
+Kong plugins owned by this application's chart (fleet decision 2026-10-13: ALL Kong configuration, routes AND
+plugins, belongs to the application's Helm chart, not warehouse-infra Terraform). Namespace-scoped KongPlugin CRs,
+attached to the api HTTPRoute through the konghq.com/plugins annotation:
+
+  cors          - the split localhost edge: the UI on http://localhost, the API on Kong's port, so every browser
+                  call is cross-origin. Exact origin only, NEVER "*" (the endpoints are unauthenticated).
+  prometheus    - per-route RED metrics on Kong's status listener.
+  opentelemetry - OTLP traces to the fleet collector (Kong also needs KONG_TRACING_INSTRUMENTATIONS, set by
+                  warehouse-infra on the Kong release).
+
+NO credential plugin, deliberately (fleet-wide decision). All three default off; warehouse-infra's values switch
+them on, so this chart stays installable standalone.
+*/ -}}
+{{- range $name, $cfg := .Values.kongPlugins }}
+{{- if $cfg.enabled }}
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: {{ printf "%s-%s" (include "iqvo-assets-control.fullname" $) $name }}
+  labels:
+    {{- include "iqvo-assets-control.labels" $ | nindent 4 }}
+  annotations:
+    kubernetes.io/ingress.class: kong
+{{- if eq $name "cors" }}
+plugin: cors
+config:
+  origins:
+    {{- range (include "iqvo-assets-control.corsOrigins" $ | fromJsonArray) }}
+    - {{ . | quote }}
+    {{- end }}
+  methods:
+    - GET
+    - POST
+    - PUT
+    - PATCH
+    - DELETE
+    - OPTIONS
+  headers:
+    - Accept
+    - Content-Type
+    - Origin
+    # Custom request headers are not CORS-safelisted: the fleet's browser clients POST with an Idempotency-Key
+    # header and PATCH/PUT with If-Match, and the preflight must allow them.
+    - Idempotency-Key
+    - If-Match
+  exposed_headers:
+    - Content-Length
+    - Location
+    - ETag
+    - Idempotency-Replayed
+    - Mcp-Session-Id
+  credentials: false
+  max_age: 3600
+  preflight_continue: false
+{{- else if eq $name "prometheus" }}
+plugin: prometheus
+config:
+  per_consumer: false
+  status_code_metrics: true
+  latency_metrics: true
+  bandwidth_metrics: true
+  upstream_health_metrics: true
+{{- else if eq $name "opentelemetry" }}
+plugin: opentelemetry
+config:
+  traces_endpoint: {{ $cfg.tracesEndpoint | quote }}
+  resource_attributes:
+    service.name: {{ printf "%s-kong" (include "iqvo-assets-control.fullname" $) | quote }}
+  propagation:
+    default_format: w3c
+{{- end }}
+---
+{{- end }}
+{{- end }}

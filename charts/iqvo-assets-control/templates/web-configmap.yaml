@@ -1,0 +1,13 @@
+{{- if .Values.web.enabled }}
+{{- include "iqvo-assets-control.require" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iqvo-assets-control.webFullname" . }}
+  labels:
+    {{- include "iqvo-assets-control.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+# The UI's runtime configuration, served as /config.json (mounted by subPath into the web pod).
+data:
+  config.json: {{ dict "apiBaseUrl" .Values.web.config.apiBaseUrl | toJson | quote }}
+{{- end }}

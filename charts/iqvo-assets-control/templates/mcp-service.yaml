@@ -1,0 +1,19 @@
+{{- if .Values.mcp.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "iqvo-assets-control.mcpFullname" . }}
+  labels:
+    {{- include "iqvo-assets-control.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ include "iqvo-assets-control.port" .Values.mcp.addr }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "iqvo-assets-control.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+{{- end }}

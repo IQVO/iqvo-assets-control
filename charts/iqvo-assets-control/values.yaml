@@ -1,0 +1,154 @@
+# iqvo-assets-control: the api Deployment (REST :8080 + the import worker, which claims queued imports with
+# FOR UPDATE SKIP LOCKED, so more than one replica is safe), an optional read-only mcp Deployment (:8090, Agent
+# Router), an optional web Deployment (the static UI, nginx-unprivileged :8080, served by warehouse-infra's Nginx
+# web gateway at /assets-control/, NEVER through Kong), a ConfigMap (api env), a Secret for the database, and
+# default-off Gateway API routes with their Kong plugins. PostgreSQL is mandatory (ADR 0003: no in-memory store);
+# the chart refuses to render without a database. Nothing here publishes or consumes Kafka (D2).
+#
+# Quote every config value: Helm renders an unquoted large number as 1e+06.
+replicaCount: 1
+image:
+  repository: ghcr.io/iqvo/iqvo-assets-control
+  pullPolicy: IfNotPresent
+  # Empty = the chart's appVersion. warehouse-infra sets the pinned tag (valuesObject).
+  tag: ""
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+podAnnotations: {}
+podLabels: {}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+# cmd/api waits up to 20 s for the HTTP shutdown, then for the import worker's current pass; 45 adds a margin.
+# The mcp pod's preStop sleep (10 s) plus its HTTP drain fit inside it too. The chart refuses less than 30.
+terminationGracePeriodSeconds: 45
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+# DATABASE_URL (pooled; PgBouncer transaction pooling in the cluster) and MIGRATIONS_DATABASE_URL (direct, for the
+# boot migrations; optional, the binary falls back to DATABASE_URL). Both from a Secret, never a literal in values:
+# database.url renders a chart Secret for local installs only.
+database:
+  url: ""
+  existingSecret: ""
+  existingSecretKey: "DATABASE_URL"
+  migrationsExistingSecretKey: "MIGRATIONS_DATABASE_URL"
+# GITHUB_TOKEN (optional): raises the GitHub API rate limit of the importer. Rendered only when existingSecret
+# names a Secret; the reference is optional, so a missing Secret never blocks the boot.
+github:
+  existingSecret: ""
+  existingSecretKey: "GITHUB_TOKEN"
+config:
+  # HTTP_ADDR, the REST listen address (binary default ":8080"; containerPort is service.targetPort).
+  httpAddr: ":8080"
+  # ECOSYSTEM_REPOSITORY / ECOSYSTEM_REF: where the catalog and the AsyncAPI/OpenAPI copies are read.
+  ecosystemRepository: "IQVO/ecosystem"
+  ecosystemRef: "develop"
+  # GITHUB_ORG: the organisation whose application repos are scanned for system/ bundles and pinned contracts.
+  githubOrg: "IQVO"
+  # GITHUB_API_URL / GITHUB_RAW_URL: empty = not rendered (the binary uses api.github.com / codeload).
+  githubApiUrl: ""
+  githubRawUrl: ""
+  # IMPORT_INTERVAL: periodic import cadence, a Go duration; "0" = only on request (binary default 1h).
+  importInterval: "1h"
+  # IMPORT_POLL_INTERVAL: how often the worker polls the import queue (binary default 5s).
+  importPollInterval: "5s"
+  # SNAPSHOT_RETENTION: completed snapshots kept (integer >= 1, binary default 50).
+  snapshotRetention: "50"
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+# The read-only MCP server (cmd/mcp, plan section 6): every tool authority L1, readOnlyHint true.
+mcp:
+  enabled: false
+  addr: ":8090"
+  replicaCount: 1
+  # MCP_SERVER_VERSION (the server card's version; cmd/mcp refuses to boot when empty, MC-5).
+  # Empty = the chart's appVersion. warehouse-infra pins it to the released version.
+  serverVersion: ""
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  route:
+    enabled: false
+    path: /api/mcp/iqvo-assets-control
+    # Route timeout (HTTPRoute rule timeouts.request). "0s" disables it: Envoy's 15s
+    # default would cut MCP Streamable HTTP responses that stream over SSE.
+    timeouts:
+      request: "0s"
+    # warehouse-infra's _platform.yaml supplies the shared agent-router Gateway here (ADR 0015). No fallback to
+    # gatewayApi.parentRefs (that is the Kong Gateway: MCP is not Kong's).
+    parentRefs: []
+# The static web UI (web/Dockerfile: nginx-unprivileged on 8080, uid 101, built with VITE_BASE=/assets-control/).
+# Its own Deployment and ClusterIP Service; NO route in this chart: warehouse-infra's Nginx web gateway proxies
+# /assets-control/ to it (html/css/js never go through Kong). The Kubernetes objects are named
+# <fullname>-frontend because the web gateway only proxies to *-frontend Services (warehouse-infra
+# scripts/exposure_properties.py).
+web:
+  enabled: false
+  replicaCount: 1
+  image:
+    repository: ghcr.io/iqvo/iqvo-assets-control-web
+    pullPolicy: IfNotPresent
+    # Empty = the chart's appVersion. warehouse-infra sets the pinned tag (valuesObject).
+    tag: ""
+  service:
+    port: 80
+    targetPort: 8080
+  # The runtime /config.json the UI reads before it mounts (mounted over /usr/share/nginx/html/config.json).
+  # apiBaseUrl: the REST API's base URL through Kong. Relative only when Kong shares the page origin; on the
+  # split localhost edge it is Kong's origin + /api/iqvo-assets-control.
+  config:
+    apiBaseUrl: /api/iqvo-assets-control
+  # nginx-unprivileged runs as uid/gid 101.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 101
+    fsGroup: 101
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: ["ALL"]
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 128Mi}
+# The REST API's Kong route (the api only; the UI never goes through Kong).
+gatewayApi:
+  enabled: false
+  parentRefs: []
+  hosts:
+    - path: /api/iqvo-assets-control
+      pathType: PathPrefix
+  stripPath: true
+# Namespace-scoped KongPlugins attached to the api HTTPRoute through konghq.com/plugins. All off by default;
+# warehouse-infra's values switch them on and its _platform.yaml supplies cors.origin and
+# opentelemetry.tracesEndpoint (the keys every sibling chart reads). The chart refuses an enabled cors without an
+# origin (or with "*") and an enabled opentelemetry without a traces endpoint. No credential plugin, ever.
+kongPlugins:
+  cors:
+    enabled: false
+    # The exact web origin, never "*".
+    origin: ""
+    # Further exact origins, granted after origin.
+    origins: []
+  opentelemetry:
+    enabled: false
+    tracesEndpoint: ""
+  prometheus:
+    enabled: false

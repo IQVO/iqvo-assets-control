@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# Chart render assertions. Run: bash charts/iqvo-assets-control/tests/render_test.sh (needs helm and python3 + PyYAML)
+#
+# The env contract is scanned from the Go code: every variable cmd/api (and cmd/mcp, once it exists) reads is
+# rendered for that binary, and nothing else. Until a binary is on the branch, the rendered env is compared with
+# the contract the plan declares (API_CONTRACT / MCP_CONTRACT below) and a NOTE says so; the scan takes over
+# automatically when the code lands. IAC_REPO_DIR=<checkout> scans another checkout (e.g. a feature branch).
+set -euo pipefail
+chart_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_dir="${IAC_REPO_DIR:-$(cd "$chart_dir/../.." && pwd)}"
+fail() { echo "FAIL: $*" >&2; exit 1; }
+vals=(--set database.url=postgres://x)
+render() { helm template iqvo-assets-control "$chart_dir" "${vals[@]}" "$@"; }
+all_file="$chart_dir/ci/all-components-values.yaml"
+# Every optional value set, so every env var a binary can read is rendered.
+everything=(-f "$all_file" --set config.githubApiUrl=http://gh.invalid --set config.githubRawUrl=http://raw.invalid)
+
+API_CONTRACT="DATABASE_URL ECOSYSTEM_REF ECOSYSTEM_REPOSITORY GITHUB_API_URL GITHUB_ORG GITHUB_RAW_URL GITHUB_TOKEN
+HTTP_ADDR IMPORT_INTERVAL IMPORT_POLL_INTERVAL MIGRATIONS_DATABASE_URL SNAPSHOT_RETENTION"
+MCP_CONTRACT="DATABASE_URL MCP_ADDR MCP_SERVER_VERSION MIGRATIONS_DATABASE_URL"
+
+# The env names a cmd/<binary> reads: getenv/Getenv/LookupEnv literals in its non-test Go files.
+scan() {
+  local dir="$repo_dir/cmd/$1"
+  find "$dir" -maxdepth 1 -name '*.go' ! -name '*_test.go' -print0 \
+    | xargs -0 grep -ohE '([Gg]etenv|LookupEnv)\("[A-Z0-9_]+"' | grep -oE '"[A-Z0-9_]+"' | tr -d '"' | sort -u
+}
+# want <binary> <floor> <declared>: the scanned names when cmd/<binary> exists, else the declared contract.
+want() {
+  if [ -d "$repo_dir/cmd/$1" ]; then
+    local got; got="$(scan "$1")"
+    [ "$(grep -c . <<<"$got")" -ge "$2" ] || fail "found only $(grep -c . <<<"$got") env names in cmd/$1: the scan is looking in the wrong place (extend the pattern, never lower the floor)"
+    echo "$got"
+  else
+    echo "NOTE: cmd/$1 is not on this branch yet: asserting the declared contract" >&2
+    tr ' ' '\n' <<<"$3" | grep . | sort -u
+  fi
+}
+
+# --- api: ConfigMap (envFrom) + Secret env == what cmd/api reads ----------------------------------------------
+deployment="$(helm template iqvo-assets-control "$chart_dir" "${everything[@]}" --show-only templates/deployment.yaml)"
+configmap="$(helm template iqvo-assets-control "$chart_dir" "${everything[@]}" --show-only templates/configmap.yaml)"
+api_want="$(want api 12 "$API_CONTRACT")"
+api_rendered="$( (grep -oE '^  [A-Z][A-Z0-9_]+:' <<<"$configmap" | tr -d ' :'; grep -oE 'name: [A-Z][A-Z0-9_]+$' <<<"$deployment" | awk '{print $2}') | sort -u)"
+diff <(echo "$api_want") <(echo "$api_rendered") || fail "the api env differs from what cmd/api reads (left: read, right: rendered)"
+grep -q 'configMapRef:' <<<"$deployment" || fail "the api does not mount its ConfigMap with envFrom"
+grep -qE '_MODE$' <<<"$api_rendered" && fail "a *_MODE variable is rendered (real wiring only)"
+# Defaults: optional GitHub endpoints and the token are not rendered; the binary defaults apply.
+default_cm="$(render --show-only templates/configmap.yaml)"
+grep -qE 'GITHUB_(API|RAW)_URL' <<<"$default_cm" && fail "empty config.githubApiUrl/githubRawUrl rendered"
+render --show-only templates/deployment.yaml | grep -q 'GITHUB_TOKEN' && fail "GITHUB_TOKEN rendered without github.existingSecret"
+python3 - "$default_cm" <<'PY' || fail "api ConfigMap defaults"
+import sys, yaml
+d = yaml.safe_load(sys.argv[1])["data"]
+want = {"HTTP_ADDR": ":8080", "ECOSYSTEM_REPOSITORY": "IQVO/ecosystem", "ECOSYSTEM_REF": "develop", "GITHUB_ORG": "IQVO",
+        "IMPORT_INTERVAL": "1h", "IMPORT_POLL_INTERVAL": "5s", "SNAPSHOT_RETENTION": "50"}
+assert d == want, f"ConfigMap data {d}, want {want}"
+PY
+# Secrets: the database URLs and the token come from secretKeyRefs, never a literal.
+for secret in "" existing-db; do
+  extra=(); [ -n "$secret" ] && extra=(--set database.url= --set database.existingSecret="$secret")
+  d_file="$(mktemp)"
+  helm template iqvo-assets-control "$chart_dir" "${everything[@]}" ${extra[@]+"${extra[@]}"} --show-only templates/deployment.yaml > "$d_file"
+  python3 - "$d_file" "${secret:-iqvo-assets-control-db}" <<'PY' || { rm -f "$d_file"; fail "api secret env (secret ${secret:-chart})"; }
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1]))
+env = {e["name"]: e for e in d["spec"]["template"]["spec"]["containers"][0]["env"]}
+for name, secret, optional in (("DATABASE_URL", sys.argv[2], None), ("MIGRATIONS_DATABASE_URL", sys.argv[2], True),
+                               ("GITHUB_TOKEN", "iqvo-assets-control-github", True)):
+    ref = env[name].get("valueFrom", {}).get("secretKeyRef", {})
+    assert ref.get("name") == secret and ref.get("key") == name, f"{name} is {env[name]}, want secretKeyRef {secret}/{name}"
+    assert ref.get("optional") == optional, f"{name} optional={ref.get('optional')}, want {optional}"
+    assert "value" not in env[name], f"{name} has a literal value"
+PY
+  rm -f "$d_file"
+done
+# Probes: /healthz (startup, liveness), /readyz (readiness).
+python3 - "$deployment" <<'PY' || fail "api probes"
+import sys, yaml
+c = yaml.safe_load(sys.argv[1])["spec"]["template"]["spec"]["containers"][0]
+got = {p: c[p]["httpGet"]["path"] for p in ("startupProbe", "livenessProbe", "readinessProbe")}
+assert got == {"startupProbe": "/healthz", "livenessProbe": "/healthz", "readinessProbe": "/readyz"}, got
+assert c["securityContext"]["readOnlyRootFilesystem"] is True and c["securityContext"]["allowPrivilegeEscalation"] is False, c["securityContext"]
+assert c["resources"]["requests"] and c["resources"]["limits"]["memory"], c["resources"]
+PY
+
+# --- guards ---------------------------------------------------------------------------------------------------
+helm template iqvo-assets-control "$chart_dir" >/dev/null 2>&1 && fail "rendered without a database"
+render --set terminationGracePeriodSeconds=29 >/dev/null 2>&1 && fail "terminationGracePeriodSeconds=29 rendered"
+render --set replicaCount=0 >/dev/null 2>&1 && fail "replicaCount=0 rendered"
+render --set web.enabled=true --set web.config.apiBaseUrl= >/dev/null 2>&1 && fail "web enabled without apiBaseUrl rendered"
+render --set kongPlugins.cors.enabled=true >/dev/null 2>&1 && fail "cors enabled without an origin rendered"
+render --set kongPlugins.cors.enabled=true --set kongPlugins.cors.origin='*' >/dev/null 2>&1 && fail "cors origin '*' rendered"
+render --set kongPlugins.opentelemetry.enabled=true >/dev/null 2>&1 && fail "opentelemetry enabled without tracesEndpoint rendered"
+render --set kongPlugins.cors.enabled=true --set 'kongPlugins.cors.origins={http://a.invalid,*}' >/dev/null 2>&1 \
+  && fail "cors origins list with '*' rendered"
+cors="$(render --set kongPlugins.cors.enabled=true --set 'kongPlugins.cors.origins={http://a.invalid,http://b.invalid}' \
+  --show-only templates/kong-plugins.yaml)"
+python3 -c 'import sys, yaml; o = yaml.safe_load(sys.stdin)["config"]["origins"]; assert o == ["http://a.invalid", "http://b.invalid"], o' \
+  <<<"$cors" || fail "cors origins list"
+render --set replicaCount=2 >/dev/null 2>&1 || fail "replicaCount=2 refused (the import worker is multi-replica safe)"
+grace="$(grep -oE 'terminationGracePeriodSeconds: [0-9]+' <<<"$deployment" | awk '{print $2}')"
+[ "${grace:-0}" -ge 40 ] || fail "api terminationGracePeriodSeconds is ${grace:-unset}, want >= 40"
+
+# --- default render: the api only, no route, no plugin --------------------------------------------------------
+default="$(render)"
+for kind in HTTPRoute KongPlugin Ingress; do grep -q "^kind: $kind" <<<"$default" && fail "default render has a $kind"; done
+grep -qE 'component: (mcp|frontend)' <<<"$default" && fail "default render has the mcp or web component"
+
+# --- all components: api + mcp routes (no UI route), three plugins ---------------------------------------------
+all="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file")"
+[ "$(grep -c '^kind: HTTPRoute' <<<"$all")" = 2 ] || fail "want 2 HTTPRoutes (api on Kong, mcp on the Agent Router)"
+[ "$(grep -c '^kind: KongPlugin' <<<"$all")" = 3 ] || fail "want 3 KongPlugins"
+grep -q '^kind: Ingress' <<<"$all" && fail "the chart renders an Ingress"
+
+# --- mcp: exactly its env contract, read-only (no importer configuration, no token) ----------------------------
+mcp_file="$(mktemp)"; trap 'rm -f "$mcp_file"' EXIT
+helm template iqvo-assets-control "$chart_dir" -f "$all_file" --show-only templates/mcp-deployment.yaml > "$mcp_file"
+mcp_want="$(want mcp 4 "$MCP_CONTRACT")"
+python3 - "$mcp_file" "$mcp_want" "$(grep '^appVersion' "$chart_dir/Chart.yaml" | tr -d '"' | awk '{print $2}')" <<'PY' || fail "mcp Deployment"
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1]))
+want, app_version = sys.argv[2].split(), sys.argv[3]
+c = d["spec"]["template"]["spec"]["containers"][0]
+env = {e["name"]: e for e in c["env"]}
+assert sorted(env) == sorted(want), f"mcp renders {sorted(env)}, cmd/mcp reads {sorted(want)}"
+assert c["command"] == ["/app/mcp"], c["command"]
+assert "envFrom" not in c, "the mcp container mounts the api ConfigMap"
+assert env["MCP_ADDR"]["value"] == ":8090", env["MCP_ADDR"]
+assert env["MCP_SERVER_VERSION"]["value"] == app_version, f"MCP_SERVER_VERSION {env['MCP_SERVER_VERSION']}, want {app_version}"
+for name in ("DATABASE_URL", "MIGRATIONS_DATABASE_URL"):
+    ref = env[name]["valueFrom"]["secretKeyRef"]
+    assert ref["name"] == "iqvo-assets-control-db" and ref["key"] == name, env[name]
+assert c["ports"][0]["containerPort"] == 8090, c["ports"]
+assert c["lifecycle"]["preStop"]["sleep"]["seconds"] == 10, c.get("lifecycle")
+assert d["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] > 10 + 20, "grace <= preStop sleep + HTTP drain"
+PY
+v="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set mcp.serverVersion=9.9.9 --show-only templates/mcp-deployment.yaml)"
+grep -A1 'name: MCP_SERVER_VERSION' <<<"$v" | grep -q '"9.9.9"' || fail "mcp.serverVersion does not reach MCP_SERVER_VERSION"
+
+# --- web: its own nginx workload, config.json from a ConfigMap, never routed by this chart ---------------------
+web_file="$(mktemp)"
+helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set web.config.apiBaseUrl=http://localhost:8000/api/iqvo-assets-control \
+  --show-only templates/web-deployment.yaml --show-only templates/web-service.yaml --show-only templates/web-configmap.yaml > "$web_file"
+python3 - "$web_file" <<'PY' || { rm -f "$web_file"; fail "web component"; }
+import json, sys, yaml
+docs = {d["kind"]: d for d in yaml.safe_load_all(open(sys.argv[1])) if d}
+dep, svc, cm = docs["Deployment"], docs["Service"], docs["ConfigMap"]
+assert dep["metadata"]["name"] == svc["metadata"]["name"] == "iqvo-assets-control-frontend", "web objects must be <fullname>-frontend (the web gateway proxies only to *-frontend Services)"
+c = dep["spec"]["template"]["spec"]["containers"][0]
+assert c["image"] == "ghcr.io/iqvo/iqvo-assets-control-web:0.1.0", c["image"]
+assert not c.get("env") and not c.get("envFrom"), "the web pod gets no env (it serves static bytes)"
+assert c["ports"][0]["containerPort"] == 8080, c["ports"]
+assert c["securityContext"]["readOnlyRootFilesystem"] is True, c["securityContext"]
+assert dep["spec"]["template"]["spec"]["securityContext"]["runAsUser"] == 101
+mounts = {m["mountPath"]: m for m in c["volumeMounts"]}
+assert mounts["/usr/share/nginx/html/config.json"]["subPath"] == "config.json", mounts
+for p in ("/var/cache/nginx", "/var/run", "/tmp"):
+    assert p in mounts, f"{p} is not writable"
+vols = {v["name"]: v for v in dep["spec"]["template"]["spec"]["volumes"]}
+assert vols["config"]["configMap"]["name"] == cm["metadata"]["name"], vols["config"]
+assert json.loads(cm["data"]["config.json"]) == {"apiBaseUrl": "http://localhost:8000/api/iqvo-assets-control"}, cm["data"]
+assert dep["spec"]["template"]["metadata"]["annotations"].get("checksum/config"), "no checksum/config: a config.json change would never roll"
+assert svc["spec"]["type"] == "ClusterIP", "the web Service must stay ClusterIP"
+assert svc["spec"]["ports"][0]["port"] == 80, svc["spec"]["ports"]
+PY
+rm -f "$web_file"
+python3 - "$all" <<'PY' || fail "UI routing"
+import sys, yaml
+for d in (x for x in yaml.safe_load_all(sys.argv[1]) if x):
+    if d["kind"] in ("HTTPRoute", "Ingress"):
+        for rule in d["spec"].get("rules", []):
+            for ref in rule.get("backendRefs", []):
+                assert not ref["name"].endswith("-frontend"), f"{d['kind']} {d['metadata']['name']} routes the UI (html/css/js never go through Kong)"
+PY
+
+# --- platform-shaped render (ArgoCD layering: _platform.yaml, then the app file) -------------------------------
+fx="$chart_dir/tests/fixtures"
+p_file="$(mktemp)"
+helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" > "$p_file" \
+  || { rm -f "$p_file"; fail "the platform-shaped values do not render"; }
+python3 - "$fx/platform-values.yaml" "$p_file" <<'PY' || { rm -f "$p_file"; fail "platform-shaped render"; }
+import sys, yaml
+platform = yaml.safe_load(open(sys.argv[1]))
+docs = [d for d in yaml.safe_load_all(open(sys.argv[2])) if d]
+plugins = {d["plugin"]: d for d in docs if d.get("kind") == "KongPlugin"}
+assert sorted(plugins) == ["cors", "opentelemetry", "prometheus"], f"KongPlugins {sorted(plugins)}"
+origin = platform["kongPlugins"]["cors"]["origin"]
+assert plugins["cors"]["config"]["origins"] == [origin], f"cors origins {plugins['cors']['config']['origins']}, want [{origin!r}]"
+traces = platform["kongPlugins"]["opentelemetry"]["tracesEndpoint"]
+assert plugins["opentelemetry"]["config"]["traces_endpoint"] == traces
+routes = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "HTTPRoute"}
+want_refs = {"iqvo-assets-control": platform["gatewayApi"]["parentRefs"],
+             "iqvo-assets-control-mcp": platform["mcp"]["route"]["parentRefs"]}
+assert sorted(routes) == sorted(want_refs), f"HTTPRoutes {sorted(routes)}"
+for name, refs in want_refs.items():
+    assert routes[name]["spec"]["parentRefs"] == refs, f"{name} parentRefs {routes[name]['spec']['parentRefs']}, want {refs}"
+assert routes["iqvo-assets-control-mcp"]["spec"]["parentRefs"][0]["name"] == "agent-router"
+deps = sorted(d["metadata"]["name"] for d in docs if d.get("kind") == "Deployment")
+assert deps == ["iqvo-assets-control", "iqvo-assets-control-frontend", "iqvo-assets-control-mcp"], deps
+PY
+rm -f "$p_file"
+echo "render_test: OK"

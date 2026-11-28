@@ -1,0 +1,15 @@
+iqvo-assets-control {{ .Chart.AppVersion }} installed as {{ .Release.Name }}.
+
+  api:  Service {{ include "iqvo-assets-control.fullname" . }}:{{ .Values.service.port }} (/healthz, /readyz, /v1/...)
+{{- if .Values.gatewayApi.enabled }}
+        Kong route {{ (first .Values.gatewayApi.hosts).path }}
+{{- end }}
+{{- if .Values.mcp.enabled }}
+  mcp:  Service {{ include "iqvo-assets-control.mcpFullname" . }}:{{ include "iqvo-assets-control.port" .Values.mcp.addr }} (read-only MCP, /mcp)
+{{- if and .Values.gatewayApi.enabled .Values.mcp.route.enabled }}
+        Agent Router route {{ .Values.mcp.route.path }}
+{{- end }}
+{{- end }}
+{{- if .Values.web.enabled }}
+  web:  Service {{ include "iqvo-assets-control.webFullname" . }}:{{ .Values.web.service.port }} (static UI; the web gateway serves it at /assets-control/)
+{{- end }}
