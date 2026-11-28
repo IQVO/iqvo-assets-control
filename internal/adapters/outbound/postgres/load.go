@@ -66,6 +66,7 @@ func (r *Snapshots) loadApplications(ctx context.Context, id string, l *landscap
 			var a landscape.Application
 			err := rows.Scan(&a.ID, &a.Name, &a.Kind, &a.DomainID, &a.Classification, &a.Tier, &a.Purpose, &a.Description,
 				&a.Repository, &a.Tags, &a.Owners, &a.Publishes, &a.Standard.Level, &a.Standard.BundleVersion)
+			a.Tags, a.Owners, a.Publishes = nilIfEmpty(a.Tags), nilIfEmpty(a.Owners), nilIfEmpty(a.Publishes)
 			index[a.ID] = len(l.Applications)
 			l.Applications = append(l.Applications, a)
 			return err
@@ -94,9 +95,7 @@ func (r *Snapshots) loadApplications(ctx context.Context, id string, l *landscap
 		err := rows.Scan(&app, &asset, &op.ID, &op.Kind, &op.Summary, &op.Method, &op.Path, &op.Channel, &op.EventTypes,
 			&op.Effect, &op.Authority)
 		as := &l.Applications[index[app]].Assets[assetIndex[app+"\x00"+asset]]
-		if len(op.EventTypes) == 0 {
-			op.EventTypes = nil
-		}
+		op.EventTypes = nilIfEmpty(op.EventTypes)
 		as.Operations = append(as.Operations, op)
 		return err
 	})
@@ -174,4 +173,12 @@ func (r *Snapshots) loadFindings(ctx context.Context, id string, l *landscape.La
 		l.Findings = append(l.Findings, f)
 		return nil
 	})
+}
+
+// nilIfEmpty reads an empty text[] back as the nil slice the domain builds.
+func nilIfEmpty(s []string) []string {
+	if len(s) == 0 {
+		return nil
+	}
+	return s
 }

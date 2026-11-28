@@ -15,7 +15,7 @@ func Build(in Inputs) Landscape {
 	for _, c := range in.Ecosystem.Catalog.Contexts {
 		apps[c.ID] = &Application{ID: c.ID, Name: titleCase(c.ID), Kind: KindBoundedContext, DomainID: c.Subdomain,
 			Classification: Classification(c.Classification), Tier: c.Tier, Purpose: c.Purpose,
-			Repository: "https://github.com/" + org + "/" + c.ID, Publishes: c.Topics,
+			Repository: "https://github.com/" + org + "/" + c.ID, Publishes: nonEmpty(c.Topics),
 			Standard: Standard{Level: LevelCatalog}}
 	}
 	for _, r := range in.Registry.Applications {
@@ -143,4 +143,12 @@ func fillConsumers(l *Landscape) {
 		}
 		e.ConsumerIDs = uniqueSorted(ids)
 	}
+}
+
+// nonEmpty is s, or nil when s holds nothing: an empty list and an absent one mean the same.
+func nonEmpty(s []string) []string {
+	if len(s) == 0 {
+		return nil
+	}
+	return s
 }

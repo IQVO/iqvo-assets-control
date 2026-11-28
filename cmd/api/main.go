@@ -26,18 +26,22 @@ import (
 
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if err := run(log, os.Getenv); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	err := run(ctx, log, os.Getenv)
+	stop()
+	if err != nil {
 		log.Error("iqvo-assets-control api stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(log *slog.Logger, getenv func(string) string) error {
+// run serves until ctx ends (SIGINT/SIGTERM in main), then shuts the server and the worker down.
+func run(parent context.Context, log *slog.Logger, getenv func(string) string) error {
 	cfg, err := loadConfig(getenv)
 	if err != nil {
 		return err
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	ctx, stop := context.WithCancel(parent)
 	defer stop()
 	if err := postgres.RunMigrations(cfg.MigrationsURL); err != nil {
 		return err

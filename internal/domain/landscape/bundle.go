@@ -29,8 +29,8 @@ func applyBundle(app *Application, b *Bundle) {
 	setIf(&app.Classification, Classification(str(bc["classification"])))
 	setIf(&app.Tier, str(bc["tier"]))
 	setIf(&app.Purpose, strings.TrimSpace(str(bc["purpose"])))
-	if pub := strs(bc["publishes"]); pub != nil {
-		app.Publishes = pub
+	if pub := strs(bc["publishes"]); pub != nil { // an explicit empty list overrides the catalogue topics
+		app.Publishes = nonEmpty(pub)
 	}
 	if tags := strs(desc["tags"]); tags != nil {
 		app.Tags = tags

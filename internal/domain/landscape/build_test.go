@@ -438,3 +438,8 @@ func TestClassification(t *testing.T) {
 		same(t, raw, Classification(raw), want)
 	}
 }
+
+func TestNonEmpty(t *testing.T) {
+	same(t, "empty", nonEmpty([]string{}), []string(nil))
+	same(t, "kept", nonEmpty([]string{"a"}), []string{"a"})
+}
