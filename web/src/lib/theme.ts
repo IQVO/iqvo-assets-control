@@ -23,8 +23,8 @@ export const C = {
 
 /**
  * One hue per resource type (alignment brief, section 4): domain navy, system
- * blue, service blue-hi, event mint, command amber OUTLINE only (amber stays
- * the signal colour for findings), query teal, channel deep, flow on-dark
+ * blue, service blue-hi, event mint, command a blue-hi OUTLINE (hollow; amber is
+ * reserved for findings and never marks a type), query teal, channel deep, flow on-dark
  * with a mint outline, owners muted.
  */
 export const TYPE_COLOR: Record<string, { fill: string; border: string }> = {
@@ -33,7 +33,7 @@ export const TYPE_COLOR: Record<string, { fill: string; border: string }> = {
   system: { fill: C.blue, border: C.blueHi },
   service: { fill: C.blueHi, border: "#9fcbef" },
   event: { fill: C.mint, border: C.mint },
-  command: { fill: C.ink3, border: C.amber },
+  command: { fill: C.ink3, border: C.blueHi },
   query: { fill: C.teal, border: C.teal },
   channel: { fill: C.deep, border: C.mint },
   flow: { fill: C.onDark, border: C.mint },

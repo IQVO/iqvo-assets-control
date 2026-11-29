@@ -132,7 +132,7 @@ func TestImpact(t *testing.T) {
 		{TypeSystem, "carrier-x", 3, []string{"beta@1 via rest [carrier-x>beta]"}},
 		{TypeEvent, "com.warehouse.wms.alpha.item.ItemCreated", 3, []string{
 			"beta@1 via event [com.warehouse.wms.alpha.item.ItemCreated>beta]", "gamma@1 via event [com.warehouse.wms.alpha.item.ItemCreated>gamma]"}},
-		{"message", "com.warehouse.wes.beta.task.TaskDone", 3, []string{"console@1 via  [com.warehouse.wes.beta.task.TaskDone>console]"}},
+		{"message", "com.warehouse.wes.beta.task.TaskDone", 3, []string{"console@1 via event [com.warehouse.wes.beta.task.TaskDone>console]"}},
 		{TypeCommand, "alpha-api-createItem", 3, []string{"beta@1 via rest [alpha-api-createItem>beta]"}},
 		{TypeChannel, "alphaEvents", 3, []string{"beta@1 via event [alphaEvents>beta]", "gamma@1 via event [alphaEvents>gamma]"}},
 		{TypeService, "alpha", 3, []string{"beta@1 via event [alpha>beta]", "gamma@1 via event [alpha>gamma]"}},
