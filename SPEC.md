@@ -123,7 +123,7 @@ migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mc
 - **MCP** (`cmd/mcp`, ADR 0005, amended by ADR 0007): read parity with REST (every read tool authority L1)
   plus ONE write, `request_snapshot_refresh` (L3, the same use case as `POST /v1/snapshots`, attributed with
   `initiated_by`); no auth, behind the Agent Router at `/api/mcp/iqvo-assets-control` (rewritten to `/mcp`).
-- **Web UI** (`web/`, React + Vite + Cytoscape): the EventCatalog-structured screens over the REST contract; its
+- **Web UI** (`web/`, React + Vite; sigma.js WebGL for the architecture graph, Cytoscape for flow diagrams): the EventCatalog-structured screens over the REST contract; its
   types are generated from `apis/openapi.yaml`. nginx, served by the web gateway at `/assets-control/`, never
   through Kong. `web/README.md`.
 

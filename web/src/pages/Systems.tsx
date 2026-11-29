@@ -4,7 +4,7 @@ import { useApi } from "../api/hooks";
 import type { ContextMap as CMap, DomainList, FlowList, System, SystemList } from "../api/types";
 import { ContextMap, RelationshipList } from "../components/ContextMap";
 import { ResourcePage } from "../components/ResourcePage";
-import { Async, DomainChip, Num, PageHeader, Pager, RefChips, RefLink, SLink, SortTh, usePaged, type SortState } from "../components/ui";
+import { Async, DomainChip, Empty, Num, PageHeader, Pager, RefChips, RefLink, SLink, SortTh, usePaged, type SortState } from "../components/ui";
 import { repoUrl, SYSTEM_KIND_LABEL } from "../lib/format";
 
 type Key = "name" | "domain" | "services" | "dependsOn" | "dependedOnBy" | "findings";
@@ -69,7 +69,7 @@ export function SystemsIndex() {
         </label>
         <span className="filters__meta">{s.data ? `${rows.length} of ${s.data.items.length}` : ""}</span>
       </div>
-      <Async state={s}>
+      <Async state={s} skeleton="table">
         {() => (
           <>
             <div className="card card--flush">
@@ -134,7 +134,7 @@ export function SystemsIndex() {
                 </table>
               </div>
             </div>
-            {!rows.length && <p className="muted pad">No system matches the filters.</p>}
+            {!rows.length && <Empty title="No system matches the filters">Clear the filter, the domain or the scope to see more.</Empty>}
             <Pager label="Systems" {...pager} />
           </>
         )}
@@ -160,7 +160,7 @@ export default function SystemPage() {
   const s = useApi<System>(`/v1/systems/${encodeURIComponent(id)}`);
   const cm = useApi<CMap>("/v1/context-map", { system: id });
   return (
-    <Async state={s}>
+    <Async state={s} skeleton="page">
       {(x) => (
         <ResourcePage
           type="system"
@@ -170,6 +170,28 @@ export default function SystemPage() {
           summary={x.summary}
           description={x.description}
           kind={x.scope === "external" ? <span className="chip chip--ext">external</span> : undefined}
+          stats={[
+            { label: "Services", value: x.services.length },
+            { label: "Depends on", value: x.dependsOn.length },
+            { label: "Depended on by", value: x.dependedOnBy.length },
+            { label: "Sends", value: x.counts.sends },
+            { label: "Receives", value: x.counts.receives },
+            { label: "Entities", value: x.entities.length },
+            { label: "Findings", value: x.counts.findings, to: `/findings?system=${encodeURIComponent(x.id)}`, attn: x.counts.findings > 0 },
+          ]}
+          wide={
+            <section className="section section--first" aria-labelledby="ctx-title">
+              <h2 className="section-title" id="ctx-title">
+                System context
+                <span className="count">
+                  {x.actors.length} actors · {x.dependedOnBy.length} depend on it · depends on {x.dependsOn.length}
+                </span>
+              </h2>
+              <Async state={cm} skeleton="map">
+                {(m) => (m.actors.length + m.upstream.length + m.downstream.length ? <ContextMap map={m} /> : <Empty title="No context to draw">No actors and no relationships with other systems in this snapshot.</Empty>)}
+              </Async>
+            </section>
+          }
           quick={[
             { label: "Domain", value: <DomainChip r={x.domain} /> },
             { label: "Subdomain", value: x.subdomain ? <DomainChip r={x.subdomain} /> : undefined },
@@ -183,12 +205,6 @@ export default function SystemPage() {
             { label: "Findings", value: x.counts.findings ? <SLink to={`/findings?system=${encodeURIComponent(x.id)}`}>{x.counts.findings}</SLink> : "0" },
           ]}
         >
-          <section className="section" aria-labelledby="ctx-title">
-            <h2 className="section-title" id="ctx-title">
-              System context
-            </h2>
-            <Async state={cm}>{(m) => <div className="cm-wrap">{m.actors.length + m.upstream.length + m.downstream.length ? <ContextMap map={m} /> : <p className="muted">No actors and no relationships with other systems.</p>}</div>}</Async>
-          </section>
           <section className="section" aria-labelledby="svc-title">
             <h2 className="section-title" id="svc-title">
               Services <span className="count">{x.services.length}</span>
@@ -200,13 +216,13 @@ export default function SystemPage() {
               <h2 id="up-title" className="section-title">
                 Depends on <span className="count">{x.dependsOn.length}</span>
               </h2>
-              <RelationshipList items={x.dependsOn} empty="Depends on no other system." />
+              <RelationshipList items={x.dependsOn} empty="Depends on no other system." side="dependsOn" self={x.name} />
             </section>
             <section className="card" aria-labelledby="down-title">
               <h2 id="down-title" className="section-title">
                 Depended on by <span className="count">{x.dependedOnBy.length}</span>
               </h2>
-              <RelationshipList items={x.dependedOnBy} empty="No system depends on it." />
+              <RelationshipList items={x.dependedOnBy} empty="No system depends on it." side="dependedOnBy" self={x.name} />
             </section>
           </div>
           <section className="section" aria-labelledby="ent-title">

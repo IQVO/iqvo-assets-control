@@ -2525,6 +2525,7 @@
         "id": "warehouse.beta.events",
         "name": "warehouse.beta.events"
       },
+      "technology": "event",
       "provenance": [
         "catalog"
       ],
@@ -3447,6 +3448,7 @@
         "version": "0.0.1",
         "name": "ItemGhost"
       },
+      "technology": "event",
       "provenance": [
         "catalog"
       ],
@@ -3689,6 +3691,7 @@
         "version": "1.2.0",
         "name": "Alpha"
       },
+      "technology": "event",
       "provenance": [
         "catalog"
       ],
@@ -4151,6 +4154,7 @@
         "version": "0.3.0",
         "name": "Alpha API"
       },
+      "technology": "rest",
       "provenance": [
         "catalog"
       ],

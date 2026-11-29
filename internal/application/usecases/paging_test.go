@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -40,6 +41,9 @@ func TestNewPageRequest(t *testing.T) {
 	}
 	_, err := usecases.NewPageRequest(10, strings.Repeat("x", 1025))
 	invalidParam(t, "long cursor", err, "cursor")
+	if _, err := usecases.NewPageRequest(10, strings.Repeat("x", 1024)); err != nil {
+		t.Fatalf("a 1024-character cursor is accepted: %v", err)
+	}
 	same(t, "max", usecases.MaxPageLimit, 500)
 }
 
@@ -174,8 +178,24 @@ func TestEveryListTypePages(t *testing.T) {
 	walkAll("refs", 2, pager(t, refs))
 	vs := usecases.List[usecases.MessageVersion]{Snapshot: d.Snapshot, Items: []usecases.MessageVersion{{Version: "1"}, {Version: "2"}}}
 	walkAll("versions", 2, pager(t, vs))
-	hits := usecases.List[fleet.SearchHit]{Snapshot: d.Snapshot, Items: []fleet.SearchHit{{ID: "a"}, {ID: "b"}}}
-	walkAll("an item without a key pages by offset", 2, pager(t, hits))
+	hits := usecases.List[fleet.SearchHit]{Snapshot: d.Snapshot, Items: []fleet.SearchHit{{ID: "a"}, {ID: "b"}, {ID: "c"}}}
+	walkAll("items without a key page by offset", 3, pager(t, hits))
+}
+
+// A cursor resumes at its offset when the item there still has its key, even when that key repeats
+// earlier in the list; at the end of the list it answers an empty last page.
+func TestACursorResumesAtItsOffset(t *testing.T) {
+	ref := usecases.SnapshotRef{ID: "s1"}
+	hits := usecases.List[fleet.SearchHit]{Snapshot: ref, Items: []fleet.SearchHit{{ID: "a"}, {ID: "b"}, {ID: "c"}}}
+	at := func(offset int) string {
+		return base64.RawURLEncoding.EncodeToString([]byte(`{"s":"s1","o":` + strconv.Itoa(offset) + `,"k":""}`))
+	}
+	l, err := usecases.PageList(hits, pageReq(t, 5, at(2)))
+	same(t, "from offset 2", []any{err, idsOf(l.Items, func(h fleet.SearchHit) string { return h.ID })}, []any{nil, []string{"c"}})
+	l, err = usecases.PageList(hits, pageReq(t, 5, at(3)))
+	same(t, "from the end", []any{err, len(l.Items), l.NextCursor}, []any{nil, 0, ""})
+	l, err = usecases.PageList(hits, pageReq(t, 5, at(9)))
+	same(t, "past the end resumes after the first keyless item", []any{err, len(l.Items)}, []any{nil, 2})
 }
 
 func pager[T any](t *testing.T, l usecases.List[T]) func(string) (int, string, error) {

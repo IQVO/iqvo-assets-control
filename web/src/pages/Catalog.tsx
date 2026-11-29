@@ -31,7 +31,7 @@ export function ChannelsIndex() {
         </label>
         <span className="filters__meta">{c.data ? `${rows.length} of ${c.data.items.length}` : ""}</span>
       </div>
-      <Async state={c}>
+      <Async state={c} skeleton="table">
         {() => (
           <>
             <div className="card card--flush">
@@ -84,7 +84,7 @@ export function ChannelPage() {
   const { id = "" } = useParams();
   const c = useApi<Channel>(`/v1/channels/${encodeURIComponent(id)}`);
   return (
-    <Async state={c}>
+    <Async state={c} skeleton="page">
       {(x) => (
         <ResourcePage
           type="channel"
@@ -142,7 +142,7 @@ export function EntitiesIndex() {
         </label>
         <span className="filters__meta">{e.data ? `${rows.length} of ${e.data.items.length}` : ""}</span>
       </div>
-      <Async state={e}>
+      <Async state={e} skeleton="table">
         {() => (
           <>
             <div className="card card--flush">
@@ -191,7 +191,7 @@ export function EntityPage() {
   const { id = "" } = useParams();
   const e = useApi<Entity>(`/v1/entities/${encodeURIComponent(id)}`);
   return (
-    <Async state={e}>
+    <Async state={e} skeleton="page">
       {(x) => (
         <ResourcePage
           type="entity"
@@ -238,7 +238,7 @@ export function OwnersIndex() {
   return (
     <>
       <PageHeader eyebrow="Catalog" title="Owners" sub="Users and teams from the catalog's users/ and teams/, owners of domains, systems, services and messages." />
-      <Async state={o}>
+      <Async state={o} skeleton="table">
         {(list) => (
           <>
             {(["team", "user"] as const).map((t) => {
@@ -271,7 +271,7 @@ export function OwnerPage() {
   const { id = "" } = useParams();
   const o = useApi<Owner>(`/v1/owners/${encodeURIComponent(id)}`);
   return (
-    <Async state={o}>
+    <Async state={o} skeleton="page">
       {(x) => (
         <ResourcePage
           type={x.type}

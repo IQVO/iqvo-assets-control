@@ -120,7 +120,7 @@ export default function Snapshots() {
   return (
     <>
       <PageHeader eyebrow="Analysis" title="Snapshots" sub="Every import of the sources, frozen: what was read at which commit, what it found, and what changed between two of them." actions={<RequestImportButton variant="ghost" />} />
-      <Async state={s}>
+      <Async state={s} skeleton="table">
         {(list) => (
           <>
             <div className="card card--flush">

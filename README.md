@@ -60,7 +60,7 @@ internal/adapters/outbound/github    ecosystem tarball (catalog front matter str
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
                                      the READ ONLY pool of cmd/mcp
 internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
-web/                             the web UI (React, Vite, Cytoscape); src/api/types.ts is GENERATED from apis/openapi.yaml
+web/                             the web UI (React, Vite, sigma.js WebGL graph); src/api/types.ts is GENERATED from apis/openapi.yaml
 apis/                            openapi.yaml (REST v1), mcp/server-card.json
 migrations/                      golang-migrate SQL, run at boot by both binaries
 charts/iqvo-assets-control/      the Helm chart: api, optional mcp, optional web (see Helm chart)
@@ -192,7 +192,7 @@ every fleet endpoint; the chart's mcp component is off by default and routed thr
 ## Web UI
 
 `web/` is the browser map of one snapshot, structured as EventCatalog is: Overview, Architecture graph
-(Cytoscape, the graph lenses), Domains, Systems, Services, Events / Commands / Queries, Channels, Flows,
+(sigma.js WebGL, the graph lenses), Domains, Systems, Services, Events / Commands / Queries, Channels, Flows,
 Entities, Owners, Impact, Findings, Snapshots (history and diff). It is a static single-page application
 (React, Vite) that calls only the REST API above; its TypeScript types are generated from
 `apis/openapi.yaml` (`npm run gen:types`; CI fails when `src/api/types.ts` differs from the spec). It
