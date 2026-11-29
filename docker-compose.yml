@@ -49,7 +49,7 @@ services:
       retries: 20
 
   api:
-    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.0}
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.2}
     build:
       context: .
     environment:
@@ -73,7 +73,7 @@ services:
       retries: 30
 
   mcp:
-    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.0}
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.2}
     build:
       context: .
     entrypoint: ["./mcp"]
@@ -81,7 +81,7 @@ services:
       <<: *db-env
       MCP_ADDR: ":8090"
       # The card's version; the chart sets it to the chart's appVersion.
-      MCP_SERVER_VERSION: ${MCP_SERVER_VERSION:-0.1.0}
+      MCP_SERVER_VERSION: ${MCP_SERVER_VERSION:-0.1.2}
     ports:
       - "127.0.0.1:8090:8090"
     depends_on:
@@ -95,7 +95,7 @@ services:
       retries: 30
 
   web:
-    image: ghcr.io/iqvo/iqvo-assets-control-web:${IAC_VERSION:-v0.1.0}
+    image: ghcr.io/iqvo/iqvo-assets-control-web:${IAC_VERSION:-v0.1.2}
     build:
       context: web
       args:
