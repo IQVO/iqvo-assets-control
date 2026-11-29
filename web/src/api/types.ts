@@ -462,7 +462,8 @@ export interface paths {
         };
         /**
          * Get the resources of a resource
-         * @description Every relationship the resource takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in.
+         * @deprecated
+         * @description Every relationship the resource takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. Deprecated: use `GET /v1/{collection}/{id}/relationships` (named in the `successor-version` Link).
          */
         get: operations["getResourceRelationships"];
         put?: never;
@@ -502,7 +503,8 @@ export interface paths {
         };
         /**
          * Get a system context map
-         * @description The system context diagram (C4 level 1): the system, its actors, the systems it depends on (upstream) and those that depend on it (downstream).
+         * @deprecated
+         * @description The system context diagram (C4 level 1): the system, its actors, the systems it depends on (upstream) and those that depend on it (downstream). Deprecated: use `GET /v1/systems/{systemId}/context-map` (named in the `successor-version` Link).
          */
         get: operations["getContextMap"];
         put?: never;
@@ -522,7 +524,8 @@ export interface paths {
         };
         /**
          * Get the impact of a change
-         * @description The systems that depend on the target, directly (distance 1) and transitively: the consumers of an event, the callers of a command or query, the consumers of what a channel transports, the dependents of a system, and for a service every message it provides.
+         * @deprecated
+         * @description The systems that depend on the target, directly (distance 1) and transitively: the consumers of an event, the callers of a command or query, the consumers of what a channel transports, the dependents of a system, and for a service every message it provides. Deprecated: use `GET /v1/{systems|services|messages|channels}/{id}/impact` (named in the `successor-version` Link).
          */
         get: operations["getImpact"];
         put?: never;
@@ -565,6 +568,426 @@ export interface paths {
          * @description Resources whose id or name contains `q` (case-insensitive); exact and prefix matches first.
          */
         get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/domains/{domainId}/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the systems of a domain
+         * @description The systems of one domain or subdomain (what `GET /v1/systems?domain=` answers, but an unknown domain is `404 domain-not-found`).
+         */
+        get: operations["listDomainSystems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/systems/{systemId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the services of a system
+         * @description The services of one system. An unknown system is `404 system-not-found`.
+         */
+        get: operations["listSystemServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/systems/{systemId}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the findings of a system
+         * @description The findings about one system (and its resources). An unknown system is `404 system-not-found`.
+         */
+        get: operations["listSystemFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/systems/{systemId}/context-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the context map of a system
+         * @description The system context diagram (C4 level 1) of one system: its actors, the systems it depends on (upstream) and those that depend on it (downstream). The successor of `GET /v1/context-map?system=`.
+         */
+        get: operations["getSystemContextMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/messages/{messageId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the versions of a message
+         * @description Every version the message carries, the current one marked `latest`; each item's `self` reads the message at that version.
+         */
+        get: operations["listMessageVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/messages/{messageId}/producers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the producers of a message
+         * @description The services that send the message: an event's publishers, or the callers of a query or command.
+         */
+        get: operations["listMessageProducers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/messages/{messageId}/consumers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the consumers of a message
+         * @description The services that receive the message: an event's subscribers, or the API service that serves a query or command.
+         */
+        get: operations["listMessageConsumers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/channels/{channelId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the messages of a channel
+         * @description The messages one channel transports (without their schemas). An unknown channel is `404 channel-not-found`.
+         */
+        get: operations["listChannelMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/owners/{ownerId}/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the systems of an owner
+         * @description The systems a user or team owns directly. An unknown owner is `404 owner-not-found`.
+         */
+        get: operations["listOwnerSystems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/domains/{domainId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of a domain
+         * @description Every relationship the domain or subdomain takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listDomainRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/systems/{systemId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of a system
+         * @description Every relationship the system takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listSystemRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of a service
+         * @description Every relationship the service takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listServiceRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/messages/{messageId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of a message
+         * @description Every relationship the message takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listMessageRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/channels/{channelId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of a channel
+         * @description Every relationship the channel takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listChannelRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flows/{flowId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of a flow
+         * @description Every relationship the flow takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listFlowRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/entities/{entityId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of an entity
+         * @description Every relationship the entity takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listEntityRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/owners/{ownerId}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the relationships of an owner
+         * @description Every relationship the user or team takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`.
+         */
+        get: operations["listOwnerRelationships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/systems/{systemId}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the impact of changing a system
+         * @description The systems that depend on the system, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`.
+         */
+        get: operations["getSystemImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the impact of changing a service
+         * @description The systems that depend on the service, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`.
+         */
+        get: operations["getServiceImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/messages/{messageId}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the impact of changing a message
+         * @description The systems that depend on the message, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`.
+         */
+        get: operations["getMessageImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/channels/{channelId}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the impact of changing a channel
+         * @description The systems that depend on the channel, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`.
+         */
+        get: operations["getChannelImpact"];
         put?: never;
         post?: never;
         delete?: never;
@@ -644,6 +1067,19 @@ export interface components {
             code: string;
             detail?: string;
             instance?: string;
+            /**
+             * @description The query or path parameter an `invalid-parameter` problem is about.
+             * @example scope
+             */
+            parameter?: string;
+        };
+        /** @description The page a paged list answers (only when the request passed `limit` or `cursor`). */
+        PageInfo: {
+            /** @description Absolute path of this page. */
+            self?: string;
+            limit: number;
+            /** @description Absolute path of the next page (pins the snapshot); absent on the last page. */
+            next?: string;
         };
         Health: {
             /** @example ok */
@@ -661,6 +1097,8 @@ export interface components {
         ServiceKind: "api" | "events" | "mcp" | "a2a" | "web" | "worker";
         /** @description A pointer to one resource. */
         Ref: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             type: components["schemas"]["ResourceType"];
             id: string;
             version?: string;
@@ -680,6 +1118,8 @@ export interface components {
             findings: number;
         };
         Owner: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             /** @enum {string} */
             type: "user" | "team";
             id: string;
@@ -692,6 +1132,9 @@ export interface components {
         OwnerList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Owner"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         DomainCounts: {
             systems: number;
@@ -705,6 +1148,8 @@ export interface components {
         };
         /** @description A business boundary; a subdomain carries its `parent`. */
         Domain: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             name: string;
             version: string;
@@ -718,6 +1163,9 @@ export interface components {
         DomainList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Domain"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         Actor: {
             /** @example human:capacity-planner */
@@ -741,6 +1189,8 @@ export interface components {
         };
         /** @description One application, repository or bounded context, or an external system an interaction names. */
         System: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             name: string;
             summary?: string;
@@ -771,6 +1221,9 @@ export interface components {
         SystemList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["System"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         Specification: {
             /** @enum {string} */
@@ -785,6 +1238,8 @@ export interface components {
         };
         /** @description A deployable or implementation component inside a system. */
         Service: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             name: string;
             version: string;
@@ -805,6 +1260,9 @@ export interface components {
         ServiceList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Service"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         /** @enum {string} */
         MessageKind: "event" | "command" | "query";
@@ -815,6 +1273,8 @@ export interface components {
         };
         /** @description An event, a command or a query. Lists omit `schema`. */
         Message: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             kind: components["schemas"]["MessageKind"];
             catalogId?: string;
@@ -847,9 +1307,14 @@ export interface components {
         MessageList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Message"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         /** @description A Kafka topic and the messages it transports. `owner` is the system that publishes on it, when known. */
         Channel: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             name: string;
             address: string;
@@ -865,6 +1330,9 @@ export interface components {
         ChannelList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Channel"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         /** @description One step of a flow, titled in business language ("Exception Management publishes ExceptionOpened", "Exception Management handles StockHeld (OpenOrTouchException)", "Receiving clerk calls close a receipt on Inbound Receiving"). A derived flow has one step per fact; fan-in and fan-out are in next. `system` is the system that performs the step (absent for a person's or an agent's step). */
         FlowStep: {
@@ -886,6 +1354,8 @@ export interface components {
         };
         /** @description A business workflow, derived from the bundles' business processes or authored in the catalog. */
         Flow: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             name: string;
             summary?: string;
@@ -902,8 +1372,13 @@ export interface components {
         FlowList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Flow"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         Entity: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             name: string;
             system: components["schemas"]["Ref"];
@@ -913,6 +1388,9 @@ export interface components {
         EntityList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Entity"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         /** @enum {string} */
         RelationshipType: "sends" | "receives" | "transports" | "contains" | "owns" | "triggers" | "dependsOn";
@@ -941,6 +1419,9 @@ export interface components {
             snapshot: components["schemas"]["SnapshotRef"];
             resource: components["schemas"]["Ref"];
             items: components["schemas"]["ResourcesRow"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         GraphNode: {
             /** @example system:inventory-storage */
@@ -1009,6 +1490,9 @@ export interface components {
         FindingList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Finding"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         Changes: {
             added: string[];
@@ -1062,6 +1546,8 @@ export interface components {
             sources: components["schemas"]["Source"][];
         };
         Snapshot: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
             id: string;
             sources: components["schemas"]["Source"][];
             /** @enum {string} */
@@ -1077,6 +1563,33 @@ export interface components {
         };
         SnapshotList: {
             items: components["schemas"]["Snapshot"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
+        };
+        MessageVersion: {
+            /** @description Absolute path of the message at this version. */
+            self?: string;
+            version: string;
+            /** @description The version the message's own `version` names. */
+            latest: boolean;
+        };
+        MessageVersionList: {
+            message: components["schemas"]["Ref"];
+            snapshot: components["schemas"]["SnapshotRef"];
+            items: components["schemas"]["MessageVersion"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
+        };
+        /** @description The services that send (producers) or receive (consumers) a message. */
+        MessagePartyList: {
+            message: components["schemas"]["Ref"];
+            snapshot: components["schemas"]["SnapshotRef"];
+            items: components["schemas"]["Ref"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         SystemBundleRequest: {
             /** @example warehouse-planning */
@@ -1166,6 +1679,16 @@ export interface components {
         };
     };
     responses: {
+        /** @description The client's `If-None-Match` matches; no body. */
+        NotModified: {
+            headers: {
+                ETag: components["headers"]["ETag"];
+                "Cache-Control": components["headers"]["CacheControl"];
+                Vary: components["headers"]["Vary"];
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description The request is malformed (`bad-request`, `invalid-parameter`, `idempotency-key-invalid`). */
         BadRequest: {
             headers: {
@@ -1231,25 +1754,56 @@ export interface components {
         SnapshotId: string;
         /** @description Case-insensitive text match on ids, names and summaries. */
         Q: string;
-        /** @description The system id (the repository name). */
-        SpecSystemId: string;
-        /** @description ETags of representations the client holds; a match answers 304. */
+        /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+        Limit: number;
+        /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+        Cursor: string;
+        /** @description An `ETag` the client holds; a match answers 304 without a body. */
         IfNoneMatch: string;
+        /** @description Hops to follow. */
+        Depth: number;
+        /** @description The system id (the repository name). */
+        SystemIdPath: string;
+        /** @description The domain or subdomain id (e.g. `wms`). */
+        DomainIdPath: string;
+        /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
+        ServiceIdPath: string;
+        /** @description The message id (URL-encoded) or its catalog id. */
+        MessageIdPath: string;
+        /** @description The channel id or its address. */
+        ChannelIdPath: string;
+        /** @description The flow id. */
+        FlowIdPath: string;
+        /** @description The entity id (`<system>.<entity>`). */
+        EntityIdPath: string;
+        /** @description The user or team id. */
+        OwnerIdPath: string;
         /** @description Optional idempotency key (1-128 printable ASCII characters). */
         IdempotencyKey: string;
     };
     requestBodies: never;
     headers: {
-        /** @description The strong entity tag of the representation. */
+        /** @description Strong entity tag of the representation (the SHA-256 of its bytes). */
         ETag: string;
-        /** @description `public, max-age=31536000, immutable` when `?snapshot=` names a snapshot, else `no-cache`. */
+        /** @description `public, max-age=31536000, immutable` for a read pinned with `?snapshot=<id>`, else `no-cache`. */
         CacheControl: string;
+        /** @description Always `Accept`. */
+        Vary: string;
+        /** @description `<next page>; rel="next"` when the answer is a page that has a next one. */
+        NextLink: string;
+        /** @description When the operation was deprecated (RFC 9745), `@1795910400` = 2026-11-29T00:00:00Z. */
+        Deprecation: string;
+        /** @description When the operation may stop answering (RFC 8594). */
+        Sunset: string;
+        /** @description `<successor>; rel="successor-version"`: the resource-oriented operation that replaces this one. */
+        SuccessorLink: string;
         /** @description `true` when the answer is the stored answer of an earlier request with the same key. */
         IdempotencyReplayed: "true";
     };
     pathItems: never;
 }
 export type Problem = components['schemas']['Problem'];
+export type PageInfo = components['schemas']['PageInfo'];
 export type Health = components['schemas']['Health'];
 export type Provenance = components['schemas']['Provenance'];
 export type Severity = components['schemas']['Severity'];
@@ -1304,6 +1858,9 @@ export type Source = components['schemas']['Source'];
 export type SnapshotRef = components['schemas']['SnapshotRef'];
 export type Snapshot = components['schemas']['Snapshot'];
 export type SnapshotList = components['schemas']['SnapshotList'];
+export type MessageVersion = components['schemas']['MessageVersion'];
+export type MessageVersionList = components['schemas']['MessageVersionList'];
+export type MessagePartyList = components['schemas']['MessagePartyList'];
 export type SystemBundleRequest = components['schemas']['SystemBundleRequest'];
 export type SystemBundleReceipt = components['schemas']['SystemBundleReceipt'];
 export type Trigger = components['schemas']['Trigger'];
@@ -1314,6 +1871,7 @@ export type SpecificationSource = components['schemas']['SpecificationSource'];
 export type SpecificationDocumentRef = components['schemas']['SpecificationDocumentRef'];
 export type SpecificationDocument = components['schemas']['SpecificationDocument'];
 export type SpecificationList = components['schemas']['SpecificationList'];
+export type ResponseNotModified = components['responses']['NotModified'];
 export type ResponseBadRequest = components['responses']['BadRequest'];
 export type ResponseNotFound = components['responses']['NotFound'];
 export type ResponseConflict = components['responses']['Conflict'];
@@ -1323,11 +1881,26 @@ export type ResponseUnavailable = components['responses']['Unavailable'];
 export type ParameterSnapshot = components['parameters']['Snapshot'];
 export type ParameterSnapshotId = components['parameters']['SnapshotId'];
 export type ParameterQ = components['parameters']['Q'];
-export type ParameterSpecSystemId = components['parameters']['SpecSystemId'];
+export type ParameterLimit = components['parameters']['Limit'];
+export type ParameterCursor = components['parameters']['Cursor'];
 export type ParameterIfNoneMatch = components['parameters']['IfNoneMatch'];
+export type ParameterDepth = components['parameters']['Depth'];
+export type ParameterSystemIdPath = components['parameters']['SystemIdPath'];
+export type ParameterDomainIdPath = components['parameters']['DomainIdPath'];
+export type ParameterServiceIdPath = components['parameters']['ServiceIdPath'];
+export type ParameterMessageIdPath = components['parameters']['MessageIdPath'];
+export type ParameterChannelIdPath = components['parameters']['ChannelIdPath'];
+export type ParameterFlowIdPath = components['parameters']['FlowIdPath'];
+export type ParameterEntityIdPath = components['parameters']['EntityIdPath'];
+export type ParameterOwnerIdPath = components['parameters']['OwnerIdPath'];
 export type ParameterIdempotencyKey = components['parameters']['IdempotencyKey'];
 export type HeaderETag = components['headers']['ETag'];
 export type HeaderCacheControl = components['headers']['CacheControl'];
+export type HeaderVary = components['headers']['Vary'];
+export type HeaderNextLink = components['headers']['NextLink'];
+export type HeaderDeprecation = components['headers']['Deprecation'];
+export type HeaderSunset = components['headers']['Sunset'];
+export type HeaderSuccessorLink = components['headers']['SuccessorLink'];
 export type HeaderIdempotencyReplayed = components['headers']['IdempotencyReplayed'];
 export type $defs = Record<string, never>;
 export interface operations {
@@ -1374,8 +1947,16 @@ export interface operations {
     };
     listSnapshots: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1384,12 +1965,18 @@ export interface operations {
             /** @description The snapshots. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotList"];
                 };
             };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
             500: components["responses"]["Internal"];
         };
     };
@@ -1408,8 +1995,10 @@ export interface operations {
             /** @description The import is queued (or was already). */
             202: {
                 headers: {
-                    /** @description URL of the snapshot resource. */
+                    /** @description Absolute path of the snapshot resource (`/v1/snapshots/{snapshotId}`, behind the gateway's prefix). */
                     Location?: string;
+                    /** @description Seconds to wait before polling the snapshot's status. */
+                    "Retry-After"?: number;
                     "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
@@ -1425,7 +2014,10 @@ export interface operations {
     getSnapshot: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The snapshot id. */
                 snapshotId: components["parameters"]["SnapshotId"];
@@ -1437,12 +2029,16 @@ export interface operations {
             /** @description The snapshot. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Snapshot"];
                 };
             };
+            304: components["responses"]["NotModified"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
         };
@@ -1453,7 +2049,10 @@ export interface operations {
                 /** @description The baseline snapshot id, or `previous`. */
                 against?: string;
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The snapshot id. */
                 snapshotId: components["parameters"]["SnapshotId"];
@@ -1465,12 +2064,16 @@ export interface operations {
             /** @description The diff. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotDiff"];
                 };
             };
+            304: components["responses"]["NotModified"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["Internal"];
@@ -1513,8 +2116,15 @@ export interface operations {
             query?: {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1523,12 +2133,17 @@ export interface operations {
             /** @description List domains. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["DomainList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1540,7 +2155,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The domain or subdomain id (e.g. `wms`). */
                 domainId: string;
@@ -1552,12 +2170,16 @@ export interface operations {
             /** @description Get a domain. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Domain"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1574,8 +2196,15 @@ export interface operations {
                 scope?: "internal" | "external";
                 /** @description Case-insensitive text match on ids, names and summaries. */
                 q?: components["parameters"]["Q"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1584,12 +2213,17 @@ export interface operations {
             /** @description List systems. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SystemList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1601,7 +2235,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The system id (the repository name). */
                 systemId: string;
@@ -1613,12 +2250,16 @@ export interface operations {
             /** @description Get a system. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["System"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1635,8 +2276,15 @@ export interface operations {
                 domain?: string;
                 /** @description Only services of this kind. */
                 kind?: components["schemas"]["ServiceKind"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1645,12 +2293,17 @@ export interface operations {
             /** @description List services. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1662,7 +2315,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
                 serviceId: string;
@@ -1674,12 +2330,16 @@ export interface operations {
             /** @description Get a service. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Service"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1702,8 +2362,15 @@ export interface operations {
                 channel?: string;
                 /** @description Case-insensitive text match on ids, names and summaries. */
                 q?: components["parameters"]["Q"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1712,12 +2379,17 @@ export interface operations {
             /** @description List messages. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["MessageList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1731,7 +2403,10 @@ export interface operations {
                 /** @description Only when the message carries this version. */
                 version?: string;
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The message id (URL-encoded): a CloudEvents type, a REST/MCP/A2A message id, or a catalog id. */
                 messageId: string;
@@ -1743,12 +2418,16 @@ export interface operations {
             /** @description Get a message. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Message"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1759,8 +2438,15 @@ export interface operations {
             query?: {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1769,12 +2455,17 @@ export interface operations {
             /** @description List channels. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ChannelList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1786,7 +2477,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The channel id or its address. */
                 channelId: string;
@@ -1798,12 +2492,16 @@ export interface operations {
             /** @description Get a channel. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Channel"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1814,8 +2512,15 @@ export interface operations {
             query?: {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1824,12 +2529,17 @@ export interface operations {
             /** @description List flows. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["FlowList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1841,7 +2551,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The flow id (the business process). */
                 flowId: string;
@@ -1853,12 +2566,16 @@ export interface operations {
             /** @description Get a flow. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Flow"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1869,8 +2586,15 @@ export interface operations {
             query?: {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1879,12 +2603,17 @@ export interface operations {
             /** @description List entities. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["EntityList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1896,7 +2625,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The entity id (`<system>.<entity>`). */
                 entityId: string;
@@ -1908,12 +2640,16 @@ export interface operations {
             /** @description Get a entity. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Entity"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1924,8 +2660,15 @@ export interface operations {
             query?: {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1934,12 +2677,17 @@ export interface operations {
             /** @description List owners. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["OwnerList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1951,7 +2699,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The user or team id. */
                 ownerId: string;
@@ -1963,12 +2714,16 @@ export interface operations {
             /** @description Get a owner. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Owner"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -1980,7 +2735,10 @@ export interface operations {
                 /** @description A snapshot id, or `latest` (the newest completed snapshot). */
                 snapshot?: components["parameters"]["Snapshot"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path: {
                 /** @description The resource type (`message` matches any message kind). */
                 type: "domain" | "subdomain" | "system" | "service" | "message" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor";
@@ -1994,12 +2752,19 @@ export interface operations {
             /** @description Get the resources of a resource. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Deprecation: components["headers"]["Deprecation"];
+                    Sunset: components["headers"]["Sunset"];
+                    Link: components["headers"]["SuccessorLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ResourcesTable"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -2025,7 +2790,10 @@ export interface operations {
                 /** @description Comma-separated streams (events, analytics) of the events and channels to show. */
                 streams?: string;
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2034,12 +2802,16 @@ export interface operations {
             /** @description Get the architecture graph. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Graph"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -2053,7 +2825,10 @@ export interface operations {
                 /** @description The system id. */
                 system: string;
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2062,12 +2837,19 @@ export interface operations {
             /** @description Get a system context map. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Deprecation: components["headers"]["Deprecation"];
+                    Sunset: components["headers"]["Sunset"];
+                    Link: components["headers"]["SuccessorLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ContextMap"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -2083,7 +2865,10 @@ export interface operations {
                 /** @description Hops to follow. */
                 depth?: number;
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2092,12 +2877,19 @@ export interface operations {
             /** @description Get the impact of a change. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Deprecation: components["headers"]["Deprecation"];
+                    Sunset: components["headers"]["Sunset"];
+                    Link: components["headers"]["SuccessorLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Impact"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -2114,8 +2906,15 @@ export interface operations {
                 code?: string;
                 /** @description Only findings about this system id. */
                 system?: string;
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2124,12 +2923,17 @@ export interface operations {
             /** @description List findings. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["FindingList"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -2143,7 +2947,10 @@ export interface operations {
                 /** @description The text to search for. */
                 q: string;
             };
-            header?: never;
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2152,12 +2959,872 @@ export interface operations {
             /** @description Search. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SearchList"];
                 };
             };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listDomainSystems: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only internal or external systems. */
+                scope?: "internal" | "external";
+                /** @description Case-insensitive text match on ids, names and summaries. */
+                q?: components["parameters"]["Q"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The domain or subdomain id (e.g. `wms`). */
+                domainId: components["parameters"]["DomainIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the systems of a domain. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listSystemServices: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only services of this kind. */
+                kind?: components["schemas"]["ServiceKind"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SystemIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the services of a system. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listSystemFindings: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only this severity. */
+                severity?: components["schemas"]["Severity"];
+                /** @description Only this finding code. */
+                code?: string;
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SystemIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the findings of a system. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getSystemContextMap: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SystemIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get the context map of a system. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextMap"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listMessageVersions: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The message id (URL-encoded) or its catalog id. */
+                messageId: components["parameters"]["MessageIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the versions of a message. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageVersionList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listMessageProducers: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The message id (URL-encoded) or its catalog id. */
+                messageId: components["parameters"]["MessageIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the producers of a message. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePartyList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listMessageConsumers: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The message id (URL-encoded) or its catalog id. */
+                messageId: components["parameters"]["MessageIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the consumers of a message. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePartyList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listChannelMessages: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only events, commands or queries. */
+                kind?: components["schemas"]["MessageKind"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The channel id or its address. */
+                channelId: components["parameters"]["ChannelIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the messages of a channel. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listOwnerSystems: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The user or team id. */
+                ownerId: components["parameters"]["OwnerIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the systems of an owner. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listDomainRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The domain or subdomain id (e.g. `wms`). */
+                domainId: components["parameters"]["DomainIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of a domain. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listSystemRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SystemIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of a system. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listServiceRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
+                serviceId: components["parameters"]["ServiceIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of a service. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listMessageRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The message id (URL-encoded) or its catalog id. */
+                messageId: components["parameters"]["MessageIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of a message. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listChannelRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The channel id or its address. */
+                channelId: components["parameters"]["ChannelIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of a channel. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listFlowRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The flow id. */
+                flowId: components["parameters"]["FlowIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of a flow. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listEntityRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The entity id (`<system>.<entity>`). */
+                entityId: components["parameters"]["EntityIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of an entity. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listOwnerRelationships: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The user or team id. */
+                ownerId: components["parameters"]["OwnerIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the relationships of an owner. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getSystemImpact: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Hops to follow. */
+                depth?: components["parameters"]["Depth"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SystemIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get the impact of changing a system. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Impact"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getServiceImpact: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Hops to follow. */
+                depth?: components["parameters"]["Depth"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
+                serviceId: components["parameters"]["ServiceIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get the impact of changing a service. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Impact"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getMessageImpact: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Hops to follow. */
+                depth?: components["parameters"]["Depth"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The message id (URL-encoded) or its catalog id. */
+                messageId: components["parameters"]["MessageIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get the impact of changing a message. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Impact"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getChannelImpact: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Hops to follow. */
+                depth?: components["parameters"]["Depth"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The channel id or its address. */
+                channelId: components["parameters"]["ChannelIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get the impact of changing a channel. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Impact"];
+                };
+            };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -2170,12 +3837,12 @@ export interface operations {
                 snapshot?: components["parameters"]["Snapshot"];
             };
             header?: {
-                /** @description ETags of representations the client holds; a match answers 304. */
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
                 "If-None-Match"?: components["parameters"]["IfNoneMatch"];
             };
             path: {
                 /** @description The system id (the repository name). */
-                systemId: components["parameters"]["SpecSystemId"];
+                systemId: components["parameters"]["SystemIdPath"];
             };
             cookie?: never;
         };
@@ -2186,21 +3853,14 @@ export interface operations {
                 headers: {
                     ETag: components["headers"]["ETag"];
                     "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SpecificationList"];
                 };
             };
-            /** @description Not modified: `If-None-Match` matches the ETag. */
-            304: {
-                headers: {
-                    ETag: components["headers"]["ETag"];
-                    "Cache-Control": components["headers"]["CacheControl"];
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["Internal"];
@@ -2217,12 +3877,12 @@ export interface operations {
                 path?: string;
             };
             header?: {
-                /** @description ETags of representations the client holds; a match answers 304. */
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
                 "If-None-Match"?: components["parameters"]["IfNoneMatch"];
             };
             path: {
                 /** @description The system id (the repository name). */
-                systemId: components["parameters"]["SpecSystemId"];
+                systemId: components["parameters"]["SystemIdPath"];
                 /** @description The document kind. */
                 kind: components["schemas"]["SpecificationKind"];
             };
@@ -2235,8 +3895,7 @@ export interface operations {
                 headers: {
                     ETag: components["headers"]["ETag"];
                     "Cache-Control": components["headers"]["CacheControl"];
-                    /** @description `Accept`: the representation depends on it. */
-                    Vary?: string;
+                    Vary: components["headers"]["Vary"];
                     /** @description RFC 9530 sha-256 of the bytes (answers that are not converted). */
                     "Repr-Digest"?: string;
                     [name: string]: unknown;
@@ -2249,15 +3908,7 @@ export interface operations {
                     "text/plain": string;
                 };
             };
-            /** @description Not modified: `If-None-Match` matches the ETag. */
-            304: {
-                headers: {
-                    ETag: components["headers"]["ETag"];
-                    "Cache-Control": components["headers"]["CacheControl"];
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             /** @description No representation matches `Accept` (`not-acceptable`); `detail` lists the acceptable ones. */

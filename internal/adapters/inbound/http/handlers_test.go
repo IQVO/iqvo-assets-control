@@ -45,7 +45,7 @@ func TestRequestSnapshot(t *testing.T) {
 	a := newAPI(t)
 	var snap map[string]any
 	resp := a.call(http.MethodPost, "/v1/snapshots", nil, map[string]string{"Idempotency-Key": "k1"}, http.StatusAccepted, &snap)
-	if resp.Get("Location") != "snapshots/"+snap["id"].(string) || snap["status"] != "pending" || resp.Get("Idempotency-Replayed") != "" {
+	if resp.Get("Location") != "/v1/snapshots/"+snap["id"].(string) || resp.Get("Retry-After") != "10" || snap["status"] != "pending" || resp.Get("Idempotency-Replayed") != "" {
 		t.Fatalf("answer = %v %v", resp, snap)
 	}
 	resp = a.call(http.MethodPost, "/v1/snapshots", nil, map[string]string{"Idempotency-Key": "k1"}, http.StatusAccepted, nil)

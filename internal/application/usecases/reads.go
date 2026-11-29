@@ -71,6 +71,9 @@ func (s *Reader) GetDomain(ctx context.Context, sel, id string) (fleet.Domain, e
 
 // ListSystems answers the systems that match f.
 func (s *Reader) ListSystems(ctx context.Context, sel string, f SystemFilter) (List[fleet.System], error) {
+	if err := f.valid(); err != nil {
+		return List[fleet.System]{}, err
+	}
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.System]{}, err
@@ -95,6 +98,9 @@ func (s *Reader) GetSystem(ctx context.Context, sel, id string) (fleet.System, e
 
 // ListServices answers the services that match f.
 func (s *Reader) ListServices(ctx context.Context, sel string, f ServiceFilter) (List[fleet.Service], error) {
+	if err := f.valid(); err != nil {
+		return List[fleet.Service]{}, err
+	}
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Service]{}, err
@@ -119,6 +125,9 @@ func (s *Reader) GetService(ctx context.Context, sel, id string) (fleet.Service,
 
 // ListMessages answers the messages that match f, without their schemas.
 func (s *Reader) ListMessages(ctx context.Context, sel string, f MessageFilter) (List[fleet.Message], error) {
+	if err := f.valid(); err != nil {
+		return List[fleet.Message]{}, err
+	}
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Message]{}, err

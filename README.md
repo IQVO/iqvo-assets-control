@@ -30,6 +30,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | The fleet in EventCatalog's primitives | [ADR 0004](docs/adr/0004-eventcatalog-model.md) |
 | Domain model for agents | [.claude/rules/domain-model.md](.claude/rules/domain-model.md) |
 | REST routes and errors | [.claude/rules/rest-api.md](.claude/rules/rest-api.md), [apis/openapi.yaml](apis/openapi.yaml) |
+| REST resource model: sub-resources, pagination, caching, deprecation | [ADR 0006](docs/adr/0006-rest-resource-model.md) |
 | The read-only MCP server | [ADR 0005](docs/adr/0005-read-only-mcp-server.md), [MCP server](#mcp-server) |
 | The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
 | Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
@@ -290,13 +291,14 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
 
 ## Architecture Decision Records
 
-5 ADRs in [docs/adr](docs/adr):
+6 ADRs in [docs/adr](docs/adr):
 
 1. [0001 iqvo-assets-control: a design-time architecture registry](docs/adr/0001-iqvo-assets-control-bounded-context.md)
 2. [0002 Sources and derivation rules](docs/adr/0002-sources-and-derivation-rules.md)
 3. [0003 Snapshot persistence and the import queue](docs/adr/0003-snapshot-persistence-and-import-queue.md)
 4. [0004 The fleet in EventCatalog's primitives](docs/adr/0004-eventcatalog-model.md)
 5. [0005 The read-only MCP server](docs/adr/0005-read-only-mcp-server.md)
+6. [0006 The REST resource model](docs/adr/0006-rest-resource-model.md)
 
 ## License
 

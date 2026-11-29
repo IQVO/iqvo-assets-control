@@ -22,8 +22,22 @@ info:
 
     **Snapshots.** An import produces an immutable snapshot. Every read accepts `?snapshot=<id>|latest`
     (default `latest` = the newest completed snapshot); when no snapshot is completed yet a read answers
-    `404 snapshot-not-found`. Lists answer `{ "snapshot": SnapshotRef, "items": [...] }`; they are bounded
-    views of one immutable snapshot (`x-pagination-exempt: view`).
+    `404 snapshot-not-found`. Lists answer `{ "snapshot": SnapshotRef, "items": [...] }`, each item with its
+    `self` link.
+
+    **REST resource model (ADR 0006).** Every resource is addressed as `/v1/{collection}/{id}`; what hangs off
+    one resource is a sub-resource below it (`/relationships`, `/impact`, `/context-map`) or a sub-collection
+    (`/v1/systems/{id}/services`, `/v1/messages/{id}/producers`, ...). Pagination is opt-in, so a v1 client
+    keeps receiving the whole collection: pass `limit` (1-500) and the answer is one page in the snapshot's
+    stable order with `nextCursor` and `page: {self, limit, next}` plus a `Link: <next>; rel="next"` header;
+    pass `cursor` back to continue (the next link pins the snapshot, so one walk reads one snapshot). Every
+    enum or integer query value is validated: a bad one answers `400 invalid-parameter` naming the
+    `parameter`. Every GET answers a strong `ETag` and honours `If-None-Match` (304); a read pinned with
+    `?snapshot=<id>` is `Cache-Control: public, max-age=31536000, immutable`, a read of `latest` is `no-cache`.
+    Links are absolute paths (prefixed with the gateway's `X-Forwarded-Prefix`). The RPC-style reads
+    `/v1/impact`, `/v1/context-map` and `/v1/resources/{type}/{id}` are deprecated: their bodies are
+    unchanged until their `Sunset` (2027-06-01) and each answer carries `Deprecation`, `Sunset` and a
+    `Link: <successor>; rel="successor-version"`.
 
     **Relationships** are directed: `sends` (service -> message), `receives` (message -> service),
     `transports` (channel -> message), `contains`, `owns`, `triggers` (message -> message) and `dependsOn`
@@ -121,13 +135,23 @@ paths:
       summary: List snapshots
       description: Every retained snapshot, newest request first, whatever its status.
       tags: [snapshots]
-      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: The snapshots.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SnapshotList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
         '500': {$ref: '#/components/responses/Internal'}
     post:
       operationId: requestSnapshot
@@ -143,8 +167,11 @@ paths:
           description: The import is queued (or was already).
           headers:
             Location:
-              description: URL of the snapshot resource.
-              schema: {type: string}
+              description: Absolute path of the snapshot resource (`/v1/snapshots/{snapshotId}`, behind the gateway's prefix).
+              schema: {type: string, example: /v1/snapshots/20261129T112654Z-0e1adb07}
+            Retry-After:
+              description: Seconds to wait before polling the snapshot's status.
+              schema: {type: integer, example: 10}
             Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}
           content:
             application/json:
@@ -160,12 +187,18 @@ paths:
       tags: [snapshots]
       parameters:
         - $ref: '#/components/parameters/SnapshotId'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: The snapshot.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Snapshot'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
   /v1/snapshots/{snapshotId}/diff:
@@ -183,12 +216,18 @@ paths:
           in: query
           description: The baseline snapshot id, or `previous`.
           schema: {type: string, default: previous}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: The diff.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SnapshotDiff'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -228,15 +267,23 @@ paths:
       summary: "List domains"
       description: "Every domain of the snapshot."
       tags: [domains]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List domains."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DomainList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -253,12 +300,18 @@ paths:
           required: true
           description: "The domain or subdomain id (e.g. `wms`)."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a domain."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Domain'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -268,7 +321,6 @@ paths:
       summary: "List systems"
       description: "Every system of the snapshot, filtered."
       tags: [systems]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
         - name: domain
@@ -280,12 +332,21 @@ paths:
           description: "Only internal or external systems."
           schema: {type: string, enum: [internal, external]}
         - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List systems."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SystemList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -302,12 +363,18 @@ paths:
           required: true
           description: "The system id (the repository name)."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/System'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -317,7 +384,6 @@ paths:
       summary: "List services"
       description: "Every service of the snapshot, filtered."
       tags: [services]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
         - name: system
@@ -332,12 +398,21 @@ paths:
           in: query
           description: "Only services of this kind."
           schema: {$ref: '#/components/schemas/ServiceKind'}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List services."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ServiceList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -354,12 +429,18 @@ paths:
           required: true
           description: "The service id (the catalog id, e.g. `inventory-storage-api`)."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a service."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Service'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -369,7 +450,6 @@ paths:
       summary: "List messages"
       description: "Every message of the snapshot, filtered."
       tags: [messages]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
         - name: kind
@@ -393,12 +473,21 @@ paths:
           description: "Only messages this channel id transports."
           schema: {type: string}
         - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List messages."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MessageList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -419,12 +508,18 @@ paths:
           in: query
           description: "Only when the message carries this version."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a message."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Message'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -434,15 +529,23 @@ paths:
       summary: "List channels"
       description: "Every channel of the snapshot."
       tags: [channels]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List channels."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ChannelList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -459,12 +562,18 @@ paths:
           required: true
           description: "The channel id or its address."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a channel."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Channel'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -474,15 +583,23 @@ paths:
       summary: "List flows"
       description: "Every flow of the snapshot."
       tags: [flows]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List flows."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/FlowList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -499,12 +616,18 @@ paths:
           required: true
           description: "The flow id (the business process)."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a flow."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Flow'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -514,15 +637,23 @@ paths:
       summary: "List entities"
       description: "Every entity of the snapshot."
       tags: [entities]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List entities."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/EntityList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -539,12 +670,18 @@ paths:
           required: true
           description: "The entity id (`<system>.<entity>`)."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a entity."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Entity'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -554,15 +691,23 @@ paths:
       summary: "List owners"
       description: "Every owner of the snapshot."
       tags: [owners]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List owners."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/OwnerList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -579,12 +724,18 @@ paths:
           required: true
           description: "The user or team id."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a owner."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Owner'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -592,8 +743,10 @@ paths:
     get:
       operationId: getResourceRelationships
       summary: "Get the resources of a resource"
-      description: "Every relationship the resource takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in."
+      description: "Every relationship the resource takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. Deprecated: use `GET /v1/{collection}/{id}/relationships` (named in the `successor-version` Link)."
       tags: [resources]
+      deprecated: true
+      x-sunset: '2027-06-01'
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
@@ -607,12 +760,21 @@ paths:
           required: true
           description: "The resource id (URL-encoded)."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get the resources of a resource."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
+            Link: {$ref: '#/components/headers/SuccessorLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -653,12 +815,18 @@ paths:
           in: query
           description: "Comma-separated streams (events, analytics) of the events and channels to show."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get the architecture graph."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Graph'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -666,8 +834,10 @@ paths:
     get:
       operationId: getContextMap
       summary: "Get a system context map"
-      description: "The system context diagram (C4 level 1): the system, its actors, the systems it depends on (upstream) and those that depend on it (downstream)."
+      description: "The system context diagram (C4 level 1): the system, its actors, the systems it depends on (upstream) and those that depend on it (downstream). Deprecated: use `GET /v1/systems/{systemId}/context-map` (named in the `successor-version` Link)."
       tags: [graph]
+      deprecated: true
+      x-sunset: '2027-06-01'
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
@@ -676,12 +846,21 @@ paths:
           required: true
           description: "The system id."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get a system context map."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
+            Link: {$ref: '#/components/headers/SuccessorLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ContextMap'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -689,8 +868,10 @@ paths:
     get:
       operationId: getImpact
       summary: "Get the impact of a change"
-      description: "The systems that depend on the target, directly (distance 1) and transitively: the consumers of an event, the callers of a command or query, the consumers of what a channel transports, the dependents of a system, and for a service every message it provides."
+      description: "The systems that depend on the target, directly (distance 1) and transitively: the consumers of an event, the callers of a command or query, the consumers of what a channel transports, the dependents of a system, and for a service every message it provides. Deprecated: use `GET /v1/{systems|services|messages|channels}/{id}/impact` (named in the `successor-version` Link)."
       tags: [impact]
+      deprecated: true
+      x-sunset: '2027-06-01'
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
@@ -703,12 +884,21 @@ paths:
           in: query
           description: "Hops to follow."
           schema: {type: integer, minimum: 1, maximum: 6, default: 3}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Get the impact of a change."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Deprecation: {$ref: '#/components/headers/Deprecation'}
+            Sunset: {$ref: '#/components/headers/Sunset'}
+            Link: {$ref: '#/components/headers/SuccessorLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Impact'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -718,7 +908,6 @@ paths:
       summary: "List findings"
       description: "The findings of the snapshot, filtered."
       tags: [findings]
-      x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
         - name: severity
@@ -733,12 +922,21 @@ paths:
           in: query
           description: "Only findings about this system id."
           schema: {type: string}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "List findings."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/FindingList'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -756,12 +954,601 @@ paths:
           required: true
           description: "The text to search for."
           schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: "Search."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SearchList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+
+  /v1/domains/{domainId}/systems:
+    get:
+      operationId: listDomainSystems
+      summary: "List the systems of a domain"
+      description: "The systems of one domain or subdomain (what `GET /v1/systems?domain=` answers, but an unknown domain is `404 domain-not-found`)."
+      tags: [domains]
+      parameters:
+        - $ref: '#/components/parameters/DomainIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - name: scope
+          in: query
+          description: "Only internal or external systems."
+          schema: {type: string, enum: [internal, external]}
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the systems of a domain."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}/services:
+    get:
+      operationId: listSystemServices
+      summary: "List the services of a system"
+      description: "The services of one system. An unknown system is `404 system-not-found`."
+      tags: [systems]
+      parameters:
+        - $ref: '#/components/parameters/SystemIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - name: kind
+          in: query
+          description: "Only services of this kind."
+          schema: {$ref: '#/components/schemas/ServiceKind'}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the services of a system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServiceList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}/findings:
+    get:
+      operationId: listSystemFindings
+      summary: "List the findings of a system"
+      description: "The findings about one system (and its resources). An unknown system is `404 system-not-found`."
+      tags: [systems]
+      parameters:
+        - $ref: '#/components/parameters/SystemIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - name: severity
+          in: query
+          description: "Only this severity."
+          schema: {$ref: '#/components/schemas/Severity'}
+        - name: code
+          in: query
+          description: "Only this finding code."
+          schema: {type: string}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the findings of a system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FindingList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}/context-map:
+    get:
+      operationId: getSystemContextMap
+      summary: "Get the context map of a system"
+      description: "The system context diagram (C4 level 1) of one system: its actors, the systems it depends on (upstream) and those that depend on it (downstream). The successor of `GET /v1/context-map?system=`."
+      tags: [systems]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/SystemIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get the context map of a system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContextMap'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/messages/{messageId}/versions:
+    get:
+      operationId: listMessageVersions
+      summary: "List the versions of a message"
+      description: "Every version the message carries, the current one marked `latest`; each item's `self` reads the message at that version."
+      tags: [messages]
+      parameters:
+        - $ref: '#/components/parameters/MessageIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the versions of a message."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessageVersionList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/messages/{messageId}/producers:
+    get:
+      operationId: listMessageProducers
+      summary: "List the producers of a message"
+      description: "The services that send the message: an event's publishers, or the callers of a query or command."
+      tags: [messages]
+      parameters:
+        - $ref: '#/components/parameters/MessageIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the producers of a message."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessagePartyList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/messages/{messageId}/consumers:
+    get:
+      operationId: listMessageConsumers
+      summary: "List the consumers of a message"
+      description: "The services that receive the message: an event's subscribers, or the API service that serves a query or command."
+      tags: [messages]
+      parameters:
+        - $ref: '#/components/parameters/MessageIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the consumers of a message."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessagePartyList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/channels/{channelId}/messages:
+    get:
+      operationId: listChannelMessages
+      summary: "List the messages of a channel"
+      description: "The messages one channel transports (without their schemas). An unknown channel is `404 channel-not-found`."
+      tags: [channels]
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - name: kind
+          in: query
+          description: "Only events, commands or queries."
+          schema: {$ref: '#/components/schemas/MessageKind'}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the messages of a channel."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessageList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/owners/{ownerId}/systems:
+    get:
+      operationId: listOwnerSystems
+      summary: "List the systems of an owner"
+      description: "The systems a user or team owns directly. An unknown owner is `404 owner-not-found`."
+      tags: [owners]
+      parameters:
+        - $ref: '#/components/parameters/OwnerIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the systems of an owner."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/domains/{domainId}/relationships:
+    get:
+      operationId: listDomainRelationships
+      summary: "List the relationships of a domain"
+      description: "Every relationship the domain or subdomain takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [domains]
+      parameters:
+        - $ref: '#/components/parameters/DomainIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of a domain."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}/relationships:
+    get:
+      operationId: listSystemRelationships
+      summary: "List the relationships of a system"
+      description: "Every relationship the system takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [systems]
+      parameters:
+        - $ref: '#/components/parameters/SystemIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of a system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/services/{serviceId}/relationships:
+    get:
+      operationId: listServiceRelationships
+      summary: "List the relationships of a service"
+      description: "Every relationship the service takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [services]
+      parameters:
+        - $ref: '#/components/parameters/ServiceIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of a service."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/messages/{messageId}/relationships:
+    get:
+      operationId: listMessageRelationships
+      summary: "List the relationships of a message"
+      description: "Every relationship the message takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [messages]
+      parameters:
+        - $ref: '#/components/parameters/MessageIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of a message."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/channels/{channelId}/relationships:
+    get:
+      operationId: listChannelRelationships
+      summary: "List the relationships of a channel"
+      description: "Every relationship the channel takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [channels]
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of a channel."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/flows/{flowId}/relationships:
+    get:
+      operationId: listFlowRelationships
+      summary: "List the relationships of a flow"
+      description: "Every relationship the flow takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [flows]
+      parameters:
+        - $ref: '#/components/parameters/FlowIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of a flow."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/entities/{entityId}/relationships:
+    get:
+      operationId: listEntityRelationships
+      summary: "List the relationships of an entity"
+      description: "Every relationship the entity takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [entities]
+      parameters:
+        - $ref: '#/components/parameters/EntityIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of an entity."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/owners/{ownerId}/relationships:
+    get:
+      operationId: listOwnerRelationships
+      summary: "List the relationships of an owner"
+      description: "Every relationship the user or team takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in. The successor of `GET /v1/resources/{type}/{id}`."
+      tags: [owners]
+      parameters:
+        - $ref: '#/components/parameters/OwnerIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the relationships of an owner."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}/impact:
+    get:
+      operationId: getSystemImpact
+      summary: "Get the impact of changing a system"
+      description: "The systems that depend on the system, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`."
+      tags: [systems]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/SystemIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Depth'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get the impact of changing a system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Impact'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/services/{serviceId}/impact:
+    get:
+      operationId: getServiceImpact
+      summary: "Get the impact of changing a service"
+      description: "The systems that depend on the service, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`."
+      tags: [services]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/ServiceIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Depth'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get the impact of changing a service."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Impact'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/messages/{messageId}/impact:
+    get:
+      operationId: getMessageImpact
+      summary: "Get the impact of changing a message"
+      description: "The systems that depend on the message, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`."
+      tags: [messages]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/MessageIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Depth'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get the impact of changing a message."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Impact'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/channels/{channelId}/impact:
+    get:
+      operationId: getChannelImpact
+      summary: "Get the impact of changing a channel"
+      description: "The systems that depend on the channel, directly (distance 1) and transitively up to `depth` hops, with the relationships that prove it. The successor of `GET /v1/impact?target=`."
+      tags: [channels]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Depth'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get the impact of changing a channel."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Impact'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -782,7 +1569,7 @@ paths:
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
-        - $ref: '#/components/parameters/SpecSystemId'
+        - $ref: '#/components/parameters/SystemIdPath'
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
@@ -790,14 +1577,11 @@ paths:
           headers:
             ETag: {$ref: '#/components/headers/ETag'}
             Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SpecificationList'}
-        '304':
-          description: "Not modified: `If-None-Match` matches the ETag."
-          headers:
-            ETag: {$ref: '#/components/headers/ETag'}
-            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
@@ -819,7 +1603,7 @@ paths:
       tags: [specifications]
       parameters:
         - $ref: '#/components/parameters/Snapshot'
-        - $ref: '#/components/parameters/SpecSystemId'
+        - $ref: '#/components/parameters/SystemIdPath'
         - name: kind
           in: path
           required: true
@@ -840,9 +1624,7 @@ paths:
           headers:
             ETag: {$ref: '#/components/headers/ETag'}
             Cache-Control: {$ref: '#/components/headers/CacheControl'}
-            Vary:
-              description: "`Accept`: the representation depends on it."
-              schema: {type: string}
+            Vary: {$ref: '#/components/headers/Vary'}
             Repr-Digest:
               description: "RFC 9530 sha-256 of the bytes (answers that are not converted)."
               schema: {type: string}
@@ -857,11 +1639,7 @@ paths:
               schema: {$ref: '#/components/schemas/SpecificationDocument'}
             text/plain:
               schema: {type: string, description: "The bytes as stored."}
-        '304':
-          description: "Not modified: `If-None-Match` matches the ETag."
-          headers:
-            ETag: {$ref: '#/components/headers/ETag'}
-            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+        '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '406':
@@ -889,17 +1667,73 @@ components:
       in: query
       description: Case-insensitive text match on ids, names and summaries.
       schema: {type: string}
-    SpecSystemId:
+    Limit:
+      name: limit
+      in: query
+      description: Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered.
+      schema: {type: integer, minimum: 1, maximum: 500}
+    Cursor:
+      name: cursor
+      in: query
+      description: The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor).
+      schema: {type: string, maxLength: 1024}
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: An `ETag` the client holds; a match answers 304 without a body.
+      schema: {type: string}
+    Depth:
+      name: depth
+      in: query
+      description: Hops to follow.
+      schema: {type: integer, minimum: 1, maximum: 6, default: 3}
+    SystemIdPath:
       name: systemId
       in: path
       required: true
       description: The system id (the repository name).
       schema: {type: string}
-    IfNoneMatch:
-      name: If-None-Match
-      in: header
-      required: false
-      description: ETags of representations the client holds; a match answers 304.
+    DomainIdPath:
+      name: domainId
+      in: path
+      required: true
+      description: The domain or subdomain id (e.g. `wms`).
+      schema: {type: string}
+    ServiceIdPath:
+      name: serviceId
+      in: path
+      required: true
+      description: The service id (the catalog id, e.g. `inventory-storage-api`).
+      schema: {type: string}
+    MessageIdPath:
+      name: messageId
+      in: path
+      required: true
+      description: The message id (URL-encoded) or its catalog id.
+      schema: {type: string}
+    ChannelIdPath:
+      name: channelId
+      in: path
+      required: true
+      description: The channel id or its address.
+      schema: {type: string}
+    FlowIdPath:
+      name: flowId
+      in: path
+      required: true
+      description: The flow id.
+      schema: {type: string}
+    EntityIdPath:
+      name: entityId
+      in: path
+      required: true
+      description: The entity id (`<system>.<entity>`).
+      schema: {type: string}
+    OwnerIdPath:
+      name: ownerId
+      in: path
+      required: true
+      description: The user or team id.
       schema: {type: string}
     IdempotencyKey:
       name: Idempotency-Key
@@ -910,16 +1744,37 @@ components:
 
   headers:
     ETag:
-      description: The strong entity tag of the representation.
-      schema: {type: string}
+      description: Strong entity tag of the representation (the SHA-256 of its bytes).
+      schema: {type: string, example: '"5f1c0b3e9d2a47c1a8e6b0f4d3c2a190"'}
     CacheControl:
-      description: '`public, max-age=31536000, immutable` when `?snapshot=` names a snapshot, else `no-cache`.'
+      description: '`public, max-age=31536000, immutable` for a read pinned with `?snapshot=<id>`, else `no-cache`.'
+      schema: {type: string}
+    Vary:
+      description: Always `Accept`.
+      schema: {type: string}
+    NextLink:
+      description: '`<next page>; rel="next"` when the answer is a page that has a next one.'
+      schema: {type: string}
+    Deprecation:
+      description: When the operation was deprecated (RFC 9745), `@1795910400` = 2026-11-29T00:00:00Z.
+      schema: {type: string, example: '@1795910400'}
+    Sunset:
+      description: When the operation may stop answering (RFC 8594).
+      schema: {type: string, example: 'Tue, 01 Jun 2027 00:00:00 GMT'}
+    SuccessorLink:
+      description: '`<successor>; rel="successor-version"`: the resource-oriented operation that replaces this one.'
       schema: {type: string}
     IdempotencyReplayed:
       description: '`true` when the answer is the stored answer of an earlier request with the same key.'
       schema: {type: string, enum: ['true']}
 
   responses:
+    NotModified:
+      description: The client's `If-None-Match` matches; no body.
+      headers:
+        ETag: {$ref: '#/components/headers/ETag'}
+        Cache-Control: {$ref: '#/components/headers/CacheControl'}
+        Vary: {$ref: '#/components/headers/Vary'}
     BadRequest:
       description: The request is malformed (`bad-request`, `invalid-parameter`, `idempotency-key-invalid`).
       content:
@@ -965,6 +1820,15 @@ components:
         code: {type: string, description: Stable error code., example: snapshot-not-found}
         detail: {type: string}
         instance: {type: string}
+        parameter: {type: string, description: The query or path parameter an `invalid-parameter` problem is about., example: scope}
+    PageInfo:
+      type: object
+      description: The page a paged list answers (only when the request passed `limit` or `cursor`).
+      required: [limit]
+      properties:
+        self: {type: string, description: Absolute path of this page.}
+        limit: {type: integer}
+        next: {type: string, description: Absolute path of the next page (pins the snapshot); absent on the last page.}
     Health:
       type: object
       required: [status]
@@ -990,6 +1854,7 @@ components:
       description: A pointer to one resource.
       required: [type, id, name]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         type: {$ref: '#/components/schemas/ResourceType'}
         id: {type: string}
         version: {type: string}
@@ -1016,6 +1881,7 @@ components:
       type: object
       required: [type, id, name]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         type: {type: string, enum: [user, team]}
         id: {type: string}
         name: {type: string}
@@ -1031,6 +1897,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Owner'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
     DomainCounts:
       type: object
       required: [systems, services, events, commands, queries, channels, flows, findings]
@@ -1048,6 +1916,7 @@ components:
       description: A business boundary; a subdomain carries its `parent`.
       required: [id, name, version, subdomains, owners, counts]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         name: {type: string}
         version: {type: string}
@@ -1065,6 +1934,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Domain'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     Actor:
       type: object
@@ -1099,6 +1970,7 @@ components:
       description: One application, repository or bounded context, or an external system an interaction names.
       required: [id, name, scope, domain, standard, owners, actors, services, entities, dependsOn, dependedOnBy, counts]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         name: {type: string}
         summary: {type: string}
@@ -1138,6 +2010,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/System'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     Specification:
       type: object
@@ -1160,6 +2034,7 @@ components:
       description: A deployable or implementation component inside a system.
       required: [id, name, version, kind, system, domain, specifications, owners, sends, receives, badges]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         name: {type: string}
         version: {type: string}
@@ -1193,6 +2068,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Service'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     MessageKind:
       type: string
@@ -1210,6 +2087,7 @@ components:
       required: [id, kind, name, version, versions, system, service, domain, channels, producers, consumers, triggers,
         triggeredBy, flows, owners]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         kind: {$ref: '#/components/schemas/MessageKind'}
         catalogId: {type: string}
@@ -1247,12 +2125,15 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Message'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     Channel:
       type: object
       description: A Kafka topic and the messages it transports. `owner` is the system that publishes on it, when known.
       required: [id, name, address, protocol, stream, messages, producers, consumers]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         name: {type: string}
         address: {type: string}
@@ -1270,6 +2151,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Channel'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     FlowStep:
       type: object
@@ -1306,6 +2189,7 @@ components:
       description: A business workflow, derived from the bundles' business processes or authored in the catalog.
       required: [id, name, source, domains, systems, steps, resources, owners]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         name: {type: string}
         summary: {type: string}
@@ -1327,11 +2211,14 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Flow'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     Entity:
       type: object
       required: [id, name, system, domain, messages]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         name: {type: string}
         system: {$ref: '#/components/schemas/Ref'}
@@ -1345,6 +2232,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Entity'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     RelationshipType:
       type: string
@@ -1390,6 +2279,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/ResourcesRow'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     GraphNode:
       type: object
@@ -1502,6 +2393,8 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Finding'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     Changes:
       type: object
@@ -1589,6 +2482,7 @@ components:
       type: object
       required: [id, sources, status, requestedAt]
       properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
         sources:
           type: array
@@ -1606,6 +2500,38 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Snapshot'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
+    MessageVersion:
+      type: object
+      required: [version, latest]
+      properties:
+        self: {type: string, description: Absolute path of the message at this version.}
+        version: {type: string}
+        latest: {type: boolean, description: The version the message's own `version` names.}
+    MessageVersionList:
+      type: object
+      required: [message, snapshot, items]
+      properties:
+        message: {$ref: '#/components/schemas/Ref'}
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/MessageVersion'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
+    MessagePartyList:
+      type: object
+      description: The services that send (producers) or receive (consumers) a message.
+      required: [message, snapshot, items]
+      properties:
+        message: {$ref: '#/components/schemas/Ref'}
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Ref'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
 
     SystemBundleRequest:
       type: object

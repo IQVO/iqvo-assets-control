@@ -3,8 +3,6 @@ package http
 import (
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
 	"net/http"
 	"net/url"
 	"path"
@@ -15,18 +13,12 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 )
 
-// Caching of the specification reads (ADR 0008): a pinned snapshot never changes.
-const (
-	cacheImmutable = "public, max-age=31536000, immutable"
-	cacheLatest    = "no-cache"
-)
-
 var notAcceptable = problem{http.StatusNotAcceptable, "not-acceptable", "No acceptable representation"}
 
 // specificationRoutes are the specification resources of a system (ADR 0008).
 func (h *Handler) specificationRoutes() map[string]http.HandlerFunc {
 	return map[string]http.HandlerFunc{
-		"GET /v1/systems/{systemId}/specifications":        h.listSpecifications,
+		"GET /v1/systems/{systemId}/specifications":        h.read(h.listSpecifications),
 		"GET /v1/systems/{systemId}/specifications/{kind}": h.getSpecification,
 	}
 }
@@ -46,24 +38,19 @@ type specificationList struct {
 	Items    []specificationItem  `json:"items"`
 }
 
-func (h *Handler) listSpecifications(w http.ResponseWriter, r *http.Request) {
+// listSpecifications is a JSON read: represent (ADR 0006) gives it the ETag, Cache-Control, Vary
+// and 304 of every other read.
+func (h *Handler) listSpecifications(r *http.Request) (any, error) {
 	sel, system := snapshotParam(r), r.PathValue("systemId")
 	list, err := h.svc.ListSpecifications(r.Context(), sel, system)
 	if err != nil {
-		h.answer(w, r, nil, err)
-		return
+		return nil, err
 	}
 	out := specificationList{Snapshot: list.Snapshot, Items: make([]specificationItem, 0, len(list.Items))}
 	for _, ref := range list.Items {
 		out.Items = append(out.Items, specificationItem{SpecificationRef: ref, Links: specificationLinks{Self: selfLink(ref, list.Items, sel)}})
 	}
-	body, err := json.Marshal(out)
-	if err != nil {
-		h.answer(w, r, nil, err)
-		return
-	}
-	sum := sha256.Sum256(body)
-	h.writeCached(w, r, body, "application/json", `"`+hex.EncodeToString(sum[:16])+`"`, pinned(sel))
+	return out, nil
 }
 
 // selfLink addresses one listed document: its kind and source, plus its path when the system
@@ -111,19 +98,16 @@ func (h *Handler) getSpecification(w http.ResponseWriter, r *http.Request) {
 	if media == mediaText {
 		contentType = mediaText + "; charset=utf-8"
 	}
-	h.writeCached(w, r, body, contentType, etag, doc.Pinned)
+	h.writeDocument(w, r, body, contentType, etag)
 }
 
-// writeCached answers body with its strong ETag and Cache-Control, or 304 when If-None-Match
-// matches the ETag.
-func (h *Handler) writeCached(w http.ResponseWriter, r *http.Request, body []byte, contentType, etag string, immutable bool) {
+// writeDocument answers a document's bytes (not JSON-encoded, so not represent) with the shared
+// validators of ADR 0006: the strong ETag (the digest of the stored bytes), cacheControl and
+// notModified.
+func (h *Handler) writeDocument(w http.ResponseWriter, r *http.Request, body []byte, contentType, etag string) {
 	w.Header().Set("ETag", etag)
-	if immutable {
-		w.Header().Set("Cache-Control", cacheImmutable)
-	} else {
-		w.Header().Set("Cache-Control", cacheLatest)
-	}
-	if noneMatch(r.Header.Get("If-None-Match"), etag) {
+	w.Header().Set("Cache-Control", cacheControl(r))
+	if notModified(r.Header.Get("If-None-Match"), etag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
@@ -135,17 +119,6 @@ func (h *Handler) writeCached(w http.ResponseWriter, r *http.Request, body []byt
 			h.log.WarnContext(r.Context(), "write specification", "error", err)
 		}
 	}
-}
-
-// noneMatch reports whether an If-None-Match header matches etag (weak comparison, RFC 9110).
-func noneMatch(header, etag string) bool {
-	for _, t := range strings.Split(header, ",") {
-		t = strings.TrimPrefix(strings.TrimSpace(t), "W/")
-		if t == "*" || t == etag {
-			return true
-		}
-	}
-	return false
 }
 
 const (
