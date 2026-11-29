@@ -4,6 +4,7 @@
 import { delay, http, HttpResponse } from "msw";
 import type { Snapshot } from "../api/types";
 import { Landscape, ProblemError, type Fixtures } from "./landscape";
+import { specificationBody, specificationRefs } from "./specs";
 
 export type MockScenario = "normal" | "empty" | "error" | "slow";
 
@@ -89,6 +90,19 @@ export function createHandlers(fx: Fixtures, opts: { base?: string; scenario?: (
       route((c) => list(c, fx.systems.filter((s) => (!q(c, "domain") || s.domain.id === q(c, "domain") || s.subdomain?.id === q(c, "domain")) && (!q(c, "scope") || s.scope === q(c, "scope")) && like(q(c, "q"), s.id, s.name, s.summary)))),
     ),
     http.get(`${base}/v1/systems/:id`, route((c) => one(fx.systems, "system", c))),
+    http.get(
+      `${base}/v1/systems/:id/specifications`,
+      route((c) => list(c, specificationRefs(one(fx.systems, "system", c).id))),
+    ),
+    http.get(
+      `${base}/v1/systems/:id/specifications/:kind`,
+      route((c) => {
+        const sys = one(fx.systems, "system", c).id;
+        const body = specificationBody(sys, p(c, "kind"));
+        if (body === undefined) throw new ProblemError(404, "specification-not-found", `system ${sys} publishes no ${p(c, "kind")} document`);
+        return body;
+      }),
+    ),
     http.get(
       `${base}/v1/services`,
       route((c) => list(c, fx.services.filter((s) => (!q(c, "system") || s.system.id === q(c, "system")) && (!q(c, "domain") || s.domain.id === q(c, "domain")) && (!q(c, "kind") || s.kind === q(c, "kind"))))),

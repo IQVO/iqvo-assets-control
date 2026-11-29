@@ -157,13 +157,14 @@ grep -A1 'name: MCP_SERVER_VERSION' <<<"$v" | grep -q '"9.9.9"' || fail "mcp.ser
 web_file="$(mktemp)"
 helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set web.config.apiBaseUrl=http://localhost:8000/api/iqvo-assets-control \
   --show-only templates/web-deployment.yaml --show-only templates/web-service.yaml --show-only templates/web-configmap.yaml > "$web_file"
-python3 - "$web_file" <<'PY' || { rm -f "$web_file"; fail "web component"; }
+python3 - "$web_file" "$(grep '^appVersion' "$chart_dir/Chart.yaml" | tr -d '"' | awk '{print $2}')" <<'PY' || { rm -f "$web_file"; fail "web component"; }
 import json, sys, yaml
+app_version = sys.argv[2]
 docs = {d["kind"]: d for d in yaml.safe_load_all(open(sys.argv[1])) if d}
 dep, svc, cm = docs["Deployment"], docs["Service"], docs["ConfigMap"]
 assert dep["metadata"]["name"] == svc["metadata"]["name"] == "iqvo-assets-control-frontend", "web objects must be <fullname>-frontend (the web gateway proxies only to *-frontend Services)"
 c = dep["spec"]["template"]["spec"]["containers"][0]
-assert c["image"] == "ghcr.io/iqvo/iqvo-assets-control-web:v0.1.0", c["image"]  # "v" + appVersion: the image; :0.1.0 is the chart
+assert c["image"] == f"ghcr.io/iqvo/iqvo-assets-control-web:v{app_version}", c["image"]  # "v" + appVersion: the image; :<appVersion> (no v) is the chart
 assert not c.get("env") and not c.get("envFrom"), "the web pod gets no env (it serves static bytes)"
 assert c["ports"][0]["containerPort"] == 8080, c["ports"]
 assert c["securityContext"]["readOnlyRootFilesystem"] is True, c["securityContext"]
@@ -227,4 +228,16 @@ csp_of() { helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-value
 helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" --set web.enabled=true \
   --show-only templates/web-deployment.yaml | grep -q "mountPath: /etc/nginx/security-headers.conf" \
   || fail "security-headers.conf is not mounted at /etc/nginx/security-headers.conf"
+# The chart's copy keeps the image's style nonce (ADR 0008): style-src names the per-request nonce,
+# sub_filter writes the same value into index.html, and neither 'unsafe-inline' nor 'unsafe-eval' appears.
+web_cm=$(helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" \
+  --set web.enabled=true --show-only templates/web-configmap.yaml)
+grep -q "style-src 'self' 'nonce-\$request_id';" <<<"$web_cm" || fail "web CSP style-src lacks the per-request nonce"
+grep -q "sub_filter '__CSP_NONCE__' '\$request_id';" <<<"$web_cm" || fail "web security headers do not substitute the nonce into index.html"
+grep -q "sub_filter_once off;" <<<"$web_cm" || fail "web security headers: sub_filter_once must be off"
+! grep -q "unsafe-inline\|unsafe-eval" <<<"$web_cm" || fail "web CSP must not allow unsafe-inline or unsafe-eval"
+# ... and matches the image's copy (web/security-headers.conf) except for connect-src.
+img_csp=$(grep "add_header Content-Security-Policy" "$chart_dir/../../web/security-headers.conf" | sed "s/connect-src [^;]*//")
+cm_csp=$(grep "add_header Content-Security-Policy" <<<"$web_cm" | sed "s/connect-src [^;]*//; s/^ *//")
+[ "$img_csp" = "$cm_csp" ] || fail "chart CSP drifted from web/security-headers.conf: $cm_csp vs $img_csp"
 echo "render_test: OK"

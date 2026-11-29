@@ -1,4 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -44,12 +47,76 @@ function mswWorker(): Plugin {
   };
 }
 
-const CSP =
-  "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'";
+// The production CSP (security-headers.conf): style-src names a per-response nonce, the value
+// nginx also writes over the __CSP_NONCE__ placeholder of index.html (ADR 0008).
+const csp = (nonce: string) =>
+  `default-src 'self'; img-src 'self' data:; style-src 'self' 'nonce-${nonce}'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'`;
+
+// `vite preview` behaves like the image's nginx: every response carries the production CSP with a
+// fresh nonce, and a page navigation gets index.html with the same nonce substituted (no-store).
+function previewCspNonce(): Plugin {
+  return {
+    name: "iqvo-preview-csp-nonce",
+    configurePreviewServer(server) {
+      const indexHtml = join(server.config.root, server.config.build.outDir, "index.html");
+      server.middlewares.use((req, res, next) => {
+        const nonce = randomBytes(16).toString("hex");
+        res.setHeader("Content-Security-Policy", csp(nonce));
+        const path = req.url?.split("?")[0] ?? "";
+        const navigation = req.method === "GET" && (req.headers.accept ?? "").includes("text/html") && !path.startsWith(`${BASE}assets/`);
+        if (!navigation) return next();
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(readFileSync(indexHtml, "utf8").replaceAll("__CSP_NONCE__", nonce));
+      });
+    },
+  };
+}
+
+// Redoc 2.5 is a prebuilt webpack bundle with two CSP gaps its `nonce` option does not cover
+// (ADR 0008): the stylesheet it injects while the module loads (perfect-scrollbar's CSS, through
+// style-loader, before RedocStandalone has set the nonce) and the sidebar's Redocly logo, an
+// <img> from cdn.redoc.ly (img-src is 'self' data:). Both are patched at build time; a missing
+// target fails the build, so a Redoc upgrade is re-checked rather than silently regressing.
+const REDOC_BUNDLE = /node_modules\/redoc\/bundles\/redoc\.browser\.lib\.js$/;
+const REDOC_PATCHES: [string, string][] = [
+  [
+    'e.exports=function(e){var t=r.nc;t&&e.setAttribute("nonce",t)}',
+    'e.exports=function(e){var t=r.nc||document.querySelector(\'meta[name="sc-nonce"]\')?.getAttribute("content");t&&t!=="__CSP_NONCE__"&&e.setAttribute("nonce",t)}',
+  ],
+  ['src:"https://cdn.redoc.ly/redoc/logo-mini.svg"', `src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E"`],
+];
+function redocCsp(): Plugin {
+  return {
+    name: "iqvo-redoc-csp",
+    transform(code, id) {
+      if (!REDOC_BUNDLE.test(id)) return undefined;
+      let out = code;
+      for (const [from, to] of REDOC_PATCHES) {
+        if (!out.includes(from)) this.error(`redoc CSP patch: target not found (${from.slice(0, 60)}...): re-check ADR 0008 for this Redoc version`);
+        out = out.replace(from, to);
+      }
+      return { code: out, map: null };
+    },
+  };
+}
+
+// The AsyncAPI viewer's parser-less build still imports the full parser and the schema-format
+// parsers (constructed at module load, never used: the viewer gets a ready document). They resolve
+// to a slim shim instead (ADR 0008): no Spectral/Ajv in the bundle, nothing that needs eval.
+const ASYNCAPI_SHIM = fileURLToPath(new URL("./src/components/spec/viewers/asyncapiParserShim.ts", import.meta.url));
+const ASYNCAPI_SPECS_SHIM = fileURLToPath(new URL("./src/components/spec/viewers/asyncapiSpecsShim.ts", import.meta.url));
+const asyncapiAliases = [
+  { find: /^@asyncapi\/specs$/, replacement: ASYNCAPI_SPECS_SHIM },
+  { find: /^@asyncapi\/parser$/, replacement: ASYNCAPI_SHIM },
+  { find: /^@asyncapi\/parser\/cjs\/document$/, replacement: "@asyncapi/parser/esm/document" },
+  { find: /^@asyncapi\/(avro|openapi|protobuf)-schema-parser$/, replacement: ASYNCAPI_SHIM },
+];
 
 export default defineConfig({
   base: BASE,
-  plugins: [react(), mswWorker()],
+  resolve: { alias: asyncapiAliases },
+  plugins: [react(), mswWorker(), previewCspNonce(), redocCsp()],
   // The graph layout runs in a module worker (src/lib/layout.worker.ts).
   worker: { format: "es" },
   build: {
@@ -64,7 +131,9 @@ export default defineConfig({
             || id.includes("node_modules/cose-base") || id.includes("node_modules/layout-base") || id.includes("node_modules/@dagrejs")) {
             return "graph-vendor";
           }
-          if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) return "react-vendor";
+          // exactly React, the router and the scheduler: a bare "node_modules/react" prefix would also pull
+          // the viewers' react-markdown, react-tabs, ... into this eager chunk (ADR 0008)
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return "react-vendor";
           return undefined;
         },
       },
@@ -77,7 +146,6 @@ export default defineConfig({
       ? undefined
       : { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true, rewrite: process.env.API_STRIP ? (p: string) => p.replace(/^\/api\/iqvo-assets-control/, "") : undefined } },
   },
-  // `vite preview` serves the built bundle with the production CSP so a
+  // `vite preview` serves the built bundle with the production CSP (previewCspNonce) so a
   // CSP violation shows up in local QA, not first in the cluster.
-  preview: { headers: { "Content-Security-Policy": CSP } },
 });

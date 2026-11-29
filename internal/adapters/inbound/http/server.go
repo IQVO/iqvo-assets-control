@@ -118,6 +118,7 @@ func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
 	}
 	maps.Copy(routes, h.collectionRoutes())
 	maps.Copy(routes, h.subresourceRoutes())
+	maps.Copy(routes, h.specificationRoutes())
 	for pattern, fn := range routes {
 		h.mux.HandleFunc(pattern, fn)
 	}

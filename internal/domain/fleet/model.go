@@ -327,4 +327,9 @@ type Model struct {
 	Actors        []Actor
 	Relationships []Relationship
 	Findings      []Finding
+	// Specifications are the specification documents of the systems and Documents their distinct
+	// bytes (ADR 0008). The import writes both; a model loaded for reads leaves them empty (the
+	// documents are read on demand through ports.SpecificationReader).
+	Specifications []SpecificationRef      `json:"-"`
+	Documents      []SpecificationDocument `json:"-"`
 }

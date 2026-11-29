@@ -11,6 +11,9 @@ import (
 // cases as REST). It holds nothing that can write: no import, no push, no prune. The one write of
 // this surface is its own seam, Refresher (refresh.go, ADR 0007).
 type Reads interface {
+	// the specification reads (specifications.go, ADR 0008)
+	ListSpecifications(ctx context.Context, snapshot, systemID string) (usecases.List[fleet.SpecificationRef], error)
+	GetSpecification(ctx context.Context, snapshot, systemID string, q usecases.SpecificationQuery) (usecases.SpecificationDocument, error)
 	ListDomains(ctx context.Context, snapshot string) (usecases.List[fleet.Domain], error)
 	GetDomain(ctx context.Context, snapshot, id string) (fleet.Domain, error)
 	ListSystems(ctx context.Context, snapshot string, f usecases.SystemFilter) (usecases.List[fleet.System], error)

@@ -186,4 +186,5 @@ func registerMCPSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the agent calls "([^"]*)" with arguments '([^']*)'$`, m.callTool)
 	registerMCPParitySteps(sc, m)
 	sc.Step(`^the call fails with "([^"]*)"$`, m.failsWith)
+	registerSpecificationSteps(sc, m)
 }

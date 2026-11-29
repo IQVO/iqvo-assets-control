@@ -101,11 +101,13 @@ func Digest(files map[string]string) string {
 }
 
 // Decode turns a pushed bundle into an import input with decode for each file; files that are
-// neither YAML nor JSON (SHA256SUMS) are skipped.
+// neither YAML nor JSON (SHA256SUMS) are not decoded. Every file keeps its bytes in Raw.
 func (p Pushed) Decode(decode func(name string, content []byte) (landscape.Doc, error)) (landscape.Bundle, error) {
 	b := landscape.Bundle{Application: p.Application, Version: p.Version, Repository: "pushed:" + p.Application,
-		Path: "system/" + p.Version, Pushed: true, Commit: p.SHA256, Files: map[string]landscape.Doc{}}
+		Path: "system/" + p.Version, Pushed: true, Commit: p.SHA256, Files: map[string]landscape.Doc{},
+		Raw: map[string][]byte{}}
 	for name, content := range p.Files {
+		b.Raw[name] = []byte(content)
 		switch strings.ToLower(path.Ext(name)) {
 		case ".yaml", ".yml", ".json":
 		default:

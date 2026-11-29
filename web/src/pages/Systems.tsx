@@ -4,6 +4,7 @@ import { useApi } from "../api/hooks";
 import type { ContextMap as CMap, DomainList, FlowList, System, SystemList } from "../api/types";
 import { ContextMap, RelationshipList } from "../components/ContextMap";
 import { ResourcePage } from "../components/ResourcePage";
+import { SpecTabs } from "../components/spec/SpecTabs";
 import { Async, DomainChip, Empty, Num, PageHeader, Pager, RefChips, RefLink, SLink, SortTh, usePaged, type SortState } from "../components/ui";
 import { repoUrl, SYSTEM_KIND_LABEL } from "../lib/format";
 
@@ -170,6 +171,7 @@ export default function SystemPage() {
           summary={x.summary}
           description={x.description}
           kind={x.scope === "external" ? <span className="chip chip--ext">external</span> : undefined}
+          nav={<SpecTabs system={x.id} active="overview" />}
           stats={[
             { label: "Services", value: x.services.length },
             { label: "Depends on", value: x.dependsOn.length },

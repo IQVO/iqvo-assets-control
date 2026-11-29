@@ -51,6 +51,9 @@ func (r *Snapshots) SaveCompleted(ctx context.Context, s *snapshot.Snapshot, m *
 	if tag.RowsAffected() != 1 {
 		return fmt.Errorf("snapshot %s is no longer importing", st.ID)
 	}
+	if err := writeDocuments(ctx, tx, m.Documents); err != nil { // before the references that point at them
+		return err
+	}
 	for _, t := range tables {
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{t.name}, t.cols, pgx.CopyFromRows(t.rows)); err != nil {
 			return fmt.Errorf("write %s: %w", t.name, err)
@@ -129,5 +132,5 @@ func modelRows(st snapshot.State, m *fleet.Model) ([]table, error) {
 		}
 		findings.rows = append(findings.rows, []any{id, f.ID, i, f.Code, f.Severity, sys, json.RawMessage(doc)})
 	}
-	return []table{sources, res, rels, findings}, nil
+	return []table{sources, res, rels, findings, specificationRows(id, m)}, nil
 }

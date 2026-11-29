@@ -19,6 +19,9 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
 - `POST /v1/system-bundles` -> `PushBundle` (201, Idempotency-Key)
 - `GET /v1/domains`, `GET /v1/domains/{domainId}` -> `ListDomains`, `GetDomain`
 - `GET /v1/systems?domain&scope&q`, `GET /v1/systems/{systemId}` -> `ListSystems`, `GetSystem`
+- `GET /v1/systems/{systemId}/specifications`, `GET /v1/systems/{systemId}/specifications/{kind}?source=` ->
+  `ListSpecifications`, `GetSpecification` (kind openapi | asyncapi | mcp-server-card | mcp-primitives |
+  a2a-agent-card; source bundle (default) | ecosystem; the document as stored or as JSON per Accept)
 - `GET /v1/services?system&domain&kind`, `GET /v1/services/{serviceId}` -> `ListServices`, `GetService`
 - `GET /v1/messages?kind&domain&system&service&channel&q`, `GET /v1/messages/{messageId}?version=` ->
   `ListMessages` (without schemas), `GetMessage` (a CloudEvents type, a message id or a catalog id)

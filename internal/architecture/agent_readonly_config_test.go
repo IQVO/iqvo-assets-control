@@ -24,7 +24,8 @@ var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "G
 	// read parity with REST (ADR 0007)
 	"ListServices", "ListMessages", "ListFlows", "ListEntities", "ListOwners", "GetChannel", "GetEntity", "GetOwner",
 	"ListSnapshots", "GetSnapshot", "Diff", "ContextMap", "Graph", "Relationships", "SystemServices", "SystemFindings",
-	"DomainSystems", "OwnerSystems", "ChannelMessages", "MessageVersions", "MessageProducers", "MessageConsumers"}
+	"DomainSystems", "OwnerSystems", "ChannelMessages", "MessageVersions", "MessageProducers", "MessageConsumers",
+	"GetSpecification", "ListSpecifications"} // the specification reads (inbound/mcp/specifications.go, ADR 0008)
 
 // agentGuardedPackages maps the import-path SUFFIX of each guarded package to its allowlist key.
 var agentGuardedPackages = map[string]string{
@@ -40,7 +41,8 @@ var agentAllowedSelectors = map[string][]string{
 		"NotFoundError", "InvalidParameterError", "ErrSnapshotNotFound", "ErrSnapshotNotCompleted",
 		// read parity (ADR 0007): read models, filters, pagination and the collection names
 		"ServiceFilter", "MessageFilter", "GraphParams", "GraphView", "ContextMapView", "DiffView", "SnapshotView",
-		"SnapshotRef", "MessageVersions", "MessageParties", "PageRequest", "PageInfo", "NewPageRequest", "PageList",
+		"SnapshotRef", "SpecificationQuery", "SpecificationDocument", "SpecificationJSON", // ADR 0008
+		"MessageVersions", "MessageParties", "PageRequest", "PageInfo", "NewPageRequest", "PageList",
 		"PageResources", "PageSnapshots", "CollectionDomains", "CollectionSystems", "CollectionServices",
 		"CollectionMessages", "CollectionChannels", "CollectionFlows", "CollectionEntities", "CollectionOwners",
 		// the ONE write's wiring (ADR 0007): the requester; its method is guarded by agentRepoWriteVerbs

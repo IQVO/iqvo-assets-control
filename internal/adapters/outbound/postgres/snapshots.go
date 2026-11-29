@@ -219,7 +219,8 @@ func (r *Snapshots) StaleImporting(ctx context.Context, before time.Time) ([]*sn
 }
 
 // Prune keeps the newest keep completed snapshots and removes older completed and failed ones
-// (their fleet models go with them, ON DELETE CASCADE).
+// (their fleet models go with them, ON DELETE CASCADE), then the specification documents no
+// retained snapshot references (ADR 0008).
 func (r *Snapshots) Prune(ctx context.Context, keep int) (int, error) {
 	tag, err := r.db.Exec(ctx, `WITH kept AS (
 			SELECT id, completed_at FROM snapshots WHERE status = 'completed' ORDER BY completed_at DESC, seq DESC LIMIT $1
@@ -229,6 +230,11 @@ func (r *Snapshots) Prune(ctx context.Context, keep int) (int, error) {
 		AND s.id NOT IN (SELECT id FROM kept)`, keep)
 	if err != nil {
 		return 0, err
+	}
+	if tag.RowsAffected() > 0 { // the dropped snapshots' references went with them (ON DELETE CASCADE)
+		if err := r.pruneDocuments(ctx); err != nil {
+			return int(tag.RowsAffected()), err
+		}
 	}
 	return int(tag.RowsAffected()), nil
 }

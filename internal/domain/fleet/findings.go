@@ -54,6 +54,9 @@ func (b *builder) findings(m *Model) []Finding {
 	out = append(out, kindMismatches(m)...)
 	out = append(out, b.drift(m)...)
 	out = append(out, unowned(m)...)
+	if b.specs != nil {
+		out = append(out, b.specs.findings...)
+	}
 	out = dedupe(out)
 	slices.SortFunc(out, func(a, c Finding) int {
 		return cmp.Or(cmp.Compare(severityRank[a.Severity], severityRank[c.Severity]), strings.Compare(a.Code, c.Code),

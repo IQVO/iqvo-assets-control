@@ -6,6 +6,9 @@
     <meta name="theme-color" content="#0B1D2D" />
     <meta name="color-scheme" content="light" />
     <meta name="description" content="IQVO Assets Control: the design-time map of the IQVO fleet — domains, applications, assets, CloudEvents and how they connect, built from contracts in git." />
+    <!-- The per-response CSP nonce (ADR 0008): nginx replaces the placeholder with $request_id, the
+         value its Content-Security-Policy names in style-src; styled-components (Redoc) reads it. -->
+    <meta name="sc-nonce" content="__CSP_NONCE__" />
     <title>IQVO Assets Control</title>
     <link rel="icon" href="/src/assets/img/iqvo-mark.svg" type="image/svg+xml" />
   </head>
