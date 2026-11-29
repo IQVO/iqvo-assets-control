@@ -848,6 +848,7 @@ jobs:
             new="v${major}.${minor}.${patch}"
           fi
           echo "version=$new" >> "$GITHUB_OUTPUT"
+          echo "chart_version=${new#v}" >> "$GITHUB_OUTPUT"   # the chart is tagged without the v
       - name: Set image tag (short SHA)
         run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
@@ -898,5 +899,5 @@ jobs:
             Web UI image: `ghcr.io/iqvo/iqvo-assets-control-web:${{ steps.version.outputs.version }}`
             (linux/amd64 + linux/arm64; also tagged `latest` and `${{ env.SHORT_SHA }}`)
 
-            Helm chart: `oci://ghcr.io/ghcr.io/iqvo/iqvo-assets-control:${{ steps.version.outputs.version }}`
+            Helm chart: `oci://ghcr.io/iqvo/iqvo-assets-control:${{ steps.version.outputs.chart_version }}` (no `v`)
             (also attached below as a `.tgz`)
