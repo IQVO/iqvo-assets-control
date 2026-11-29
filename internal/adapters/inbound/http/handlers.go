@@ -3,7 +3,6 @@ package http
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
@@ -26,18 +25,6 @@ func csv(r *http.Request, name string) []string {
 	return out
 }
 
-func intParam(r *http.Request, name string) (int, error) {
-	v := r.URL.Query().Get(name)
-	if v == "" {
-		return 0, nil
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil {
-		return 0, &usecases.InvalidParameterError{Name: name, Reason: "must be an integer"}
-	}
-	return n, nil
-}
-
 // idempotencyKey reads the optional Idempotency-Key header (1-128 printable ASCII characters).
 func idempotencyKey(r *http.Request) (string, bool) {
 	k := r.Header.Get("Idempotency-Key")
@@ -58,10 +45,43 @@ func replayed(w http.ResponseWriter, yes bool) {
 	}
 }
 
-func (h *Handler) listSnapshots(w http.ResponseWriter, r *http.Request) {
-	items, err := h.svc.ListSnapshots(r.Context())
-	h.answer(w, r, map[string]any{"items": items}, err)
+// snapshotsPage is a page of the snapshot history with its links.
+type snapshotsPage struct {
+	Items      []linked[usecases.SnapshotView] `json:"items"`
+	NextCursor string                          `json:"nextCursor,omitempty"`
+	Page       *usecases.PageInfo              `json:"page,omitempty"`
 }
+
+func (p snapshotsPage) nextLink() string {
+	if p.Page == nil {
+		return ""
+	}
+	return p.Page.Next
+}
+
+func (h *Handler) listSnapshots(r *http.Request) (any, error) {
+	p, err := pageRequest(r)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.ListSnapshots(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	l, err := usecases.PageSnapshots(items, p)
+	if err != nil {
+		return nil, err
+	}
+	out := snapshotsPage{Items: make([]linked[usecases.SnapshotView], len(l.Items)), NextCursor: l.NextCursor,
+		Page: pageLinks(r, l.Page, l.NextCursor, "")}
+	for i, s := range l.Items {
+		out.Items[i] = linked[usecases.SnapshotView]{v: s, self: itemPath(r, "snapshots", s.ID)}
+	}
+	return out, nil
+}
+
+// retryAfter is how long a client should wait before polling a queued import (seconds).
+const retryAfter = "10"
 
 func (h *Handler) requestSnapshot(w http.ResponseWriter, r *http.Request) {
 	key, ok := idempotencyKey(r)
@@ -75,18 +95,17 @@ func (h *Handler) requestSnapshot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	replayed(w, again)
-	w.Header().Set("Location", "snapshots/"+snap.ID)
+	w.Header().Set("Location", itemPath(r, "snapshots", snap.ID))
+	w.Header().Set("Retry-After", retryAfter)
 	h.writeJSON(w, http.StatusAccepted, snap)
 }
 
-func (h *Handler) getSnapshot(w http.ResponseWriter, r *http.Request) {
-	snap, err := h.svc.GetSnapshot(r.Context(), r.PathValue("snapshotId"))
-	h.answer(w, r, snap, err)
+func (h *Handler) getSnapshot(r *http.Request) (any, error) {
+	return h.svc.GetSnapshot(r.Context(), r.PathValue("snapshotId"))
 }
 
-func (h *Handler) diffSnapshot(w http.ResponseWriter, r *http.Request) {
-	d, err := h.svc.Diff(r.Context(), r.PathValue("snapshotId"), r.URL.Query().Get("against"))
-	h.answer(w, r, d, err)
+func (h *Handler) diffSnapshot(r *http.Request) (any, error) {
+	return h.svc.Diff(r.Context(), r.PathValue("snapshotId"), r.URL.Query().Get("against"))
 }
 
 type bundleRequest struct {
