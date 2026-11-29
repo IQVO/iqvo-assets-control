@@ -59,7 +59,7 @@ internal/adapters/outbound/github    ecosystem tarball (catalog front matter str
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
                                      the READ ONLY pool of cmd/mcp
 internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
-web/                             the web UI (React, Vite, Cytoscape); src/api/types.ts is GENERATED from apis/openapi.yaml
+web/                             the web UI (React, Vite, sigma.js WebGL graph); src/api/types.ts is GENERATED from apis/openapi.yaml
 apis/                            openapi.yaml (REST v1), mcp/server-card.json
 migrations/                      golang-migrate SQL, run at boot by both binaries
 charts/iqvo-assets-control/      the Helm chart: api, optional mcp, optional web (see Helm chart)
@@ -182,7 +182,7 @@ every fleet endpoint; the chart's mcp component is off by default and routed thr
 ## Web UI
 
 `web/` is the browser map of one snapshot, structured as EventCatalog is: Overview, Architecture graph
-(Cytoscape, the graph lenses), Domains, Systems, Services, Events / Commands / Queries, Channels, Flows,
+(sigma.js WebGL, the graph lenses), Domains, Systems, Services, Events / Commands / Queries, Channels, Flows,
 Entities, Owners, Impact, Findings, Snapshots (history and diff). It is a static single-page application
 (React, Vite) that calls only the REST API above; its TypeScript types are generated from
 `apis/openapi.yaml` (`npm run gen:types`; CI fails when `src/api/types.ts` differs from the spec). It
@@ -221,10 +221,10 @@ as a non-root user with a read-only root filesystem, no privilege escalation and
 termination grace period is 45 s (HTTP drains for 20 s, then the worker's current pass; the chart
 refuses less than 30). The images are `ghcr.io/iqvo/iqvo-assets-control` (one image, both binaries) and
 `ghcr.io/iqvo/iqvo-assets-control-web`; CI tags both `latest`, `<short sha>` and, per release, `v<version>`
-(the release notes name them). Never render the chart with the default `image.tag` (empty = the chart's
-`appVersion`, `0.1.0`): `ghcr.io/iqvo/iqvo-assets-control:0.1.0` is the Helm chart itself, which the
-`release` job pushes to `oci://ghcr.io/iqvo` under the same name; set a `v<version>` or short-SHA tag, as
-warehouse-infra's image pins do.
+(the release notes name them). The chart's default `image.tag` (empty) is `v` + its `appVersion`, i.e. the
+released image: `ghcr.io/iqvo/iqvo-assets-control:0.1.0` (no `v`) is the Helm chart itself, which the
+`release` job pushes to `oci://ghcr.io/iqvo` under the same name, so the bare `<version>` tag must never be
+deployed; warehouse-infra pins a short-SHA tag instead.
 
 | Route | Gateway | Path | To |
 |---|---|---|---|
