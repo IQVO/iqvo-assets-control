@@ -430,7 +430,7 @@ pre.code { margin: 0; max-height: 420px; overflow: auto; padding: 0.85rem 1rem; 
 .dot--system { background: var(--blue); border-radius: 2px; }
 .dot--service { background: var(--blue-hi); }
 .dot--event { background: var(--mint); transform: rotate(45deg); border-radius: 1px; width: 8px; height: 8px; }
-.dot--command { background: transparent; box-shadow: inset 0 0 0 2px var(--amber); border-radius: 2px; }
+.dot--command { background: transparent; box-shadow: inset 0 0 0 2px var(--blue-hi); border-radius: 2px; }
 .dot--query { background: var(--teal); }
 .dot--channel { background: var(--deep); box-shadow: 0 0 0 1px var(--mint); }
 .dot--flow { background: var(--on-dark); box-shadow: 0 0 0 1.5px var(--mint); }
@@ -442,7 +442,7 @@ pre.code { margin: 0; max-height: 420px; overflow: auto; padding: 0.85rem 1rem; 
 .tbadge--system { background: var(--blue); }
 .tbadge--service { background: color-mix(in srgb, var(--blue-hi) 85%, var(--ink)); }
 .tbadge--event { background: color-mix(in srgb, var(--mint) 30%, var(--white)); color: var(--deep); border-color: var(--mint); }
-.tbadge--command { background: var(--white); color: var(--amber-deep); border-color: var(--amber); }
+.tbadge--command { background: var(--white); color: var(--navy); border-color: var(--blue-hi); }
 .tbadge--query { background: color-mix(in srgb, var(--teal) 22%, var(--white)); color: var(--deep); border-color: var(--teal); }
 .tbadge--channel { background: var(--deep); }
 .tbadge--flow { background: var(--white); color: var(--ink); border-color: var(--mint); }
