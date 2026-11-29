@@ -106,7 +106,8 @@ type CatalogEntry struct {
 	Front     Doc
 }
 
-// RegisteredApplication is a non-context application of config/applications.yaml.
+// RegisteredApplication is a non-context application of config/applications.yaml. Its Owners are
+// the ids of the catalog's users or teams that own it; a bundle overrides them (P-4).
 type RegisteredApplication struct {
 	ID         string
 	Name       string
@@ -115,10 +116,11 @@ type RegisteredApplication struct {
 	Purpose    string
 	Repository string
 	Tags       []string
+	Owners     []string
 }
 
-// Registry is config/applications.yaml: the domains the catalog lacks and the non-context
-// applications.
+// Registry is config/applications.yaml: the domains the catalog lacks (each with its Owners, the
+// catalog's user or team ids) and the non-context applications.
 type Registry struct {
 	Domains      []Domain
 	Applications []RegisteredApplication

@@ -3,6 +3,7 @@ package fleet
 import (
 	"testing"
 
+	"github.com/IQVO/iqvo-assets-control/internal/domain/finding"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 )
 
@@ -105,6 +106,62 @@ func parentOf(m *Model, id string) string {
 		}
 	}
 	return ""
+}
+
+// The owners config/applications.yaml declares own its domain and systems as `declared` (a known
+// id is the catalog's user or team, an unknown one a user named by its id), which clears their
+// UNOWNED_RESOURCE findings; an entry without owners is still reported, and the catalog keeps the
+// owners of a domain it defines.
+func TestRegistryOwnersOwnTheDomainAndTheSystem(t *testing.T) {
+	in := landscape.Inputs{
+		Ecosystem: landscape.Ecosystem{Repository: "IQVO/ecosystem", Commit: "ec0", Entries: []landscape.CatalogEntry{
+			entry(landscape.EntryUser, "users/claudioed.mdx", "", "", "", landscape.Doc{"id": "claudioed", "name": "Claudio"}),
+			entry(landscape.EntryDomain, "domains/wms/index.mdx", "", "", "", landscape.Doc{"id": "wms", "owners": []any{"claudioed"}}),
+		}},
+		Registry: landscape.Registry{
+			Domains: []landscape.Domain{{ID: "platform", Name: "Platform", Owners: []string{"claudioed", "ghost-team"}},
+				{ID: "wms", Name: "duplicate", Owners: []string{"registry-only"}}},
+			Applications: []landscape.RegisteredApplication{
+				{ID: "ecosystem", Kind: landscape.KindPlatform, DomainID: "platform", Purpose: "catalog", Owners: []string{"claudioed"}},
+				{ID: "landing-page", Kind: landscape.KindExperience, DomainID: "platform", Purpose: "site"},
+			},
+		},
+	}
+	l := landscape.Build(in)
+	l.Findings = finding.Evaluate(&l)
+	m := Build(&l, in)
+	ix := NewIndex(&m)
+	platform, _ := ix.Domain("platform")
+	same(t, "registry domain owners", platform.Owners, []Ref{
+		{Type: TypeUser, ID: "claudioed", Name: "Claudio"}, {Type: TypeUser, ID: "ghost-team", Name: "ghost-team"}})
+	ecosystem, _ := ix.System("ecosystem")
+	same(t, "registry system owners", ecosystem.Owners, []Ref{{Type: TypeUser, ID: "claudioed", Name: "Claudio"}})
+	landing, _ := ix.System("landing-page")
+	same(t, "no owners declared", landing.Owners, []Ref{})
+	wms, _ := ix.Domain("wms")
+	same(t, "a catalog domain keeps the catalog's owners", wms.Owners, []Ref{{Type: TypeUser, ID: "claudioed", Name: "Claudio"}})
+	var unowned []string
+	for _, f := range m.Findings {
+		if f.Code == UnownedResource {
+			unowned = append(unowned, f.Subject.Key())
+		}
+	}
+	same(t, "unowned", unowned, []string{"system:landing-page"})
+	owns := map[string]*Relationship{}
+	for i := range m.Relationships {
+		if r := &m.Relationships[i]; r.Type == RelOwns {
+			owns[r.From.Key()+" > "+r.To.Key()] = r
+		}
+	}
+	for _, key := range []string{"user:claudioed > domain:platform", "user:claudioed > system:ecosystem", "user:ghost-team > domain:platform"} {
+		r, ok := owns[key]
+		if !ok {
+			t.Fatalf("%s is not related: %v", key, owns)
+		}
+		same(t, key, r.Provenance, []string{ProvenanceDeclared})
+	}
+	catalog := owns["user:claudioed > domain:wms"]
+	same(t, "the catalog's ownership stays the catalog's", catalog.Provenance, []string{ProvenanceCatalog})
 }
 
 func TestSubdomainParents(t *testing.T) {

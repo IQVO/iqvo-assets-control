@@ -104,11 +104,12 @@ func TestUnownedAndKindMismatchFindings(t *testing.T) {
 	same(t, "kind mismatch once per service", byCode[CatalogKindMismatch], []string{"service:alpha-api"})
 	same(t, "drift per system with contracts (console has none)", byCode[CatalogDrift], []string{"system:alpha"})
 	for _, k := range byCode[UnownedResource] {
-		if k == "domain:wms" || k == "system:alpha" || k == "service:alpha" {
+		if k == "domain:wms" || k == "system:alpha" || k == "service:alpha" ||
+			k == "domain:operator-experience" || k == "system:console" { // the registry declares their owner
 			t.Fatalf("%s has an owner", k)
 		}
 	}
-	if len(byCode[UnownedResource]) != 11 {
+	if len(byCode[UnownedResource]) != 9 {
 		t.Fatalf("unowned: %v", byCode[UnownedResource])
 	}
 	if m.Findings[0].Severity != SeverityError || m.Findings[len(m.Findings)-1].Severity != SeverityInfo {

@@ -48,6 +48,7 @@
   "user:claudioed": [
     "Owns outbound command:alpha-api-createItem catalog",
     "Owns outbound command:alpha-api-purgeItems catalog",
+    "Owns outbound domain:operator-experience declared",
     "Owns outbound domain:wms catalog",
     "Owns outbound event:alpha-ItemGhost catalog",
     "Owns outbound event:com.warehouse.wes.beta.task.TaskDone catalog",
@@ -57,6 +58,7 @@
     "Owns outbound service:alpha catalog",
     "Owns outbound service:alpha-api catalog",
     "Owns outbound system:alpha catalog",
-    "Owns outbound system:beta declared"
+    "Owns outbound system:beta declared",
+    "Owns outbound system:console declared"
   ]
 }

@@ -28,7 +28,7 @@ and `internal/domain/finding` holds the landscape's rules. `internal/domain/flee
 catalog's YAML front matter into the **fleet model** every read answers from:
 
 - **Domain**: an EventCatalog domain or subdomain (wms, wes, retail-network, storefront, operator-experience,
-  platform); a subdomain is a Domain with a `parent`.
+  platform), or one `config/applications.yaml` declares; a subdomain is a Domain with a `parent`.
 - **System**: one application / repository / bounded context (id = repo name), scope `internal` or `external`,
   with its classification, tier, standard level (`bundle` or `catalog`), owners, actors, services and entities.
 - **Service**: a component inside a system: `api`, `events`, `mcp`, `a2a`, `web`, `worker`. The catalog pair
@@ -40,7 +40,8 @@ catalog's YAML front matter into the **fleet model** every read answers from:
 - **Flow**: a business workflow of steps, derived from the bundles: interactions and subscriptions grouped by
   `business.process`, chained by their triggers.
 - **Entity**: `<system>.<entity>` from the CloudEvents type's entity segment. **Owner**: a user or team of the
-  catalog. **Actor**: a `human:<role>` or `agent:<name>` trigger of a bundle.
+  catalog, named by the catalog's front matter or by the `owners` of a `config/applications.yaml` entry (resolved
+  as `declared`, the way a bundle's owners are). **Actor**: a `human:<role>` or `agent:<name>` trigger of a bundle.
 - **Relationship** (directed): `sends` (service -> message, optionally on a channel), `receives` (message ->
   service), `transports` (channel -> message), `contains`, `owns`, `triggers` (message -> message) and
   `dependsOn` (system -> system, one per technology). One fact found in several sources is ONE relationship whose
