@@ -1,16 +1,15 @@
 # Before the first release: iqvo-assets-control
 
 The first merge to `main` runs `docker-publish`, `docker-publish-web` and `release`. Two services built
-from this template (pick-face-replenishment, task-interleaving) each needed a rework because
-packaging was missing or wrong when that moment came. Work through this list on a feature
-branch, **before** the first `develop` → `main` PR. Delete a row only when the service
-really does not have that part, and say so in the PR.
+from the same template (pick-face-replenishment, task-interleaving) each needed a rework because
+packaging was missing or wrong when that moment came. For this service the rows were worked through
+before the first `develop` → `main` PR; the Status column records what was done, or why the service
+does not have that part.
 
-`new-service.sh` already generated `Dockerfile` and `.dockerignore` for you (verbatim from
-the fleet reference). The chart is NOT generated: it is shaped by what the service runs
-(consumer groups, MCP, analytics, frontend), so copy the closest sibling's
-`charts/<repo>/` and adapt it. References on `origin/develop`:
-`IQVO/pick-face-replenishment` (Kafka consumers, MCP, analytics, frontend) and
+`Dockerfile` and `.dockerignore` were generated verbatim from the fleet reference (warehouse-harness-template,
+`templates/packaging/`) when the repository was scaffolded. The chart is NOT generated: it is shaped by
+what the service runs (import worker, MCP, static web UI) and was modelled on the siblings'
+`charts/<repo>/`: `IQVO/pick-face-replenishment` (Kafka consumers, MCP, analytics, frontend) and
 `IQVO/task-interleaving`.
 
 ## Record
