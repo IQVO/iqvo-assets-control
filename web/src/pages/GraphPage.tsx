@@ -1,10 +1,12 @@
 // Architecture graph (EventCatalog's /visualiser/graph): Lens picker, Detail
-// control, search -> focus pill with Depth 1/2/3, "You are here", filters,
-// legend with counts, URL state, click to focus and double-click to open the
-// resource page; plus the Kiali-style Topology mode (ranking, sizes by inbound
-// edges, layouts). At the fleet's scale the canvas caps the nodes it draws and
-// says so.
-import { useMemo, useRef, useState } from "react";
+// control, search -> focus chip with Depth 1/2/3 and "rest hidden / faded",
+// "You are here", filters, a legend with counts that filters resource types
+// and edge kinds (dashed = async events, solid = REST / MCP / A2A), URL
+// state, click to focus and double-click to open the resource page; plus the
+// Kiali-style Topology mode (ranking, sizes by inbound edges, layouts). The
+// WebGL canvas draws the whole fleet; the last graph stays drawn while the
+// next one loads, so every change animates from the current picture.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
 import type { Graph, GraphNode, SearchHit } from "../api/types";
@@ -12,15 +14,18 @@ import { GraphCanvas, type GraphCanvasHandle } from "../components/GraphCanvas";
 import { IconClose, IconFit, IconMinus, IconPlus } from "../components/Icons";
 import { SearchBox } from "../components/Search";
 import { ErrorState, ProvTag, Seg, SLink, TypeBadge, withSnapshot } from "../components/ui";
-import { typeLabel, PROVS } from "../lib/format";
-import { typeCounts, type ViewModel } from "../lib/graphModel";
+import { typeLabel } from "../lib/format";
+import { type EdgeKind, type ViewModel } from "../lib/graphModel";
 import { apiParams, CAPS, FILTER_TYPES, LENS_LAYERS, LENSES, PROVENANCES, readView, STREAMS, UI_DEFAULT_DETAIL, writeView, type GraphView } from "../lib/graphState";
+import { EDGE_STYLE, nodeStyle } from "../lib/graphTheme";
 import { impactPath, refPath } from "../lib/paths";
+import "../styles/graph.css";
+
+const toggle = <T extends string>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 
 function Filters({ v, set }: { v: GraphView; set: (p: Partial<GraphView>) => void }) {
   const [open, setOpen] = useState(false);
   const n = v.types.length + v.prov.length + v.streams.length;
-  const toggle = <T extends string>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   return (
     <div className="pop">
       <button type="button" className="btn btn--dark btn--sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -56,7 +61,7 @@ function Filters({ v, set }: { v: GraphView; set: (p: Partial<GraphView>) => voi
               </label>
             ))}
           </fieldset>
-          <p className="help">Nothing ticked = no filter. Types limit the lens's layers; provenance keeps relationships seen by one of them.</p>
+          <p className="help">Nothing ticked = no filter. Types limit the lens's layers (ask the server); the legend hides what is already drawn.</p>
           {n > 0 && (
             <button type="button" className="btn btn--dark btn--sm" onClick={() => set({ types: [], prov: [], streams: [] })}>
               Clear filters
@@ -68,43 +73,82 @@ function Filters({ v, set }: { v: GraphView; set: (p: Partial<GraphView>) => voi
   );
 }
 
-function Legend({ vm }: { vm?: ViewModel }) {
-  const [open, setOpen] = useState(() => typeof window === "undefined" || !window.matchMedia?.("(max-width: 1280px)").matches);
-  const counts = vm ? typeCounts(vm.nodes) : [];
+/** A legend line: the edge kind's colour, solid or dashed, with an arrowhead. */
+function LineSwatch({ kind }: { kind: EdgeKind }) {
+  const st = EDGE_STYLE[kind];
   return (
-    <div className="gcard gcard--br legend" data-open={open}>
-      <button type="button" className="legend__toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        Legend
+    <svg className="gln" viewBox="0 0 34 10" aria-hidden="true">
+      <line x1="1" y1="5" x2="26" y2="5" stroke={st.color} strokeWidth={kind === "owns" ? 1.4 : 2} strokeDasharray={st.dashed ? "4 3" : undefined} />
+      <path d="M25 1.5 32 5l-7 3.5z" fill={st.color} />
+    </svg>
+  );
+}
+
+function Legend({ vm, v, set, open, setOpen }: { vm?: ViewModel; v: GraphView; set: (p: Partial<GraphView>) => void; open: boolean; setOpen: (o: boolean) => void }) {
+  const types = vm?.typeTotals ?? [];
+  const kinds = vm?.kindTotals ?? [];
+  return (
+    <div className="gcard legend" data-open={open}>
+      <button type="button" className="legend__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Legend {open ? "▾" : "▸"}
       </button>
       {open && (
         <div className="legend__body">
-          <h3>Resources</h3>
-          <ul>
-            {counts.map(([t, n]) => (
-              <li key={t}>
-                <span className={`dot dot--${t}`} aria-hidden="true" />
-                {typeLabel(t, true)} <span className="num">({n.toLocaleString("en")})</span>
-              </li>
-            ))}
+          <h3>
+            Resources
+            {v.hide.length > 0 && (
+              <button type="button" className="linkbtn" onClick={() => set({ hide: [] })}>
+                show all
+              </button>
+            )}
+          </h3>
+          <ul aria-label="Resource types (click to hide or show)">
+            {types.map(([t, n]) => {
+              const st = nodeStyle(t);
+              const shown = !v.hide.includes(t);
+              return (
+                <li key={t}>
+                  <button type="button" className="lgi" aria-pressed={shown} title={shown ? `Hide ${typeLabel(t, true)}` : `Show ${typeLabel(t, true)}`} onClick={() => set({ hide: toggle(v.hide, t) })}>
+                    <span className="gsw" style={{ background: st.fill, borderColor: st.ring }} aria-hidden="true" />
+                    <span className="lgi__name">{typeLabel(t, true)}</span>
+                    <span className="num">{n.toLocaleString("en")}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
+          <h3>
+            Edges
+            {v.kinds.length > 0 && (
+              <button type="button" className="linkbtn" onClick={() => set({ kinds: [] })}>
+                show all
+              </button>
+            )}
+          </h3>
+          <ul aria-label="Edge kinds (click to hide or show)">
+            {kinds.map(([k, n]) => {
+              const shown = !v.kinds.includes(k);
+              return (
+                <li key={k}>
+                  <button type="button" className="lgi" aria-pressed={shown} title={`${EDGE_STYLE[k].hint}. Click to ${shown ? "hide" : "show"}.`} onClick={() => set({ kinds: toggle(v.kinds, k) })}>
+                    <LineSwatch kind={k} />
+                    <span className="lgi__name">{EDGE_STYLE[k].label}</span>
+                    <span className="num">{n.toLocaleString("en")}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="help">Dashed = asynchronous (events). Solid = synchronous call. The arrow points along the call or the flow.</p>
           <details className="legend__more">
-          <summary>Edges and provenance</summary>
-          <h3>Edges</h3>
-          <ul>
-            <li><span className="ln ln--event" aria-hidden="true" />events</li>
-            <li><span className="ln ln--rest" aria-hidden="true" />REST calls, commands</li>
-            <li><span className="ln ln--query" aria-hidden="true" />queries</li>
-            <li><span className="ln ln--owns" aria-hidden="true" />owns, triggers</li>
-          </ul>
-          <h3>Provenance</h3>
-          <ul>
-            {PROVS.map((p) => (
-              <li key={p}>
-                <ProvTag p={p} />
-              </li>
-            ))}
-          </ul>
-          <p className="help">Amber halo = the resource has findings.</p>
+            <summary>Provenance and findings</summary>
+            <ul className="legend__prov">
+              <li>Bold, bright: declared in a System Assets bundle</li>
+              <li>Normal: in the EventCatalog</li>
+              <li>Faint: derived or pinned only</li>
+              <li>Amber ring: the resource has findings</li>
+              <li>Mint ring: the focus</li>
+            </ul>
           </details>
         </div>
       )}
@@ -113,12 +157,13 @@ function Legend({ vm }: { vm?: ViewModel }) {
 }
 
 function NodeList({ vm, onFocus }: { vm?: ViewModel; onFocus: (n: GraphNode) => void }) {
-  const top = useMemo(() => (vm ? [...vm.nodes].filter((n) => !n.box || n.hub).sort((a, b) => b.inbound + b.outbound - (a.inbound + a.outbound)).slice(0, 60) : []), [vm]);
+  const live = useMemo(() => (vm ? vm.nodes.filter((n) => !n.rest) : []), [vm]);
+  const top = useMemo(() => [...live].sort((a, b) => b.inbound + b.outbound - (a.inbound + a.outbound)).slice(0, 60), [live]);
   if (!vm) return null;
   return (
     <details className="gnodes">
       <summary>
-        Resources in view <span className="num">{vm.nodes.length.toLocaleString("en")}</span>
+        Resources in view <span className="num">{live.length.toLocaleString("en")}</span>
       </summary>
       <p className="help">The best-connected first. Focus one, or open its page.</p>
       <ul className="nodelist">
@@ -143,20 +188,35 @@ function NodeList({ vm, onFocus }: { vm?: ViewModel; onFocus: (n: GraphNode) => 
   );
 }
 
+/** Keeps the last answer while the next one loads (the canvas animates from it instead of blanking). */
+function useLatest<T>(x: T | undefined): T | undefined {
+  const [last, setLast] = useState<T | undefined>(x);
+  useEffect(() => {
+    if (x !== undefined) setLast(x);
+  }, [x]);
+  return x ?? last;
+}
+
 export default function GraphPage() {
   const [sp, setSp] = useSearchParams();
   const v = readView(sp);
   const navigate = useNavigate();
   const canvas = useRef<GraphCanvasHandle>(null);
   const [vm, setVm] = useState<ViewModel>();
+  const [legendOpen, setLegendOpen] = useState(() => typeof window === "undefined" || !window.matchMedia?.("(max-width: 1280px)").matches);
   const set = (p: Partial<GraphView>) => setSp(writeView({ ...v, ...p }, sp));
   const g = useApi<Graph>("/v1/graph", apiParams(v));
+  // rest: faded -> the unfocused lens graph too (its nodes outside the neighbourhood are drawn faded)
+  const ctx = useApi<Graph>(v.focus && v.rest === "fade" ? "/v1/graph" : null, apiParams({ ...v, focus: undefined }));
+  const data = useLatest(g.data);
+  const context = v.focus && v.rest === "fade" ? ctx.data : undefined;
   const layers = LENS_LAYERS[v.lens];
   const lens = LENSES.find((l) => l.id === v.lens)!;
-  const focusRef = g.data?.focus;
+  const focusRef = g.data?.focus ?? (v.focus ? data?.focus : undefined);
   const snap = sp.get("snapshot");
   // the toolbar cards float over the canvas on wide screens (a toolbar above it on narrow ones)
   const wide = typeof window !== "undefined" && window.matchMedia?.("(min-width: 1101px)").matches;
+  const live = vm ? vm.nodes.filter((n) => !n.rest).length : 0;
 
   const focusOn = (key: string) => set({ focus: key });
   const open = (n: GraphNode) => {
@@ -164,6 +224,7 @@ export default function GraphPage() {
     if (to) navigate(withSnapshot(to, snap));
   };
   const pick = (h: SearchHit) => focusOn(`${h.type}:${h.id}`);
+  const focusKey = data?.focus ? `${data.focus.type}:${data.focus.id}` : undefined;
 
   return (
     <div className="gpage">
@@ -207,6 +268,11 @@ export default function GraphPage() {
             </label>
           )}
           <Filters v={v} set={set} />
+          {vm && (
+            <span className="gstat" role="status" aria-live="polite">
+              <b>{live.toLocaleString("en")}</b> resources · <b>{vm.edges.length.toLocaleString("en")}</b> links{g.loading && data ? " · loading…" : ""}
+            </span>
+          )}
         </div>
         <div className="gcard gcard--tr">
           {v.focus ? (
@@ -214,14 +280,22 @@ export default function GraphPage() {
               <div className="focuspill" role="group" aria-label="Focused resource">
                 <span className={`dot dot--${focusRef?.type ?? v.focus.split(":")[0]}`} aria-hidden="true" />
                 <b>{focusRef?.name ?? v.focus.slice(v.focus.indexOf(":") + 1)}</b>
-                <span className="focuspill__type">{typeLabel(focusRef?.type ?? v.focus.split(":")[0])}</span>
-                <button type="button" className="iconbtn iconbtn--sm" onClick={() => set({ focus: undefined, depth: 1 })}>
+                <span className="focuspill__type">
+                  {typeLabel(focusRef?.type ?? v.focus.split(":")[0])} · {lens.label}
+                </span>
+                <button type="button" className="iconbtn iconbtn--sm" onClick={() => set({ focus: undefined, depth: 1, rest: "hide" })}>
                   <IconClose label="Clear focus" />
                 </button>
               </div>
-              <div className="gfield">
-                <span>Depth</span>
-                <Seg dark label="Depth" value={String(v.depth)} onChange={(d) => set({ depth: Number(d) })} options={["1", "2", "3"].map((d) => ({ id: d, label: d }))} />
+              <div className="gfocus__row">
+                <div className="gfield">
+                  <span>Depth</span>
+                  <Seg dark label="Depth" value={String(v.depth)} onChange={(d) => set({ depth: Number(d) })} options={["1", "2", "3"].map((d) => ({ id: d, label: d, title: `${d} hop${d === "1" ? "" : "s"} from the focus` }))} />
+                </div>
+                <div className="gfield">
+                  <span>Rest</span>
+                  <Seg dark label="Rest of the graph" value={v.rest} onChange={(r) => set({ rest: r })} options={[{ id: "hide", label: "Hidden" }, { id: "fade", label: "Faded" }]} />
+                </div>
               </div>
             </>
           ) : (
@@ -234,8 +308,25 @@ export default function GraphPage() {
           <div className="goverlay">
             <ErrorState error={g.error} onRetry={g.reload} />
           </div>
-        ) : g.data ? (
-          <GraphCanvas ref={canvas} graph={g.data} lens={v.lens} mode={v.mode} layout={v.mode === "topology" ? v.layout : "fcose"} focus={g.data.focus ? `${g.data.focus.type}:${g.data.focus.id}` : undefined} max={v.cap} ariaLabel={`Architecture graph, ${lens.label} lens${focusRef ? `, focused on ${focusRef.name}` : ""}. Click a node to focus it, double-click to open its page.`} onTap={(n) => focusOn(n.id)} onOpen={open} onModel={setVm} topInset={wide ? 80 : 0} />
+        ) : data ? (
+          <GraphCanvas
+            ref={canvas}
+            graph={data}
+            lens={data.lens ?? v.lens}
+            mode={v.mode}
+            layout={v.mode === "topology" ? v.layout : "fcose"}
+            focus={focusKey}
+            max={v.cap}
+            hiddenTypes={v.hide}
+            hiddenKinds={v.kinds}
+            context={context}
+            ariaLabel={`Architecture graph, ${lens.label} lens${focusRef ? `, focused on ${focusRef.name}, depth ${v.depth}` : ""}. Click a node to focus it, double-click to open its page.`}
+            onTap={(n) => focusOn(n.id)}
+            onOpen={open}
+            onModel={setVm}
+            topInset={wide ? 96 : 0}
+            rightInset={wide && legendOpen ? 262 : 0}
+          />
         ) : (
           <div className="goverlay" role="status">
             <span className="gspin" aria-hidden="true" />
@@ -244,7 +335,7 @@ export default function GraphPage() {
         )}
         {vm?.capped && (
           <div className="gnotice" role="status">
-            Showing <b>{vm.nodes.length.toLocaleString("en")}</b> of <b>{vm.total.toLocaleString("en")}</b> resources (the best-connected). Lower the detail, focus a resource or filter types to read the rest
+            Showing <b>{live.toLocaleString("en")}</b> of <b>{vm.total.toLocaleString("en")}</b> resources (the best-connected). Lower the detail, focus a resource or filter types to read the rest
             {v.cap < CAPS[CAPS.length - 1] && (
               <>
                 {", or "}
@@ -260,7 +351,7 @@ export default function GraphPage() {
           <div className="gcard gcard--bl here" aria-label="You are here">
             <h2>You are here</h2>
             <ol className="here__crumbs">
-              {(g.data?.breadcrumb ?? []).map((r) => (
+              {(g.data?.breadcrumb ?? data?.breadcrumb ?? []).map((r) => (
                 <li key={`${r.type}:${r.id}`}>
                   <button type="button" className="linkbtn" onClick={() => focusOn(`${r.type}:${r.id}`)}>
                     <span className={`dot dot--${r.type}`} aria-hidden="true" />
@@ -287,7 +378,7 @@ export default function GraphPage() {
             </div>
           </div>
         )}
-        <Legend vm={vm} />
+        <Legend vm={vm} v={v} set={set} open={legendOpen} setOpen={setLegendOpen} />
         <div className="zoom" role="group" aria-label="Zoom">
           <button type="button" className="iconbtn" onClick={() => canvas.current?.zoomIn()}>
             <IconPlus label="Zoom in" />

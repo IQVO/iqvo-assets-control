@@ -118,7 +118,7 @@ migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mc
   `/api/iqvo-assets-control`. The route -> use case table is `.claude/rules/rest-api.md`.
 - **MCP** (`cmd/mcp`, ADR 0005): read-only, authority L1, no auth, behind the Agent Router at
   `/api/mcp/iqvo-assets-control` (rewritten to `/mcp`).
-- **Web UI** (`web/`, React + Vite + Cytoscape): the EventCatalog-structured screens over the REST contract; its
+- **Web UI** (`web/`, React + Vite; sigma.js WebGL for the architecture graph, Cytoscape for flow diagrams): the EventCatalog-structured screens over the REST contract; its
   types are generated from `apis/openapi.yaml`. nginx, served by the web gateway at `/assets-control/`, never
   through Kong. `web/README.md`.
 
