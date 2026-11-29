@@ -3,7 +3,8 @@
 The browser map of the IQVO fleet at design time, structured as EventCatalog is: domains, systems and
 their services, messages (events, commands, queries) with producers and consumers, channels, flows,
 entities, owners, the architecture graph with its lenses, impact analysis, drift findings and the
-snapshot history with diff. React 19 + TypeScript + Vite + Cytoscape.js. It calls the REST API of
+snapshot history with diff. React 19 + TypeScript + Vite; the architecture graph renders in WebGL with
+sigma.js v3 + graphology, flow diagrams with Cytoscape.js. It calls the REST API of
 `cmd/api` only, and codes against its contract: `src/api/types.ts` is GENERATED from
 `../apis/openapi.yaml` (OpenAPI 3.0.3), never hand-written.
 
@@ -35,7 +36,7 @@ answer against the same file, so a view and the API can only disagree through a 
 | Route | Screen |
 |---|---|
 | `/` | Overview: the snapshot's id, age and sources, the domains, the most depended-on systems, the findings that need attention |
-| `/graph` | Architecture graph: lenses `all`, `domains`, `systems`, `services`, `teams`, `message-flow`; `focus` + `depth` |
+| `/graph` | Architecture graph: lenses `all`, `domains`, `systems`, `services`, `teams`, `message-flow`; `detail`; `focus` + `depth` + `rest=fade`; legend filters `hide=` (types) and `kinds=` (edge kinds) |
 | `/domains`, `/domains/:id` | Domains and subdomains, their systems |
 | `/systems`, `/systems/:id` | Systems (internal / external) and their detail page: services, entities, owners, dependencies, `catalogUrl` |
 | `/services`, `/services/:id` | Services: the messages they send and receive, the channels they own |
@@ -106,12 +107,30 @@ Visual identity = the IQVO landing page: ink shell, paper panes, dark graph canv
 landing's dotted grid, Bricolage / JetBrains Mono / Instrument Serif (self-hosted, OFL texts in
 `public/fonts/`). One hue per resource type (`src/lib/theme.ts`): domain navy, system blue, service
 blue-hi, event mint, query teal, channel deep, flow on-dark with a mint outline, entity and actors
-muted, owners grey; commands are drawn with an amber OUTLINE only. Edge colour = what travels on
-it: REST blue-hi, event mint, MCP light blue, A2A teal. Line = the strongest provenance: declared
-solid and thicker, catalog solid, derived dashed, pinned dotted (`lineOf` in `src/lib/graphModel.ts`).
-Amber otherwise only ever means "attention" (warning / error findings). Strict CSP (`style-src
-'self'`, no inline styles in markup; Cytoscape styles are JS objects on a canvas; its injected
-`<style>` is pre-empted, see `GraphCanvas.tsx`).
+muted, owners grey. Amber only ever means "attention" (warning / error findings: a small amber badge
+on a graph node). Strict CSP (`style-src 'self'`, no inline styles in markup; the graph is WebGL
+plus 2D canvas layers, its pictograms are `Path2D`s, its layout worker a same-origin module).
+
+### Architecture graph
+
+- Renderer: sigma.js v3 over a graphology graph (WebGL); the whole fleet (1,600 nodes, 4,500
+  relationships on `lens=all`) is drawn, no node cap (a 4,000 safety cap with a notice remains).
+- Edges say how systems talk (owner rule, `src/lib/edgeProgram.ts`, a custom WebGL edge program):
+  asynchronous events DASHED; synchronous REST, MCP and A2A SOLID; colour per kind (event mint,
+  REST blue-hi, MCP on-dark, A2A light blue, other grey, owns faint); an arrowhead along the call
+  or the flow (an event dependency is drawn producer -> consumer). A pair with event AND REST
+  links keeps two edges; parallel edges curve apart. Provenance = line weight and brightness
+  (declared bold, catalog normal, derived / pinned only faint).
+- Layout: domains are translucent hulls; each domain lays out its members (ForceAtlas2 +
+  noverlap, in a Web Worker), then the domain disks are packed (`src/lib/layout.ts`). A focus
+  re-lays out radially: focus centred, one ring per BFS depth; the rest of the lens hidden or
+  faded (`rest=fade`).
+- Motion: nodes tween to their new places on every change (~500 ms), the camera glides to the
+  new frame, hover lights the neighbours and fades the rest, focused edges flow (dashes march,
+  solid edges carry a pulse); `prefers-reduced-motion` = instant and static.
+- Responsiveness check: `npm run perf:graph` (`scripts/graph-perf.mjs`) records every main-thread
+  long task while loading each lens / detail / focus and while walking through them in one page;
+  it fails above 200 ms.
 
 ## Image
 

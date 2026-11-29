@@ -1,8 +1,10 @@
 // The architecture graph keeps its whole view state in the URL (EventCatalog:
 // "your lens, focus, and filters are written to the URL"): lens, detail,
-// focus + depth, type / provenance / stream filters, the Topology mode and
-// its layout, and the node cap.
+// focus + depth (+ whether the rest of the graph is hidden or faded), type /
+// provenance / stream filters, the legend's hidden types and edge kinds, the
+// Topology mode and its layout, and the node cap.
 import type { Provenance } from "../api/types";
+import { EDGE_KINDS, type EdgeKind } from "./graphTheme";
 import type { LayoutName } from "./layout";
 
 export const LENSES: { id: string; label: string; hint: string }[] = [
@@ -20,8 +22,11 @@ export const UI_DEFAULT_DETAIL: Record<string, string> = { systems: "1", domains
 export const FILTER_TYPES = ["domain", "system", "service", "event", "command", "query", "channel", "user", "team"];
 export const PROVENANCES: Provenance[] = ["catalog", "declared", "derived", "pinned"];
 export const STREAMS = ["events", "analytics"];
-export const DEFAULT_CAP = 400;
-export const CAPS = [400, 800, 1600];
+/** The WebGL canvas draws the whole fleet (1,600 nodes); the cap is a safety net for bigger estates. */
+export const DEFAULT_CAP = 4000;
+export const CAPS = [4000, 8000, 16000];
+/** Types the legend can hide (client side, kept in ?hide=). */
+export const LEGEND_TYPES = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
 
 export type GraphView = {
   lens: string;
@@ -34,6 +39,12 @@ export type GraphView = {
   mode: "map" | "topology";
   layout: LayoutName;
   cap: number;
+  /** Resource types hidden by the legend. */
+  hide: string[];
+  /** Edge kinds hidden by the legend. */
+  kinds: EdgeKind[];
+  /** With a focus: the rest of the lens hidden (default, like EventCatalog) or drawn faded. */
+  rest: "hide" | "fade";
 };
 
 const csv = <T extends string>(v: string | null, all: readonly T[]): T[] => (v ? v.split(",").filter((x): x is T => (all as readonly string[]).includes(x)) : []);
@@ -56,6 +67,9 @@ export function readView(sp: URLSearchParams): GraphView {
     mode: sp.get("mode") === "topology" ? "topology" : "map",
     layout: layout === "dagre" || layout === "concentric" ? layout : "fcose",
     cap: CAPS.includes(cap) ? cap : DEFAULT_CAP,
+    hide: csv(sp.get("hide"), LEGEND_TYPES),
+    kinds: csv(sp.get("kinds"), EDGE_KINDS),
+    rest: sp.get("rest") === "fade" ? "fade" : "hide",
   };
 }
 
@@ -69,6 +83,7 @@ export function writeView(v: GraphView, base: URLSearchParams): URLSearchParams 
   if (v.focus) {
     sp.set("focus", v.focus);
     if (v.depth !== 1) sp.set("depth", String(v.depth));
+    if (v.rest === "fade") sp.set("rest", "fade");
   }
   if (v.types.length) sp.set("types", v.types.join(","));
   if (v.prov.length) sp.set("provenance", v.prov.join(","));
@@ -76,6 +91,8 @@ export function writeView(v: GraphView, base: URLSearchParams): URLSearchParams 
   if (v.mode !== "map") sp.set("mode", v.mode);
   if (v.mode === "topology" && v.layout !== "fcose") sp.set("layout", v.layout);
   if (v.cap !== DEFAULT_CAP) sp.set("cap", String(v.cap));
+  if (v.hide.length) sp.set("hide", v.hide.join(","));
+  if (v.kinds.length) sp.set("kinds", v.kinds.join(","));
   return sp;
 }
 
