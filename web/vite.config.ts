@@ -131,7 +131,9 @@ export default defineConfig({
             || id.includes("node_modules/cose-base") || id.includes("node_modules/layout-base") || id.includes("node_modules/@dagrejs")) {
             return "graph-vendor";
           }
-          if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) return "react-vendor";
+          // exactly React, the router and the scheduler: a bare "node_modules/react" prefix would also pull
+          // the viewers' react-markdown, react-tabs, ... into this eager chunk (ADR 0008)
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return "react-vendor";
           return undefined;
         },
       },

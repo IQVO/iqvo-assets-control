@@ -9,20 +9,7 @@ export const obj = (v: unknown): Obj => (isObj(v) ? v : {});
 export const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 export const str = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : "");
 
-export type SpecPage = "openapi" | "asyncapi" | "mcp" | "agents";
-export const SPEC_PAGES: { id: SpecPage; label: string; kinds: SpecificationKind[] }[] = [
-  { id: "openapi", label: "OpenAPI", kinds: ["openapi"] },
-  { id: "asyncapi", label: "AsyncAPI", kinds: ["asyncapi"] },
-  { id: "mcp", label: "MCP", kinds: ["mcp-server-card", "mcp-primitives"] },
-  { id: "agents", label: "Agents (A2A)", kinds: ["a2a-agent-card"] },
-];
-export const isSpecPage = (p: string | undefined): p is SpecPage => SPEC_PAGES.some((x) => x.id === p);
-export const specPage = (p: SpecPage) => SPEC_PAGES.find((x) => x.id === p)!;
-
-/** The page that renders the specification of a service kind. */
-export function pageForServiceKind(kind: string): SpecPage | undefined {
-  return ({ api: "openapi", events: "asyncapi", mcp: "mcp", a2a: "agents" } as Record<string, SpecPage>)[kind];
-}
+export { isSpecPage, pageForServiceKind, SPEC_PAGES, specPage, type SpecPage } from "./specPages";
 
 /** The documents of the page's first kind, the bundle's first (the API lists them so). */
 export function documentsOf(items: SpecificationDocumentRef[], kind: SpecificationKind): SpecificationDocumentRef[] {

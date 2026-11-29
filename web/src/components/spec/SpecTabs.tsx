@@ -4,7 +4,7 @@
 // not load the viewers' stylesheet.
 import { seg } from "../../api/client";
 import { useSpecList } from "../../api/specs";
-import { pageForServiceKind, SPEC_PAGES, specPage, type SpecPage } from "../../lib/spec";
+import { pageForServiceKind, SPEC_PAGES, specPage, type SpecPage } from "../../lib/specPages";
 import "../../styles/spec-tabs.css";
 import { SLink } from "../ui";
 

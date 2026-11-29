@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Visual + CSP QA of the specification pages (ADR 0008): every viewer (Redoc, AsyncAPI, MCP,
+// Visual + CSP QA of the specification pages (ADR 0008): the system page's header links and every viewer (Redoc, AsyncAPI, MCP,
 // A2A) of one system at 1920 / 1440 / 1024 / 390 CSS px, served by the production nginx config
 // (web/nginx.conf + security-headers.conf, per-response style nonce). Reports console errors,
 // CSP violations (securitypolicyviolation events) and horizontal overflow, and fails on any.
@@ -15,6 +15,7 @@ const SYSTEM = process.env.SYSTEM ?? "inventory-storage";
 const WIDTHS = (process.env.WIDTHS ?? "1920,1440,1024,390").split(",").map(Number);
 const HEIGHT = { 1920: 1080, 1440: 900, 1024: 768, 390: 844 };
 const PAGES = [
+  ["overview", ".rhead .spectabs a[aria-current=page]"],
   ["openapi", ".viewer--redoc .api-content, .viewer--redoc [role=navigation]"],
   ["asyncapi", ".viewer--asyncapi #introduction, .viewer--asyncapi .aui-root"],
   ["mcp", ".prims .ptool"],
@@ -38,7 +39,7 @@ for (const [page, ready] of PAGES) {
       window.__csp = [];
       document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI || "inline"} ${e.sourceFile}:${e.lineNumber}`));
     });
-    const res = await p.goto(`${BASE}/systems/${SYSTEM}/${page}`, { waitUntil: "networkidle" });
+    const res = await p.goto(`${BASE}/systems/${SYSTEM}${page === "overview" ? "" : `/${page}`}`, { waitUntil: "networkidle" });
     const header = res?.headers()["content-security-policy"] ?? "";
     let rendered = true;
     try {
