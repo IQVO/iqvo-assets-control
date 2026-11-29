@@ -1,4 +1,4 @@
-# Makefile — the local quality gate template (warehouse-harness-template v2).
+# Makefile — iqvo-assets-control's local quality gate (instantiated from warehouse-harness-template).
 #
 # Every target below mirrors a sensor in .github/workflows/ci.yml, so the
 # same feedback CI gives you post-push is available locally, pre-commit.
@@ -6,10 +6,6 @@
 # sensors left so an agent (or a human) can self-correct before code leaves
 # the machine.
 #
-# INSTANTIATING THIS TEMPLATE: replace every iqvo-assets-control, iqvo-assets-control
-# and landscape placeholder -- `scripts/new-service.sh` does
-# this substitution for you. See HARNESS.md.
-
 GO                 ?= go
 GOLANGCI_LINT      ?= golangci-lint
 GOLANGCI_VERSION   := v2.14.0

@@ -107,6 +107,21 @@ default="$(render)"
 for kind in HTTPRoute KongPlugin Ingress; do grep -q "^kind: $kind" <<<"$default" && fail "default render has a $kind"; done
 grep -qE 'component: (mcp|frontend)' <<<"$default" && fail "default render has the mcp or web component"
 
+# --- image tags: the default is "v" + appVersion, the tag the release job gives both images -------------------------
+# ghcr.io/iqvo/iqvo-assets-control:<version> WITHOUT the "v" is the Helm chart itself (the release job pushes it to
+# oci://ghcr.io/iqvo under the image's name), so a default of the bare appVersion would deploy the chart manifest.
+app_version="$(grep '^appVersion' "$chart_dir/Chart.yaml" | tr -d '"' | awk '{print $2}')"
+image_of() { grep -E '^\s+image: ' | awk '{print $2}' | tr -d '"'; }
+api_img="$(render --show-only templates/deployment.yaml | image_of)"
+[ "$api_img" = "ghcr.io/iqvo/iqvo-assets-control:v$app_version" ] || fail "default api image is $api_img, want :v$app_version (the image, not the chart)"
+mcp_img="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --show-only templates/mcp-deployment.yaml | image_of)"
+[ "$mcp_img" = "ghcr.io/iqvo/iqvo-assets-control:v$app_version" ] || fail "default mcp image is $mcp_img, want :v$app_version"
+pinned="$(render --set image.tag=ab270b6 --show-only templates/deployment.yaml | image_of)"
+[ "$pinned" = "ghcr.io/iqvo/iqvo-assets-control:ab270b6" ] || fail "image.tag is not used verbatim: $pinned"
+web_pinned="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set web.config.apiBaseUrl=http://localhost:8000/api/iqvo-assets-control \
+  --set web.image.tag=ab270b6 --show-only templates/web-deployment.yaml | image_of)"
+[ "$web_pinned" = "ghcr.io/iqvo/iqvo-assets-control-web:ab270b6" ] || fail "web.image.tag is not used verbatim: $web_pinned"
+
 # --- all components: api + mcp routes (no UI route), three plugins ---------------------------------------------
 all="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file")"
 [ "$(grep -c '^kind: HTTPRoute' <<<"$all")" = 2 ] || fail "want 2 HTTPRoutes (api on Kong, mcp on the Agent Router)"
@@ -148,7 +163,7 @@ docs = {d["kind"]: d for d in yaml.safe_load_all(open(sys.argv[1])) if d}
 dep, svc, cm = docs["Deployment"], docs["Service"], docs["ConfigMap"]
 assert dep["metadata"]["name"] == svc["metadata"]["name"] == "iqvo-assets-control-frontend", "web objects must be <fullname>-frontend (the web gateway proxies only to *-frontend Services)"
 c = dep["spec"]["template"]["spec"]["containers"][0]
-assert c["image"] == "ghcr.io/iqvo/iqvo-assets-control-web:0.1.0", c["image"]
+assert c["image"] == "ghcr.io/iqvo/iqvo-assets-control-web:v0.1.0", c["image"]  # "v" + appVersion: the image; :0.1.0 is the chart
 assert not c.get("env") and not c.get("envFrom"), "the web pod gets no env (it serves static bytes)"
 assert c["ports"][0]["containerPort"] == 8080, c["ports"]
 assert c["securityContext"]["readOnlyRootFilesystem"] is True, c["securityContext"]

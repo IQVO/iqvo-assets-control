@@ -12,7 +12,11 @@ description: "Why iqvo-assets-control exists, its ubiquitous language, the three
 
 ## Status
 
-Accepted (2026-11-28)
+Accepted (2026-11-28). Amended the same day by ADR 0004: the ubiquitous language below (Landscape,
+Application, Asset, Operation, Relation) is superseded by the fleet model in EventCatalog's primitives
+(Domain, System, Service, Message, Channel, Flow, Entity, Owner, Relationship); the landscape is now
+only the derivation layer that ADR 0002 describes. The context's boundaries, its sources, the
+no-Kafka decision, the Conformist relationships and the context map below are unchanged.
 
 ## Context
 
@@ -85,7 +89,7 @@ stay in the tree. A "landscape changed" fact is reconsidered when a consumer for
 
 - REST API behind Kong at `/api/iqvo-assets-control` (`apis/openapi.yaml`), unauthenticated like
   every fleet REST endpoint.
-- A READ-ONLY MCP server (`cmd/mcp`, follow-up), authority L1 on every tool, `readOnlyHint: true`,
+- A READ-ONLY MCP server (`cmd/mcp`, ADR 0005), authority L1 on every tool, `readOnlyHint: true`,
   reading through the same application use cases as REST. No A2A in v1.
 - A static web UI (nginx, not through Kong).
 
