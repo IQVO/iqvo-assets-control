@@ -13,33 +13,11 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
 
-// RequestImport queues an import. With a key already used, it answers that snapshot (replayed);
+// RequestImport queues an import (POST /v1/snapshots): the SnapshotRequester's use case, the same
+// one request_snapshot_refresh runs. With a key already used, it answers that snapshot (replayed);
 // while an import is pending or running it answers that one instead of queueing another.
 func (s *Service) RequestImport(ctx context.Context, idempotencyKey string) (SnapshotView, bool, error) {
-	if idempotencyKey != "" {
-		found, err := s.d.Snapshots.FindByIdempotencyKey(ctx, idempotencyKey)
-		if err != nil {
-			return SnapshotView{}, false, err
-		}
-		if found != nil {
-			return ViewOf(found), true, nil
-		}
-	}
-	active, err := s.d.Snapshots.Active(ctx)
-	if err != nil {
-		return SnapshotView{}, false, err
-	}
-	if active != nil {
-		return ViewOf(active), false, nil
-	}
-	snap, err := snapshot.Request(s.d.IDs.NewID(), s.d.Clock.Now(), idempotencyKey)
-	if err != nil {
-		return SnapshotView{}, false, err
-	}
-	if err := s.d.Snapshots.Enqueue(ctx, snap); err != nil {
-		return SnapshotView{}, false, err
-	}
-	return ViewOf(snap), false, nil
+	return s.requests.RequestImport(ctx, idempotencyKey)
 }
 
 // ScheduleImport enqueues an import when interval > 0 (0 = imports run only on request), none is

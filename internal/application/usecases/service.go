@@ -70,8 +70,9 @@ type Deps struct {
 // (its Reader).
 type Service struct {
 	*Reader
-	cfg Config
-	d   Deps
+	cfg      Config
+	d        Deps
+	requests *SnapshotRequester
 }
 
 // New builds the service.
@@ -86,5 +87,6 @@ func New(cfg Config, d Deps) (*Service, error) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Service{Reader: newReader(d.Snapshots, d.Models), cfg: cfg, d: d}, nil
+	return &Service{Reader: newReader(d.Snapshots, d.Models), cfg: cfg, d: d,
+		requests: &SnapshotRequester{queue: d.Snapshots, clock: d.Clock, ids: d.IDs}}, nil
 }

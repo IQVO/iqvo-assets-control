@@ -74,7 +74,8 @@ resources:
 nodeSelector: {}
 tolerations: []
 affinity: {}
-# The read-only MCP server (cmd/mcp, plan section 6): every tool authority L1, readOnlyHint true.
+# The MCP server (cmd/mcp, ADR 0005 amended by ADR 0007): every read tool authority L1, readOnlyHint true, and ONE
+# write, request_snapshot_refresh (L3), which queues an import through the import queue on DATABASE_URL.
 mcp:
   enabled: false
   addr: ":8090"

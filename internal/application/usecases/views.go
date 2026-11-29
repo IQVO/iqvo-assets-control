@@ -28,6 +28,8 @@ type SnapshotView struct {
 	CompletedAt   *time.Time        `json:"completedAt,omitempty"`
 	FailureReason string            `json:"failureReason,omitempty"`
 	Stats         *snapshot.Stats   `json:"stats,omitempty"`
+	// InitiatedBy is who an attributed request came from (request_snapshot_refresh, ADR 0007).
+	InitiatedBy *snapshot.Initiator `json:"initiatedBy,omitempty"`
 }
 
 // List is a snapshot-scoped list. NextCursor and Page are set only when the request asked for a
@@ -112,6 +114,9 @@ func ViewOf(s *snapshot.Snapshot) SnapshotView {
 		FailureReason: s.FailureReason(), Stats: s.Stats()}
 	if v.Sources == nil {
 		v.Sources = []snapshot.Source{}
+	}
+	if by := s.InitiatedBy(); !by.IsZero() {
+		v.InitiatedBy = &by
 	}
 	if t := s.StartedAt(); !t.IsZero() {
 		v.StartedAt = &t

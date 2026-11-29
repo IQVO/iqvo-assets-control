@@ -44,8 +44,9 @@ spec:
             - name: http
               containerPort: {{ include "iqvo-assets-control.port" .Values.mcp.addr }}
               protocol: TCP
-          # Env contract = exactly what cmd/mcp reads (render_test.sh diffs it once cmd/mcp exists). Read-only: no
-          # importer configuration, no GitHub token; the api ConfigMap is NOT mounted, so no api variable leaks in.
+          # Env contract = exactly what cmd/mcp reads (render_test.sh diffs it once cmd/mcp exists). No importer
+          # configuration, no GitHub token (its one write only queues an import, ADR 0007); the api ConfigMap is NOT
+          # mounted, so no api variable leaks in.
           env:
             - name: MCP_ADDR
               value: {{ .Values.mcp.addr | quote }}

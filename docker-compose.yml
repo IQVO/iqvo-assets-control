@@ -8,7 +8,7 @@
 #   postgres  the application's database (postgres:17, a named volume; DSN iqvo/iqvo/iqvo_assets_control)
 #   api       cmd/api: REST v1 on :8080, runs the migrations at boot, and the import worker
 #             (first import at boot when no snapshot exists, then every IMPORT_INTERVAL)
-#   mcp       cmd/mcp: the read-only MCP server (Streamable HTTP at /mcp, card at
+#   mcp       cmd/mcp: the MCP server, reads + request_snapshot_refresh (Streamable HTTP at /mcp, card at
 #             /.well-known/mcp-server-card), published on localhost:8090
 #   web       the UI image (nginx-unprivileged, built with VITE_BASE=/assets-control/)
 #   edge      one nginx in front, standing in for the cluster's two gateways on ONE origin:

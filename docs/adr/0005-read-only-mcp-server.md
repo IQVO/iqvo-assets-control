@@ -12,7 +12,10 @@ description: "cmd/mcp serves thirteen read-only L1 tools over the same read use 
 
 ## Status
 
-Accepted (2026-11-28)
+Accepted (2026-11-28). Superseded in part by [ADR 0007](0007-mcp-read-parity-and-snapshot-refresh.md)
+(2026-11-29): the tool set grows to read parity with REST plus ONE write, `request_snapshot_refresh` (L3),
+so "requesting an import stays REST-only" and the read-only wiring of `cmd/mcp` no longer hold. Pushing a
+bundle stays REST-only.
 
 ## Context
 

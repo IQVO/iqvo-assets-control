@@ -30,6 +30,1039 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "What changed from a baseline (a snapshot id, or previous) to a completed snapshot: domains, systems, services, messages, channels and flows added, removed and changed, relationships added and removed, findings opened and resolved. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "against": {
+            "description": "optional: the baseline snapshot id, or previous (default)",
+            "type": "string"
+          },
+          "snapshot_id": {
+            "description": "the snapshot to diff (a completed snapshot id)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id"
+        ],
+        "type": "object"
+      },
+      "name": "diff_snapshots",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "channels": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "changed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "removed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "type": "object"
+          },
+          "domains": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "changed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "removed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "type": "object"
+          },
+          "findings": {
+            "additionalProperties": false,
+            "properties": {
+              "opened": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "evidence": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "commit": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "repository": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "repository",
+                          "path"
+                        ],
+                        "type": "object"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "severity": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "system": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "severity",
+                    "subject",
+                    "message",
+                    "evidence"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "resolved": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "evidence": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "commit": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "repository": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "repository",
+                          "path"
+                        ],
+                        "type": "object"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "severity": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "system": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "severity",
+                    "subject",
+                    "message",
+                    "evidence"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "opened",
+              "resolved"
+            ],
+            "type": "object"
+          },
+          "flows": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "changed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "removed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "type": "object"
+          },
+          "from": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          },
+          "messages": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "changed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "removed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "type": "object"
+          },
+          "relationships": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "business": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "capability": {
+                          "type": "string"
+                        },
+                        "criticality": {
+                          "type": "string"
+                        },
+                        "onFailure": {
+                          "type": "string"
+                        },
+                        "process": {
+                          "type": "string"
+                        },
+                        "projection": {
+                          "type": "string"
+                        },
+                        "purpose": {
+                          "type": "string"
+                        },
+                        "triggers": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "actor": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "ref": {
+                                "type": "string"
+                              },
+                              "via": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "ref",
+                              "actor"
+                            ],
+                            "type": "object"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "useCase": {
+                          "type": "string"
+                        },
+                        "useCases": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "channel": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "evidence": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "commit": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "repository": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "repository",
+                          "path"
+                        ],
+                        "type": "object"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "from": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "provenance": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "technology": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "from",
+                    "to",
+                    "provenance",
+                    "evidence"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "removed": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "business": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "capability": {
+                          "type": "string"
+                        },
+                        "criticality": {
+                          "type": "string"
+                        },
+                        "onFailure": {
+                          "type": "string"
+                        },
+                        "process": {
+                          "type": "string"
+                        },
+                        "projection": {
+                          "type": "string"
+                        },
+                        "purpose": {
+                          "type": "string"
+                        },
+                        "triggers": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "actor": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "ref": {
+                                "type": "string"
+                              },
+                              "via": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "ref",
+                              "actor"
+                            ],
+                            "type": "object"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "useCase": {
+                          "type": "string"
+                        },
+                        "useCases": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "channel": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "evidence": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "commit": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "repository": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "repository",
+                          "path"
+                        ],
+                        "type": "object"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "from": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "provenance": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "technology": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "from",
+                    "to",
+                    "provenance",
+                    "evidence"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "added",
+              "removed"
+            ],
+            "type": "object"
+          },
+          "services": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "changed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "removed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "type": "object"
+          },
+          "systems": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "changed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "removed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "type": "object"
+          },
+          "to": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "domains",
+          "systems",
+          "services",
+          "messages",
+          "channels",
+          "flows",
+          "relationships",
+          "findings"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Find the services that consume (receive) a message: an event's subscribers, or the API service that serves a query or command. Answers the message and its consumers. An unknown message fails with message-not-found. Read-only.",
       "inputSchema": {
         "additionalProperties": false,
@@ -199,6 +1232,292 @@
         "required": [
           "message",
           "producers"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the system context diagram (C4 level 1) of one system: its actors, the systems it depends on (upstream) and those that depend on it (downstream), each with label, technologies and provenance. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "system_id": {
+            "description": "the system id, e.g. inventory-storage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_context_map",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actors": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "downstream": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "provenance": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "relationshipIds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "system": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "technologies": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                }
+              },
+              "required": [
+                "system",
+                "label",
+                "technologies",
+                "provenance",
+                "relationshipIds"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          },
+          "system": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "upstream": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "provenance": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "relationshipIds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "system": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "technologies": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                }
+              },
+              "required": [
+                "system",
+                "label",
+                "technologies",
+                "provenance",
+                "relationshipIds"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "snapshot",
+          "system",
+          "actors",
+          "upstream",
+          "downstream"
         ],
         "type": "object"
       }
@@ -496,6 +1815,281 @@
           "steps",
           "resources",
           "owners"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Summarise the architecture graph through a lens (all, domains, systems, services, teams, message-flow), optionally focused on one \u003ctype\u003e:\u003cid\u003e at depth 1-3: node and edge counts by type and technology and the most connected nodes (inbound + outbound edges), instead of the whole graph. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "description": "optional: hops around the focus, 1 to 3",
+            "type": "integer"
+          },
+          "detail": {
+            "description": "optional: layers shown, 1 to 4 or all (default per lens)",
+            "type": "string"
+          },
+          "focus": {
+            "description": "optional: a resource \u003ctype\u003e:\u003cid\u003e to centre on",
+            "type": "string"
+          },
+          "lens": {
+            "description": "optional: all, domains, systems (default), services, teams or message-flow",
+            "type": "string"
+          },
+          "provenance": {
+            "description": "optional: the provenances of the relationships to draw (catalog, declared, derived, pinned)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "streams": {
+            "description": "optional: the streams of the events and channels to show (events, analytics)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "top": {
+            "description": "optional: how many of the most connected nodes to list, 1 to 50 (default 15)",
+            "type": "integer"
+          },
+          "types": {
+            "description": "optional: the resource types to show",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_graph_summary",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "breadcrumb": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "edgeTypes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "edges": {
+            "type": "integer"
+          },
+          "focus": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "lens": {
+            "type": "string"
+          },
+          "nodeTypes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "nodes": {
+            "type": "integer"
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          },
+          "technologies": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "top": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "findings": {
+                  "type": "integer"
+                },
+                "inbound": {
+                  "type": "integer"
+                },
+                "outbound": {
+                  "type": "integer"
+                },
+                "rank": {
+                  "type": "integer"
+                },
+                "ref": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "ref",
+                "inbound",
+                "outbound",
+                "rank",
+                "findings"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "snapshot",
+          "lens",
+          "nodes",
+          "edges",
+          "nodeTypes",
+          "edgeTypes",
+          "technologies",
+          "top"
         ],
         "type": "object"
       }
@@ -1339,6 +2933,58 @@
           "triggeredBy",
           "flows",
           "owners"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read one item of a collection (domains, systems, services, messages, channels, flows, entities, owners or snapshots) by id: what GET /v1/{collection}/{id} answers. A message is also found by its EventCatalog id and a channel by its address. An unknown id fails with \u003cresource\u003e-not-found. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "description": "the collection: domains, systems, services, messages, channels, flows, entities, owners or snapshots",
+            "type": "string"
+          },
+          "id": {
+            "description": "the item id, e.g. inventory-storage for a system, a CloudEvents type for an event, a snapshot id",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "version": {
+            "description": "optional (messages only): a version the message must carry",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collection",
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "get_resource",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "type": "string"
+          },
+          "resource": true
+        },
+        "required": [
+          "collection",
+          "resource"
         ],
         "type": "object"
       }
@@ -3058,6 +4704,376 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "List what hangs off one item: its relationships (any collection: the EventCatalog Resources table), a system's services or findings, a domain's or an owner's systems, a channel's messages, a message's versions, producers or consumers. Same filters and pagination as list_resources. An unknown parent fails with \u003cresource\u003e-not-found, never an empty list. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "optional filter (systems/findings): a finding code",
+            "type": "string"
+          },
+          "collection": {
+            "description": "the parent's collection: domains, systems, services, messages, channels, flows, entities or owners",
+            "type": "string"
+          },
+          "cursor": {
+            "description": "optional: the nextCursor of the previous page, to continue (the page size then defaults to 100)",
+            "type": "string"
+          },
+          "id": {
+            "description": "the parent's id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "optional filter (systems/services, channels/messages): a service or message kind",
+            "type": "string"
+          },
+          "limit": {
+            "description": "optional: page size 1 to 500; omitted (with no cursor) answers the whole collection",
+            "type": "integer"
+          },
+          "q": {
+            "description": "optional filter (domains/systems): text in the id, name or summary",
+            "type": "string"
+          },
+          "relation": {
+            "description": "relationships (any collection), services or findings (systems), systems (domains, owners), messages (channels), versions, producers or consumers (messages)",
+            "type": "string"
+          },
+          "scope": {
+            "description": "optional filter (domains/systems): internal or external",
+            "type": "string"
+          },
+          "severity": {
+            "description": "optional filter (systems/findings): error, warning or info",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collection",
+          "id",
+          "relation"
+        ],
+        "type": "object"
+      },
+      "name": "list_related",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": true,
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "of": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "relation": {
+            "type": "string"
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          }
+        },
+        "required": [
+          "collection",
+          "id",
+          "relation",
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List one collection of the registry (domains, systems, services, messages, channels, flows, entities, owners, findings or snapshots), with the same filters as REST (domain, system, service, channel, scope, kind, severity, code, q; a filter the collection does not take is invalid-parameter) and opt-in pagination: limit 1-500 answers one page and a nextCursor to pass back as cursor. Messages omit their schemas. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "description": "optional filter (messages): a channel id",
+            "type": "string"
+          },
+          "code": {
+            "description": "optional filter (findings): a finding code such as ORPHAN_EVENT",
+            "type": "string"
+          },
+          "collection": {
+            "description": "the collection: domains, systems, services, messages, channels, flows, entities, owners, findings or snapshots",
+            "type": "string"
+          },
+          "cursor": {
+            "description": "optional: the nextCursor of the previous page, to continue (the page size then defaults to 100)",
+            "type": "string"
+          },
+          "domain": {
+            "description": "optional filter (systems, services, messages): a domain or subdomain id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "optional filter: a service kind (services: api, events, mcp, a2a, web, worker) or a message kind (messages: event, command, query)",
+            "type": "string"
+          },
+          "limit": {
+            "description": "optional: page size 1 to 500; omitted (with no cursor) answers the whole collection",
+            "type": "integer"
+          },
+          "q": {
+            "description": "optional filter (systems, messages): text in the id, name or summary",
+            "type": "string"
+          },
+          "scope": {
+            "description": "optional filter (systems): internal or external",
+            "type": "string"
+          },
+          "service": {
+            "description": "optional filter (messages): a service id",
+            "type": "string"
+          },
+          "severity": {
+            "description": "optional filter (findings): error, warning or info",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "system": {
+            "description": "optional filter (services, messages, findings): a system id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collection"
+        ],
+        "type": "object"
+      },
+      "name": "list_resources",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "type": "string"
+          },
+          "items": {
+            "items": true,
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          }
+        },
+        "required": [
+          "collection",
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "List the systems (one per application / repository / bounded context, plus the external systems they talk to) with their domain, scope, classification, owners, services and the systems they depend on. Filters: domain, scope (internal or external), q. An unknown domain fails with domain-not-found. Read-only.",
       "inputSchema": {
         "additionalProperties": false,
@@ -3558,6 +5574,193 @@
         "required": [
           "snapshot",
           "items"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L3"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Request a fresh import of every source (the ecosystem catalog, each repository's System Assets bundle and contracts/pinned.json), exactly what POST /v1/snapshots does. Answers the pending snapshot; when an import is already pending or running it answers that one instead of queueing another, and a repeated idempotency_key answers the same snapshot (replayed). The import runs in the API's worker within seconds and takes about a minute: poll get_resource(collection = snapshots, id). This WRITES (authority L3): it queues an import, it never changes or deletes a completed snapshot.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "description": "a key you choose for this request (1-128 printable ASCII characters): calling again with the same key answers the same snapshot instead of queueing another import",
+            "type": "string"
+          },
+          "initiated_by": {
+            "description": "optional: the agent or person you act for (recorded on the snapshot request as initiatedBy, via mcp), e.g. agent:ops-agent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "name": "request_snapshot_refresh",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "failureReason": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "initiatedBy": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "via": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "via"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "requestedAt": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "startedAt": {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              "stats": {
+                "additionalProperties": false,
+                "properties": {
+                  "channels": {
+                    "type": "integer"
+                  },
+                  "domains": {
+                    "type": "integer"
+                  },
+                  "entities": {
+                    "type": "integer"
+                  },
+                  "findings": {
+                    "type": "integer"
+                  },
+                  "flows": {
+                    "type": "integer"
+                  },
+                  "messages": {
+                    "type": "integer"
+                  },
+                  "owners": {
+                    "type": "integer"
+                  },
+                  "relationships": {
+                    "type": "integer"
+                  },
+                  "services": {
+                    "type": "integer"
+                  },
+                  "systems": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "domains",
+                  "systems",
+                  "services",
+                  "messages",
+                  "channels",
+                  "flows",
+                  "entities",
+                  "owners",
+                  "relationships",
+                  "findings"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "sources",
+              "status",
+              "requestedAt"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "snapshot",
+          "replayed",
+          "location"
         ],
         "type": "object"
       }

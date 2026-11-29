@@ -8,9 +8,10 @@ Feature: The read-only MCP server
     And an import is requested and run
     And an MCP client connected to the read-only server
 
-  Scenario: the server offers exactly the read-only tools
-    Then the MCP server lists the tools "find_consumers,find_producers,get_flow,get_impact,get_message,get_resources,get_service,get_system,list_channels,list_domains,list_findings,list_systems,search"
-    And every MCP tool is read-only with authority "L1"
+  Scenario: the server offers the curated tools, every read at L1 and one write at L3
+    Then the MCP server lists the tools "diff_snapshots,find_consumers,find_producers,get_context_map,get_flow,get_graph_summary,get_impact,get_message,get_resource,get_resources,get_service,get_system,list_channels,list_domains,list_findings,list_related,list_resources,list_systems,request_snapshot_refresh,search"
+    And every MCP tool but "request_snapshot_refresh" is read-only with authority "L1"
+    And "request_snapshot_refresh" is the one MCP write, with authority "L3"
 
   Scenario: who produces and who consumes an event
     When the agent calls "find_producers" for message "com.warehouse.wms.product-master.product.ProductClassified"

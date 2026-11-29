@@ -12,6 +12,8 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	inboundmcp "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/mcp"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
+	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 )
 
@@ -25,7 +27,11 @@ type mcpWorld struct {
 
 func (m *mcpWorld) connect() error {
 	clientTransport, serverTransport := sdk.NewInMemoryTransports()
-	server := inboundmcp.NewServer(inboundmcp.Deps{Reads: m.w.svc.Reader, Version: "0.1.0-bdd"})
+	refresh, err := usecases.NewSnapshotRequester(m.w.store, system.Clock{}, system.IDs{})
+	if err != nil {
+		return err
+	}
+	server := inboundmcp.NewServer(inboundmcp.Deps{Reads: m.w.svc.Reader, Refresh: refresh, Version: "0.1.0-bdd"})
 	if _, err := server.Connect(ctx, serverTransport, nil); err != nil {
 		return err
 	}
@@ -178,5 +184,6 @@ func registerMCPSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the agent calls "([^"]*)" with id "([^"]*)"$`, m.callWithID)
 	sc.Step(`^the MCP answer equals what the REST use case answers for system "([^"]*)"$`, m.sameAsREST)
 	sc.Step(`^the agent calls "([^"]*)" with arguments '([^']*)'$`, m.callTool)
+	registerMCPParitySteps(sc, m)
 	sc.Step(`^the call fails with "([^"]*)"$`, m.failsWith)
 }

@@ -1,11 +1,16 @@
 // The repo's half of the read-only agent sensor (agent_readonly_fitness_test.go and
 // agent_readonly_methods_fitness_test.go are verbatim copies of
 // templates/architecture/agent_readonly_{fitness,methods_fitness}_test.go.tmpl). Adopted because the
-// MCP charter is READ-ONLY (plan section 6: every tool authority L1, readOnlyHint true).
+// MCP charter was READ-ONLY (ADR 0005); ADR 0007 amends it with exactly ONE write,
+// request_snapshot_refresh (L3), and this config narrows the sensor to that one write: its write
+// verb (RequestImportInitiatedBy) is on agentRepoWriteVerbs like every other write method, and the
+// ONE selector that calls it is the ONLY entry of agentWriteVerbAllowances
+// (mcp_single_write_fitness_test.go proves a second one goes red).
 //
-// The allowlists hold READ identifiers only: the reader constructor and its read models, the
-// not-found and invalid-parameter errors, the migrations and the read-only pool. Never a write use
-// case (RequestImport, PushBundle, ...), the import worker's ports or the bundle store.
+// The allowlists hold READ identifiers, plus the one write's wiring: the snapshot requester
+// constructor, the import queue on its own read-write pool, and the clock and id source a request
+// mints its snapshot with. Never another write use case (PushBundle, RunNextImport, ...), the import
+// worker's ports or the bundle store.
 package architecture
 
 // agentSurfaces is every read-only agent surface of the service: the MCP server (no A2A agent here).
@@ -15,21 +20,37 @@ var agentSurfaces = []agentSurface{
 
 // agentReads is the exact method set of the MCP adapter's Reads seam (inbound/mcp/tools.go).
 var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "GetSystem", "Impact", "ListChannels",
-	"ListDomains", "ListFindings", "ListSystems", "Resources", "Search"}
+	"ListDomains", "ListFindings", "ListSystems", "Resources", "Search",
+	// read parity with REST (ADR 0007)
+	"ListServices", "ListMessages", "ListFlows", "ListEntities", "ListOwners", "GetChannel", "GetEntity", "GetOwner",
+	"ListSnapshots", "GetSnapshot", "Diff", "ContextMap", "Graph", "Relationships", "SystemServices", "SystemFindings",
+	"DomainSystems", "OwnerSystems", "ChannelMessages", "MessageVersions", "MessageProducers", "MessageConsumers"}
 
 // agentGuardedPackages maps the import-path SUFFIX of each guarded package to its allowlist key.
 var agentGuardedPackages = map[string]string{
 	"/internal/application/usecases":       "usecases",
 	"/internal/application/ports":          "ports",
 	"/internal/adapters/outbound/postgres": "postgres",
+	"/internal/adapters/outbound/system":   "system",
 }
 
 // agentAllowedSelectors maps an allowlist key to the identifiers agent sources may reference through it.
 var agentAllowedSelectors = map[string][]string{
 	"usecases": {"NewReader", "Reader", "Latest", "List", "SystemFilter", "FindingFilter", "ResourcesView", "ImpactView",
-		"NotFoundError", "InvalidParameterError", "ErrSnapshotNotFound", "ErrSnapshotNotCompleted"},
-	"ports":    {},
-	"postgres": {"RunMigrations", "NewReadOnlyPool", "NewSnapshots"},
+		"NotFoundError", "InvalidParameterError", "ErrSnapshotNotFound", "ErrSnapshotNotCompleted",
+		// read parity (ADR 0007): read models, filters, pagination and the collection names
+		"ServiceFilter", "MessageFilter", "GraphParams", "GraphView", "ContextMapView", "DiffView", "SnapshotView",
+		"SnapshotRef", "MessageVersions", "MessageParties", "PageRequest", "PageInfo", "NewPageRequest", "PageList",
+		"PageResources", "PageSnapshots", "CollectionDomains", "CollectionSystems", "CollectionServices",
+		"CollectionMessages", "CollectionChannels", "CollectionFlows", "CollectionEntities", "CollectionOwners",
+		// the ONE write's wiring (ADR 0007): the requester; its method is guarded by agentRepoWriteVerbs
+		"NewSnapshotRequester", "SnapshotRequester"},
+	"ports": {},
+	// NewPool + NewImportQueue: the import queue on its own read-write pool (cmd/mcp/refresh.go only,
+	// mcp_single_write_fitness_test.go)
+	"postgres": {"RunMigrations", "NewReadOnlyPool", "NewSnapshots", "NewPool", "NewImportQueue"},
+	// the clock and id source a snapshot request is minted with
+	"system": {"Clock", "IDs"},
 }
 
 // agentForbiddenImports are import-path fragments no agent source may use, and why. The fleet
@@ -45,13 +66,16 @@ var agentForbiddenImports = map[string]string{
 	"/internal/adapters/inbound/http":       "the REST adapter (the inbound adapters are siblings)",
 	"/internal/adapters/outbound/github":    "the import's GitHub fetcher: only cmd/api imports",
 	"/internal/adapters/outbound/appconfig": "the import's application registry: only cmd/api imports",
-	"/internal/adapters/outbound/system":    "the import's clock and id source: a read mints nothing",
 }
 
 // agentRepoWriteVerbs are this service's write METHODS: the import and bundle use cases of
 // usecases.Service and the write half of the snapshot repository.
-var agentRepoWriteVerbs = []string{"RequestImport", "ScheduleImport", "FailStale", "RunNextImport", "PushBundle",
-	"ClaimNext", "SaveCompleted", "SaveFailed", "Prune"}
+var agentRepoWriteVerbs = []string{"RequestImport", "RequestImportInitiatedBy", "ScheduleImport", "FailStale",
+	"RunNextImport", "PushBundle", "ClaimNext", "SaveCompleted", "SaveFailed", "Prune"}
 
-// agentWriteVerbAllowances maps an exact selector expression to why it is not a write. Empty.
-var agentWriteVerbAllowances = map[string]string{}
+// agentWriteVerbAllowances maps an exact selector expression to why it is allowed. Exactly ONE entry:
+// the one write of ADR 0007 (mcp_single_write_fitness_test.go fails on a second).
+var agentWriteVerbAllowances = map[string]string{
+	"d.Refresh.RequestImportInitiatedBy": "request_snapshot_refresh, the ONE write of the MCP surface (ADR 0007): " +
+		"it queues an import through the same use case as POST /v1/snapshots",
+}
