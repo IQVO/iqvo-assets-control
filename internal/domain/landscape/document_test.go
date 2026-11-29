@@ -13,6 +13,14 @@ func TestTypeParts(t *testing.T) {
 	}{
 		{"com.warehouse.wms.inventory-storage.stock.StockAdjusted", "inventory-storage", "stock", "StockAdjusted", true},
 		{"com.retailnetwork.commerce.delivery-promise.promise.PromiseMade", "delivery-promise", "promise", "PromiseMade", true},
+		// the fleet standard's breaking-version suffix stays in the type, not in the event's name
+		{"com.warehouse.wes.network-fulfillment.networkorder.NetworkOrderAcknowledged.v2", "network-fulfillment", "networkorder", "NetworkOrderAcknowledged", true},
+		{"com.warehouse.wms.a.b.Event.v10", "a", "b", "Event", true},
+		{"com.warehouse.wms.a.b.Event.V2", "", "", "", false},
+		{"com.warehouse.wms.a.b.Event.v", "", "", "", false},
+		{"com.warehouse.wms.a.b.Event.v2x", "", "", "", false},
+		{"com.warehouse.wms.a.b.Event.v2.v3", "", "", "", false},
+		{"com.warehouse.wms.a.b.Event.2", "", "", "", false},
 		{"com.warehouse.wms.a.b.lowercase", "", "", "", false},
 		{"org.warehouse.wms.a.b.Event", "", "", "", false},
 		{"com.warehouse.wms.a.b.Event.extra", "", "", "", false},
@@ -55,15 +63,16 @@ func TestStructuralTypes(t *testing.T) {
 	}}
 	msg := Doc{
 		"description": tLost, "summary": tLost, "title": tLost,
-		"payload":  Doc{"allOf": []any{Doc{"$ref": "#/components/S"}, Doc{"$ref": "#/components/S"}}},
-		"headers":  Doc{"type": Doc{"enum": []any{tArchived, "not-a-type", 3}}},
-		"examples": []any{Doc{"payload": Doc{"type": tCounted}}},
-		"loop":     Doc{"$ref": "#/components/Loop"},
-		"junk":     Doc{"type": Doc{"const": "com.warehouse.short"}},
-		"plain":    Doc{"type": "string"},
+		"payload":   Doc{"allOf": []any{Doc{"$ref": "#/components/S"}, Doc{"$ref": "#/components/S"}}},
+		"headers":   Doc{"type": Doc{"enum": []any{tArchived, tShippedV2, "not-a-type", 3}}},
+		"examples":  []any{Doc{"payload": Doc{"type": tCounted}}},
+		"loop":      Doc{"$ref": "#/components/Loop"},
+		"junk":      Doc{"type": Doc{"const": "com.warehouse.short"}},
+		"plain":     Doc{"type": "string"},
+		"malformed": Doc{"type": Doc{"const": "com.warehouse.wms.a.b.Event.v"}},
 	}
 	got := structuralTypes(msg, doc)
-	want := []string{tArchived, tCounted, tCreated, tDeleted}
+	want := []string{tArchived, tCounted, tCreated, tDeleted, tShippedV2}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("structuralTypes = %v, want %v (prose skipped, refs followed once, cycles safe)", got, want)
 	}

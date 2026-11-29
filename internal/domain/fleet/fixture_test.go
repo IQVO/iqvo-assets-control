@@ -14,21 +14,23 @@ import (
 //
 //   domains wms (owned, with subdomain storage) and wes (unowned); services alpha (events,
 //   with a versioned copy), alpha-api (REST) and console (web); events ItemCreated (a
-//   versioned copy and its Analytics twin) and ItemGhost (catalog only: drift); queries
+//   versioned copy and its Analytics twin), ItemShipped.v2 (a breaking version: the unsuffixed
+//   catalog page and its Analytics twin name it) and ItemGhost (catalog only: drift); queries
 //   listItems (GET), createItem (POST: kind mismatch) and purgeItems (DELETE, catalog only);
 //   channel alphaEvents on warehouse.alpha.events; user claudioed; team platform (with an
 //   unknown member); flow intake-flow with branches.
 
 const (
-	tCreated  = "com.warehouse.wms.alpha.item.ItemCreated"
-	tDeleted  = "com.warehouse.wms.alpha.item.ItemDeleted"
-	tArchived = "com.warehouse.wms.alpha.item.ItemArchived"
-	tCounted  = "com.warehouse.wms.alpha.item.ItemCounted"
-	tMissing  = "com.warehouse.wms.alpha.item.ItemMissing"
-	tLost     = "com.warehouse.wms.alpha.item.ItemLost"
-	tDone     = "com.warehouse.wes.beta.task.TaskDone"
-	tWave     = "com.warehouse.wes.work-planning.wave.WaveReleased"
-	tOffer    = "com.retailnetwork.commerce.gamma.offer.OfferPublished"
+	tCreated   = "com.warehouse.wms.alpha.item.ItemCreated"
+	tDeleted   = "com.warehouse.wms.alpha.item.ItemDeleted"
+	tArchived  = "com.warehouse.wms.alpha.item.ItemArchived"
+	tCounted   = "com.warehouse.wms.alpha.item.ItemCounted"
+	tMissing   = "com.warehouse.wms.alpha.item.ItemMissing"
+	tLost      = "com.warehouse.wms.alpha.item.ItemLost"
+	tDone      = "com.warehouse.wes.beta.task.TaskDone"
+	tWave      = "com.warehouse.wes.work-planning.wave.WaveReleased"
+	tOffer     = "com.retailnetwork.commerce.gamma.offer.OfferPublished"
+	tShippedV2 = "com.warehouse.wms.alpha.item.ItemShipped.v2"
 )
 
 func typeConst(t string) landscape.Doc {
@@ -43,6 +45,8 @@ func alphaSpec() landscape.Doc {
 			"warehouse.alpha.events": landscape.Doc{
 				"publish": landscape.Doc{"operationId": "publishAlphaEvents", "summary": "alpha facts", "message": landscape.Doc{"oneOf": []any{
 					landscape.Doc{"$ref": "#/components/messages/Created"},
+					// the breaking version of ItemShipped: the v1 type is no longer published
+					landscape.Doc{"$ref": "#/components/messages/Shipped"},
 					landscape.Doc{"name": "ItemDeleted", "x-no-consumer-reason": "audit only", "payload": landscape.Doc{"properties": landscape.Doc{"type": landscape.Doc{"enum": []any{tDeleted}}}}},
 					typeConst(tArchived),
 					typeConst(tLost),
@@ -52,12 +56,17 @@ func alphaSpec() landscape.Doc {
 			},
 			"warehouse.alpha.analytics": landscape.Doc{
 				"x-no-consumer-reason": "analytics channel",
-				"subscribe":            landscape.Doc{"message": landscape.Doc{"oneOf": []any{typeConst(tCreated), typeConst(tCounted)}}},
+				"subscribe":            landscape.Doc{"message": landscape.Doc{"oneOf": []any{typeConst(tCreated), typeConst(tCounted), typeConst(tShippedV2)}}},
 			},
 		},
-		"components": landscape.Doc{"messages": landscape.Doc{"Created": landscape.Doc{"name": "ItemCreated", "summary": "An item was created.",
-			"description": "Raised on create.", "payload": landscape.Doc{"$ref": "#/components/schemas/Created"}}},
-			"schemas": landscape.Doc{"Created": landscape.Doc{"type": "object", "properties": landscape.Doc{"type": landscape.Doc{"type": "string", "const": tCreated}}}}},
+		"components": landscape.Doc{"messages": landscape.Doc{
+			"Created": landscape.Doc{"name": "ItemCreated", "summary": "An item was created.",
+				"description": "Raised on create.", "payload": landscape.Doc{"$ref": "#/components/schemas/Created"}},
+			"Shipped": landscape.Doc{"name": "ItemShipped", "summary": "An item shipped.", "payload": landscape.Doc{"$ref": "#/components/schemas/Shipped"}},
+		}, "schemas": landscape.Doc{
+			"Created": landscape.Doc{"type": "object", "properties": landscape.Doc{"type": landscape.Doc{"type": "string", "const": tCreated}}},
+			"Shipped": landscape.Doc{"type": "object", "properties": landscape.Doc{"type": landscape.Doc{"type": "string", "const": tShippedV2}}},
+		}},
 	}
 }
 
@@ -220,6 +229,9 @@ func catalogEntries() []landscape.CatalogEntry {
 			"sends": []any{
 				landscape.Doc{"id": "alpha-ItemCreated", "version": "1.2.0", "to": []any{landscape.Doc{"id": "alphaEvents"}}},
 				landscape.Doc{"id": "alpha-ItemCreatedAnalytics", "to": []any{landscape.Doc{"id": "warehouse.alpha.analytics"}}},
+				// the catalog files the breaking version under the unsuffixed page
+				landscape.Doc{"id": "alpha-ItemShipped", "version": "2.0.0", "to": []any{landscape.Doc{"id": "alphaEvents"}}},
+				landscape.Doc{"id": "alpha-ItemShippedAnalytics", "to": []any{landscape.Doc{"id": "warehouse.alpha.analytics"}}},
 				landscape.Doc{"id": "alpha-ItemGhost"},
 				landscape.Doc{"id": "not-in-the-catalog"},
 			},
@@ -236,6 +248,10 @@ func catalogEntries() []landscape.CatalogEntry {
 			landscape.Doc{"id": "alpha-ItemCreated", "version": "1.0.0"}),
 		entry(landscape.EntryEvent, ap+"events/alpha-ItemCreatedAnalytics/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemCreatedAnalytics",
 			"version": "1.2.0"}),
+		entry(landscape.EntryEvent, ap+"events/alpha-ItemShipped/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemShipped",
+			"name": "ItemShipped (v2)", "version": "2.0.0", "summary": "Shipped, settled.", "owners": []any{"claudioed"}}),
+		entry(landscape.EntryEvent, ap+"events/alpha-ItemShippedAnalytics/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemShippedAnalytics",
+			"version": "2.0.0"}),
 		entry(landscape.EntryEvent, ap+"events/alpha-ItemGhost/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemGhost",
 			"name": "ItemGhost", "version": "0.0.1", "summary": "Only the catalog knows it."}),
 		entry(landscape.EntryEvent, "domains/operator-experience/services/console/events/beta-TaskDone/index.mdx", "operator-experience", "console", "",

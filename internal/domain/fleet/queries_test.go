@@ -73,8 +73,10 @@ func TestGraphNodesCarryMetricsAndOwners(t *testing.T) {
 		byID[n.ID] = n
 	}
 	alpha := byID["system:alpha"]
+	// alpha's 7 findings: CATALOG_DRIFT, MISSING_BUNDLE, ORPHAN_EVENT, two ORPHAN_EVENT_REASONED
+	// and, since the versioned type is derived, a third one for ItemShipped.v2
 	same(t, "alpha", []any{alpha.DomainID, alpha.SystemID, alpha.Parent, alpha.Metrics, alpha.Findings},
-		[]any{"wms", "alpha", "domain:wms", GraphMetrics{Inbound: 5, Outbound: 3, Rank: 1}, 6})
+		[]any{"wms", "alpha", "domain:wms", GraphMetrics{Inbound: 5, Outbound: 3, Rank: 1}, 7})
 	same(t, "first node", g.Nodes[0].Ref.Type, TypeDomain)
 	for _, e := range g.Edges {
 		if e.Weight != len(e.RelationshipIDs) || e.ID == "" {
@@ -347,7 +349,7 @@ func TestIndexLookups(t *testing.T) {
 		}
 		same(t, key+" parent", p.Key(), parent)
 	}
-	same(t, "findings of alpha", ix.Findings(Ref{Type: TypeSystem, ID: "alpha"}), 6)
+	same(t, "findings of alpha", ix.Findings(Ref{Type: TypeSystem, ID: "alpha"}), 7) // see TestGraphNodesCarryMetricsAndOwners
 	if _, ok := ix.Resolve("message", "nope"); ok {
 		t.Fatal("unknown message resolved")
 	}

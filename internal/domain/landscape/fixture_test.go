@@ -23,6 +23,8 @@ const (
 	tDone     = "com.warehouse.wes.beta.task.TaskDone"
 	tWave     = "com.warehouse.wes.work-planning.wave.WaveReleased"
 	tOffer    = "com.retailnetwork.commerce.gamma.offer.OfferPublished"
+	// a breaking version of ItemShipped: a new type (fleet CloudEvents standard), the same event
+	tShippedV2 = "com.warehouse.wms.alpha.item.ItemShipped.v2"
 )
 
 func typeConst(t string) Doc {

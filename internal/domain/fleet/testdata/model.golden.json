@@ -47,6 +47,12 @@
           "id": "com.warehouse.wms.alpha.item.ItemLost",
           "version": "1.2.0",
           "name": "ItemLost"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+          "version": "1.2.0",
+          "name": "ItemShipped"
         }
       ],
       "producers": [
@@ -137,6 +143,12 @@
           "id": "com.warehouse.wms.alpha.item.ItemCreated",
           "version": "1.2.0",
           "name": "ItemCreated"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+          "version": "1.2.0",
+          "name": "ItemShipped"
         }
       ],
       "producers": [
@@ -343,12 +355,12 @@
       "counts": {
         "systems": 1,
         "services": 2,
-        "events": 6,
+        "events": 7,
         "commands": 3,
         "queries": 2,
         "channels": 2,
         "flows": 2,
-        "findings": 6
+        "findings": 7
       }
     }
   ],
@@ -397,6 +409,12 @@
           "id": "com.warehouse.wms.alpha.item.ItemLost",
           "version": "1.2.0",
           "name": "ItemLost"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+          "version": "1.2.0",
+          "name": "ItemShipped"
         }
       ]
     },
@@ -803,6 +821,24 @@
         "name": "Alpha"
       },
       "message": "com.warehouse.wms.alpha.item.ItemDeleted is published by alpha on warehouse.alpha.events and no application consumes it; reason: audit only",
+      "evidence": []
+    },
+    {
+      "id": "fnd-4649bbbaa140b3a3",
+      "code": "ORPHAN_EVENT_REASONED",
+      "severity": "info",
+      "subject": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "com.warehouse.wms.alpha.item.ItemShipped.v2 is published by alpha on warehouse.alpha.events and no application consumes it; reason: analytics channel",
       "evidence": []
     },
     {
@@ -2401,6 +2437,88 @@
           "name": "Claudio"
         }
       ]
+    },
+    {
+      "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+      "kind": "event",
+      "catalogId": "alpha-ItemShipped",
+      "name": "ItemShipped",
+      "version": "1.2.0",
+      "versions": [
+        "1.2.0",
+        "2.0.0"
+      ],
+      "summary": "An item shipped.",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "alpha.item",
+        "name": "item"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        },
+        {
+          "type": "channel",
+          "id": "warehouse.alpha.analytics",
+          "name": "warehouse.alpha.analytics"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "noConsumerReason": "analytics channel",
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/events/alpha-ItemShipped/2.0.0"
     }
   ],
   "owners": [
@@ -2693,6 +2811,25 @@
       "evidence": []
     },
     {
+      "id": "rsh-18028961d3febfcd",
+      "type": "owns",
+      "from": {
+        "type": "team",
+        "id": "platform",
+        "name": "platform"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
       "id": "rsh-1a57273281271b12",
       "type": "owns",
       "from": {
@@ -2837,6 +2974,38 @@
         "catalog"
       ],
       "evidence": []
+    },
+    {
+      "id": "rsh-30f9451a13f0ab35",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
     },
     {
       "id": "rsh-37f7de9612d81ee0",
@@ -3191,6 +3360,38 @@
       ]
     },
     {
+      "id": "rsh-68261d112e9d1d4b",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "warehouse.alpha.analytics",
+        "name": "warehouse.alpha.analytics"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
       "id": "rsh-68314e4768178d21",
       "type": "contains",
       "from": {
@@ -3223,6 +3424,25 @@
       },
       "provenance": [
         "declared"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rsh-69d0a4189ac97e7f",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "provenance": [
+        "catalog"
       ],
       "evidence": []
     },
@@ -3356,6 +3576,44 @@
         "derived"
       ],
       "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-77a1ab6e8ddc8806",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
         {
           "repository": "IQVO/ecosystem",
           "commit": "ec0",
@@ -4480,6 +4738,23 @@
           "provenance": [
             "derived"
           ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+            "version": "1.2.0",
+            "name": "ItemShipped"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "provenance": [
+            "catalog",
+            "derived"
+          ]
         }
       ],
       "receives": [
@@ -5065,9 +5340,9 @@
         }
       ],
       "counts": {
-        "sends": 6,
+        "sends": 7,
         "receives": 5,
-        "findings": 6
+        "findings": 7
       }
     },
     {
