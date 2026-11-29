@@ -147,7 +147,10 @@
 .viewer--asyncapi .aui-root .hljs-string { color: #a8e6cf; }
 .viewer--asyncapi .aui-root .hljs-number, .viewer--asyncapi .aui-root .hljs-literal { color: #c7b8ff; }
 
-/* A2A card view (ORD a2a-editor, Tailwind 4 + its --ord-* theme on .a2a-root.ord-ui) */
+/* A2A card view (ORD a2a-editor, Tailwind 4 + its --ord-* theme on .a2a-root.ord-ui). .a2a-root
+   redefines shadcn-style variables (--muted, --border, ...), so the app's --muted is captured on the
+   wrapper first, under a name the library does not use. */
+.viewer--a2a { --app-muted: var(--muted); }
 .viewer--a2a .a2a-root.ord-ui {
   --ord-radius: var(--r);
   --ord-background: var(--white);
@@ -157,7 +160,7 @@
   --ord-secondary: var(--paper);
   --ord-secondary-foreground: var(--ink);
   --ord-muted: var(--paper);
-  --ord-muted-foreground: var(--muted);
+  --ord-muted-foreground: var(--app-muted);
   --ord-accent: var(--paper);
   --ord-accent-foreground: var(--navy);
   --ord-success: var(--deep);

@@ -28,6 +28,9 @@ if (!refs.length) fail("index.html references nothing");
 for (const r of refs) if (!r.startsWith(BASE)) fail(`index.html reference ${r} is not under ${BASE}`);
 if (/<style|style="/.test(html)) fail("inline style in index.html (CSP style-src 'self')");
 if ([...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)].length) fail("inline script in index.html (CSP script-src 'self')");
+// The style nonce (ADR 0008): nginx's sub_filter replaces this placeholder with the response's
+// $request_id, the value style-src names; without it the viewers' <style> tags are refused.
+if ([...html.matchAll(/<meta name="sc-nonce" content="__CSP_NONCE__"/g)].length !== 1) fail("index.html must carry exactly one <meta name=\"sc-nonce\" content=\"__CSP_NONCE__\"> (security-headers.conf substitutes it)");
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
 const server = http.createServer((req, res) => {
