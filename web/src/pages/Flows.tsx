@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { useApi, useSnapshotId } from "../api/hooks";
 import type { Flow, FlowList, FlowStep, Message, MessageList, SystemList } from "../api/types";
+import { LinkSample } from "../components/ContextMap";
 import { ResourcePage } from "../components/ResourcePage";
 import { Async, Num, PageHeader, Pager, RefChips, RefLink, Seg, SLink, TypeBadge, usePaged, withSnapshot } from "../components/ui";
 import { actorLabel, advance, back, GROUP_OPTIONS, groupCount, groupSteps, nextOf, ordered, owningIndex, roots, startWalk, type GroupBy, type Walk } from "../lib/flow";
@@ -34,7 +35,7 @@ export function FlowsIndex() {
         <DomainSelect value={f.get("domain")} onChange={(v) => f.set("domain", v)} />
         <span className="filters__meta">{fl.data ? `${rows.length} of ${fl.data.items.length}` : ""}</span>
       </div>
-      <Async state={fl}>
+      <Async state={fl} skeleton="table">
         {() => (
           <>
             <div className="card card--flush">
@@ -291,7 +292,7 @@ export function FlowPage() {
     setSp(next, { replace: true });
   };
   return (
-    <Async state={fl}>
+    <Async state={fl} skeleton="page">
       {(x) => (
         <ResourcePage
           type="flow"
@@ -320,9 +321,20 @@ export function FlowPage() {
                 {group !== "none" && <span className="muted">{groupCount(groups)} groups</span>}
               </div>
             </div>
+            <ul className="flowlegend" aria-label="Line styles">
+              <li>
+                <LinkSample kind="event" /> event delivered (async)
+              </li>
+              <li>
+                <LinkSample kind="rest" /> calls via REST (sync)
+              </li>
+              <li>
+                <LinkSample kind="actor" /> next step in the same system
+              </li>
+            </ul>
             <div className="flowview">
-              <div className="mini mini--flow" style={height ? { height } : undefined}>
-                <Suspense fallback={null}>
+              <div className="fdiag" style={height ? { height } : undefined}>
+                <Suspense fallback={<div className="sk sk--block sk--dark sk--fill" />}>
                   <FlowDiagram flow={x} groups={groups} walked={walk?.path ?? []} current={walk?.path[walk.path.length - 1]} onOpen={openStep} onHeight={setHeight} />
                 </Suspense>
               </div>

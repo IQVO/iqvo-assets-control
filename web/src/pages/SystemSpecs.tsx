@@ -12,7 +12,7 @@ import type { SpecificationDocumentRef, SpecificationKind, System } from "../api
 import { PrimitivesView, ServerCardView } from "../components/spec/McpView";
 import { RawView, SpecEmpty, SpecHeader, useView } from "../components/spec/SpecFrame";
 import { SpecTabs } from "../components/spec/SpecTabs";
-import { Async, Empty, Loading, Seg, SLink } from "../components/ui";
+import { Async, Empty, Loading, Seg, SLink, TypeBadge } from "../components/ui";
 import { documentsOf, isSpecPage, specPage, type SpecPage } from "../lib/spec";
 import "../styles/spec.css";
 
@@ -132,8 +132,8 @@ export default function SystemSpecs() {
   }
   const meta = specPage(spec);
   return (
-    <article className="specpage">
-      <Async state={sys}>
+    <article className="rpage specpage">
+      <Async state={sys} skeleton="page">
         {(s) => (
           <>
             <header className="rhead">
@@ -147,13 +147,16 @@ export default function SystemSpecs() {
                 <span>{meta.label}</span>
               </div>
               <div className="rhead__title">
-                <h1>
-                  {s.name} <span className="specpage__kind">{meta.label}</span>
-                </h1>
+                <TypeBadge type="system" />
+                <h1>{s.name}</h1>
+                <span className="chip chip--mono specpage__kind">{meta.label}</span>
               </div>
+              {s.summary && <p className="rhead__summary">{s.summary}</p>}
+              <SpecTabs system={s.id} active={spec} />
             </header>
-            <SpecTabs system={s.id} active={spec} />
-            <Async state={list}>{(l) => <PageBody page={spec} items={l.items} system={s} />}</Async>
+            <div className="specpage__body">
+              <Async state={list}>{(l) => <PageBody page={spec} items={l.items} system={s} />}</Async>
+            </div>
           </>
         )}
       </Async>

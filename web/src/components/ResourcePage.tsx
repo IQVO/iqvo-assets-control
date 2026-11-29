@@ -1,8 +1,14 @@
 // The resource page layout shared by every catalog resource, after
 // EventCatalog's docs pages: a header (type badge, name, version picker,
-// owners, badges), the summary, Overview and Resources tabs, and a Quick
-// Reference sidebar with the links (catalog page, Resources, architecture
-// graph, impact).
+// owners, badges), the summary, a row of key counts, Overview and Resources
+// tabs, and a Quick Reference sidebar with the links (catalog page, Resources,
+// architecture graph, impact).
+//
+// Layout (container queries on .rpage, so it follows the space the page really
+// has, not the viewport): wide, the quick reference is a sticky column next to
+// the content from the top; mid-width, a `wide` block (the system context map)
+// takes the full row and the quick reference sits next to the rest; narrow, one
+// column with the quick reference first as a compact grid.
 import { lazy, Suspense, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Ref } from "../api/types";
@@ -15,6 +21,8 @@ import { RefChips, SLink, TypeBadge } from "./ui";
 const EmbeddedGraph = lazy(() => import("./EmbeddedGraph"));
 
 export type QuickRef = { label: string; value: ReactNode };
+/** A key count under the title (links to where the count comes from). */
+export type PageStat = { label: string; value: number | string; to?: string; attn?: boolean };
 
 const IMPACT_TYPES = ["system", "service", "event", "command", "query", "channel"];
 const GRAPH_TYPES = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "user", "team"];
@@ -35,6 +43,9 @@ export function ResourcePage({
   catalogUrl,
   graph = true,
   aside,
+  stats,
+  wide,
+  nav,
   children,
 }: {
   type: string;
@@ -52,6 +63,11 @@ export function ResourcePage({
   catalogUrl?: string;
   graph?: boolean;
   aside?: ReactNode;
+  stats?: PageStat[];
+  /** A block that may take the full width (beside the quick reference only on wide screens). */
+  wide?: ReactNode;
+  /** Page-level navigation at the foot of the header (a system's specification pages). */
+  nav?: ReactNode;
   children: ReactNode;
 }) {
   const [sp, setSp] = useSearchParams();
@@ -112,6 +128,24 @@ export function ResourcePage({
           </div>
         ) : null}
         {summary && <p className="rhead__summary">{summary}</p>}
+        {stats && stats.length > 0 && (
+          <ul className="rstats" aria-label="Key counts">
+            {stats.map((st) => {
+              const body = (
+                <>
+                  <span className="rstats__n">{typeof st.value === "number" ? st.value.toLocaleString("en") : st.value}</span>
+                  <span className="rstats__l">{st.label}</span>
+                </>
+              );
+              return (
+                <li key={st.label} className={st.attn ? "rstats__item rstats__item--attn" : "rstats__item"}>
+                  {st.to ? <SLink to={st.to}>{body}</SLink> : <span>{body}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {nav}
       </header>
       <div className="tabs" role="tablist" aria-label={`${name} sections`}>
         <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected={tab === "overview"} onClick={() => setTab("overview")}>
@@ -121,8 +155,9 @@ export function ResourcePage({
           Resources
         </button>
       </div>
-      <div className="rbody">
-        <div className="rmain" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+      <div className={`rbody${wide && tab === "overview" ? " rbody--wide" : ""}`}>
+        {wide && tab === "overview" && <div className="rwide">{wide}</div>}
+        <div className="rmain fade-in" key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === "resources" ? (
             <ResourcesTable type={type} id={id} />
           ) : (
@@ -134,7 +169,7 @@ export function ResourcePage({
                   <h2 className="section-title" id="arch-title">
                     Architecture
                   </h2>
-                  <Suspense fallback={<div className="mini" />}>
+                  <Suspense fallback={<div className="mini sk-dark" />}>
                     <EmbeddedGraph focus={key} lens={lensFor(type)} name={name} />
                   </Suspense>
                 </section>

@@ -15,12 +15,14 @@ export function SpecLink({ service }: { service: { kind: string; system: { id: s
   return <SLink to={`/systems/${seg(service.system.id)}/${page}`}>{specPage(page).label} specification</SLink>;
 }
 
-/** The system's sections: its overview and one tab per specification page, with document counts. */
+/** The system's pages, at the foot of its header: its overview and one link per specification
+ * page with the number of documents it has (a page without documents is muted, still reachable). */
 export function SpecTabs({ system, active }: { system: string; active: SpecPage | "overview" }) {
   const list = useSpecList(system);
   const count = (p: (typeof SPEC_PAGES)[number]) => list.data?.items.filter((d) => p.kinds.includes(d.kind)).length;
   return (
-    <nav className="spectabs" aria-label="System specifications">
+    <nav className="spectabs" aria-label="System pages">
+      <span className="spectabs__label">Specifications</span>
       <SLink to={`/systems/${seg(system)}`} aria-current={active === "overview" ? "page" : undefined}>
         Overview
       </SLink>
