@@ -22,9 +22,9 @@ export function DomainsIndex() {
   return (
     <>
       <PageHeader eyebrow="Catalog" title="Domains" sub="Business boundaries of the fleet (EventCatalog domains), each with the systems that implement it." />
-      <Async state={d}>
+      <Async state={d} skeleton="cards">
         {(list) => (
-          <div className="grid grid--3">
+          <div className="dgrid dgrid--lg">
             {list.items.map((x) => (
               <article key={x.id} className={`card dcard ${tintClass(x.id)}`} aria-labelledby={`d-${x.id}`}>
                 <h2 id={`d-${x.id}`} className="dcard__name">
@@ -62,7 +62,7 @@ export default function DomainPage() {
   const d = useApi<Domain>(`/v1/domains/${encodeURIComponent(id)}`);
   const systems = useApi<SystemList>("/v1/systems", { domain: id });
   return (
-    <Async state={d}>
+    <Async state={d} skeleton="page">
       {(x) => (
         <ResourcePage
           type={x.parent ? "subdomain" : "domain"}
@@ -72,10 +72,10 @@ export default function DomainPage() {
           owners={x.owners}
           summary={x.summary}
           description={x.description}
+          stats={COUNTS.map(([k, label, base]) => ({ label: label[0].toUpperCase() + label.slice(1), value: x.counts[k], to: k === "findings" ? base : `${base}?domain=${encodeURIComponent(x.id)}`, attn: k === "findings" && x.counts.findings > 0 }))}
           quick={[
             { label: "Parent", value: x.parent ? <DomainChip r={x.parent} /> : undefined },
             { label: "Subdomains", value: x.subdomains.length ? <RefChips refs={x.subdomains} /> : undefined },
-            ...COUNTS.map(([k, label]) => ({ label: label[0].toUpperCase() + label.slice(1), value: x.counts[k].toLocaleString("en") })),
           ]}
         >
           <section className="section" aria-labelledby="sys-title">

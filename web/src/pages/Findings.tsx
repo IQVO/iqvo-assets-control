@@ -27,7 +27,7 @@ export default function Findings() {
   return (
     <>
       <PageHeader eyebrow="Analysis" title="Findings" sub="Drift and consistency facts computed at import time: catalog drift, kind mismatches, orphan events, dangling subscriptions, unowned resources…" />
-      <Async state={all}>
+      <Async state={all} skeleton="table">
         {() => (
           <>
             <div className="codes" role="group" aria-label="Finding codes">
