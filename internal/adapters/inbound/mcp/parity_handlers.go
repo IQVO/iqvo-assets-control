@@ -14,7 +14,7 @@ import (
 // The collections list_resources reads and the filters each one takes (REST's query parameters).
 var collectionFilters = map[string][]string{
 	usecases.CollectionDomains: {}, usecases.CollectionSystems: {"domain", "scope", "q"},
-	usecases.CollectionServices: {"system", "domain", "kind"},
+	usecases.CollectionServices: {"system", "domain", "kind"}, usecases.CollectionContainers: {"system", "service", "kind"},
 	usecases.CollectionMessages: {"kind", "domain", "system", "service", "channel", "q"},
 	usecases.CollectionChannels: {}, usecases.CollectionFlows: {}, usecases.CollectionEntities: {},
 	usecases.CollectionOwners: {}, "findings": {"severity", "code", "system"}, "snapshots": {},
@@ -113,6 +113,9 @@ func (d Deps) readCollection(ctx context.Context, c, sel string, f map[string]st
 	case usecases.CollectionServices:
 		l, err := r.ListServices(ctx, sel, usecases.ServiceFilter{System: f["system"], Domain: f["domain"], Kind: f["kind"]})
 		return listPage(c, l, err, p)
+	case usecases.CollectionContainers:
+		l, err := r.ListContainers(ctx, sel, usecases.ContainerFilter{System: f["system"], Service: f["service"], Kind: f["kind"]})
+		return listPage(c, l, err, p)
 	case usecases.CollectionMessages:
 		l, err := r.ListMessages(ctx, sel, usecases.MessageFilter{Kind: f["kind"], Domain: f["domain"], System: f["system"],
 			Service: f["service"], Channel: f["channel"], Q: f["q"]})
@@ -150,7 +153,7 @@ func (d Deps) snapshotPage(ctx context.Context, p usecases.PageRequest) (resourc
 
 // itemCollections are the collections get_resource reads.
 var itemCollections = []string{usecases.CollectionDomains, usecases.CollectionSystems, usecases.CollectionServices,
-	usecases.CollectionMessages, usecases.CollectionChannels, usecases.CollectionFlows, usecases.CollectionEntities,
+	usecases.CollectionContainers, usecases.CollectionMessages, usecases.CollectionChannels, usecases.CollectionFlows, usecases.CollectionEntities,
 	usecases.CollectionOwners, "snapshots"}
 
 func (d Deps) getResource(ctx context.Context, in getResourceInput) (resourcePayload, error) {
@@ -185,6 +188,8 @@ func (d Deps) readItem(ctx context.Context, c, sel, id, version string) (any, er
 		return r.GetSystem(ctx, sel, id)
 	case usecases.CollectionServices:
 		return r.GetService(ctx, sel, id)
+	case usecases.CollectionContainers:
+		return r.GetContainer(ctx, sel, id)
 	case usecases.CollectionMessages:
 		return r.GetMessage(ctx, sel, id, version)
 	case usecases.CollectionChannels:

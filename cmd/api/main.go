@@ -19,6 +19,7 @@ import (
 	inhttp "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/http"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/appconfig"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/github"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/helm"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/postgres"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
@@ -93,7 +94,8 @@ func wire(cfg config, pool *pgxpool.Pool, log *slog.Logger) (*usecases.Service, 
 		Org: cfg.GitHubOrg, EcosystemRepository: cfg.EcosystemRepository, EcosystemRef: cfg.EcosystemRef})
 	sc := usecases.DefaultConfig()
 	sc.Retention = cfg.Retention
-	return usecases.New(sc, usecases.Deps{Snapshots: repo, Models: repo, Fetcher: fetcher, Registry: registry,
+	return usecases.New(sc, usecases.Deps{Snapshots: repo, Models: repo, Fetcher: fetcher, Charts: fetcher,
+		Renderer: helm.Renderer{}, Registry: registry,
 		Bundles: postgres.NewBundles(pool), Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{}, Log: log})
 }
 

@@ -191,6 +191,20 @@ func (mg *merger) flow(f *Flow) {
 	f.Resources = dedupeRefs(f.Resources)
 }
 
+// EnsureServiceLists gives the services of a model stored before ADR 0009 their empty interface and
+// container lists, so every read answers lists, never null.
+func (m *Model) EnsureServiceLists() {
+	for i := range m.Services {
+		s := &m.Services[i]
+		if s.Interfaces == nil {
+			s.Interfaces = []Interface{}
+		}
+		if s.Containers == nil {
+			s.Containers = []Container{}
+		}
+	}
+}
+
 // dedupeRefs drops the repeated refs of a list, keeping the first.
 func dedupeRefs(refs []Ref) []Ref {
 	out := make([]Ref, 0, len(refs))

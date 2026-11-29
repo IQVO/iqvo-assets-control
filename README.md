@@ -178,13 +178,15 @@ names another, and calls the same use case as the REST route beside it; lists pa
 | `search` | `q`, `snapshot?` | `Search` (`GET /v1/search`) |
 | `list_resources` | `collection`, filters (`domain?`, `system?`, `service?`, `channel?`, `scope?`, `kind?`, `severity?`, `code?`, `q?`), `limit?`, `cursor?`, `snapshot?` | `List*` / `ListSnapshots` (`GET /v1/{collection}`) |
 | `get_resource` | `collection`, `id`, `version?`, `snapshot?` | `Get*` / `GetSnapshot` (`GET /v1/{collection}/{id}`) |
-| `list_related` | `collection`, `id`, `relation`, filters, `limit?`, `cursor?`, `snapshot?` | `Relationships`, `SystemServices`, `SystemFindings`, `DomainSystems`, `OwnerSystems`, `ChannelMessages`, `MessageVersions` / `Producers` / `Consumers` (`GET /v1/{collection}/{id}/{relation}`) |
+| `list_related` | `collection`, `id`, `relation`, filters, `limit?`, `cursor?`, `snapshot?` | `Relationships`, `SystemServices`, `SystemFindings`, `DomainSystems`, `OwnerSystems`, `ChannelMessages`, `ServiceContainers`, `ServiceInterfaces`, `MessageVersions` / `Producers` / `Consumers` (`GET /v1/{collection}/{id}/{relation}`) |
 | `get_context_map` | `system_id`, `snapshot?` | `ContextMap` (`GET /v1/systems/{id}/context-map`) |
 | `get_graph_summary` | `lens?`, `focus?`, `depth?`, `detail?`, `types?`, `provenance?`, `streams?`, `top?`, `snapshot?` | `Graph` (`GET /v1/graph`), summarised |
 | `diff_snapshots` | `snapshot_id`, `against?` | `Diff` (`GET /v1/snapshots/{id}/diff`) |
 | `request_snapshot_refresh` (L3, write) | `idempotency_key`, `initiated_by?` | `SnapshotRequester.RequestImportInitiatedBy` (`POST /v1/snapshots`) |
 | `list_specifications` | `system_id`, `snapshot?` | `ListSpecifications` (`GET /v1/systems/{id}/specifications`) |
 | `get_specification` | `system_id`, `kind`, `source?`, `path?`, `snapshot?` | `GetSpecification` (`GET /v1/systems/{id}/specifications/{kind}`; JSON text, capped at 128 KiB) |
+| `list_containers` | `system?`, `service?`, `kind?`, `snapshot?` | `ListContainers` (`GET /v1/containers`, ADR 0009) |
+| `get_container` | `id`, `snapshot?` | `GetContainer` (`GET /v1/containers/{id}`) |
 
 Resource templates `iqvo-assets-control://systems/{systemId}` and `iqvo-assets-control://systems/{systemId}/specifications/{kind}`; prompt `assess_change_impact(target)`.
 Errors use the REST codes (`system-not-found`, `snapshot-not-found`, `invalid-parameter`, ...). The

@@ -84,7 +84,8 @@ func TestGetSystemServiceAndFlow(t *testing.T) {
 	}
 	var svc fleet.Service
 	h.structured("get_service", `{"id":"product-master-api"}`, &svc)
-	if svc.Kind != fleet.ServiceAPI || svc.System.ID != "product-master" || len(svc.Receives) == 0 {
+	if svc.ID != "product-master" || svc.Kind != fleet.ServiceContext || svc.System.ID != "product-master" || len(svc.Receives) == 0 ||
+		len(svc.Interfaces) != 2 {
 		t.Fatalf("get_service = %+v", svc)
 	}
 	var f fleet.Flow
@@ -149,7 +150,7 @@ func TestGetResourcesAndImpact(t *testing.T) {
 	var rv usecases.ResourcesView
 	h.structured("get_resources", `{"type":"system","id":"product-master"}`, &rv)
 	rels := ids(rv.Items, func(r fleet.ResourcesRow) string { return r.Relationship + " " + r.Resource.ID })
-	contains(t, "resources", rels, "Contains product-master-api", "Depended on by slotting-optimization")
+	contains(t, "resources", rels, "Contains product-master", "Depended on by slotting-optimization")
 	var near, far usecases.ImpactView
 	h.structured("get_impact", `{"target":"system:product-master","depth":1}`, &near)
 	h.structured("get_impact", `{"target":"system:product-master"}`, &far)

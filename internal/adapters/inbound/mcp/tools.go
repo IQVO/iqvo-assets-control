@@ -49,6 +49,11 @@ type Reads interface {
 	MessageVersions(ctx context.Context, snapshot, id string) (usecases.MessageVersions, error)
 	MessageProducers(ctx context.Context, snapshot, id string) (usecases.MessageParties, error)
 	MessageConsumers(ctx context.Context, snapshot, id string) (usecases.MessageParties, error)
+	// the containers (containers.go, ADR 0009)
+	ListContainers(ctx context.Context, snapshot string, f usecases.ContainerFilter) (usecases.List[fleet.Container], error)
+	GetContainer(ctx context.Context, snapshot, id string) (fleet.Container, error)
+	ServiceContainers(ctx context.Context, snapshot, id string, f usecases.ContainerFilter) (usecases.List[fleet.Container], error)
+	ServiceInterfaces(ctx context.Context, snapshot, id string) (usecases.InterfaceList, error)
 }
 
 type snapshotInput struct {
@@ -68,7 +73,7 @@ type systemInput struct {
 }
 
 type serviceInput struct {
-	ID       string `json:"id" jsonschema:"the service id, e.g. inventory-storage (its events) or inventory-storage-api (its REST API)"`
+	ID       string `json:"id" jsonschema:"the service id, the system id e.g. inventory-storage; an interface id such as inventory-storage-api reads the service it belongs to"`
 	Snapshot string `json:"snapshot,omitempty" jsonschema:"optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import"`
 }
 

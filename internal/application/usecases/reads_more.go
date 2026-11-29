@@ -206,10 +206,12 @@ func (s *Reader) Graph(ctx context.Context, sel string, p GraphParams) (GraphVie
 	case "":
 	case "all":
 		q.Detail = -1
+	case "containers":
+		q.Detail = fleet.DetailContainers
 	default:
 		n, err := strconv.Atoi(p.Detail)
 		if err != nil || n < 1 || n > 4 {
-			return GraphView{}, &InvalidParameterError{Name: "detail", Reason: "must be 1, 2, 3, 4 or all"}
+			return GraphView{}, &InvalidParameterError{Name: "detail", Reason: "must be 1, 2, 3, 4, all or containers"}
 		}
 		q.Detail = n
 	}

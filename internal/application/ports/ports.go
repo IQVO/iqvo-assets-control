@@ -72,6 +72,19 @@ type SourceFetcher interface {
 	FetchRepositories(ctx context.Context) ([]landscape.Bundle, []landscape.PinSet, error)
 }
 
+// ChartFetcher reads the Helm chart of every application repository with the platform value
+// files it is deployed with (ADR 0009). A chart that cannot be read is answered with its Error set.
+type ChartFetcher interface {
+	// FetchCharts reads each application's chart at its release tag when releases names one (the
+	// version of its System Assets bundle), at the configured ref otherwise.
+	FetchCharts(ctx context.Context, releases map[string]string) ([]landscape.Chart, error)
+}
+
+// ChartRenderer renders a chart with its value files, in-process (no cluster, no helm binary).
+type ChartRenderer interface {
+	Render(c landscape.Chart) ([]landscape.Manifest, error)
+}
+
 // ApplicationRegistry reads config/applications.yaml (non-context applications and domains).
 type ApplicationRegistry interface {
 	Registry(ctx context.Context) (landscape.Registry, error)

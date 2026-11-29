@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"time"
 
 	"github.com/IQVO/iqvo-assets-control/internal/domain/bundle"
@@ -100,7 +101,7 @@ func (s *Service) RunNextImport(ctx context.Context) (bool, error) {
 		return true, fmt.Errorf("import %s: %w", snap.ID(), err)
 	}
 	stats := snap.Stats()
-	s.d.Log.InfoContext(ctx, "import completed", "snapshot", snap.ID(), "systems", stats.Systems, "services", stats.Services,
+	s.d.Log.InfoContext(ctx, "import completed", "snapshot", snap.ID(), "systems", stats.Systems, "services", stats.Services, "containers", stats.Containers,
 		"messages", stats.Messages, "relationships", stats.Relationships, "findings", stats.Findings)
 	if _, err := s.d.Snapshots.Prune(ctx, s.cfg.Retention); err != nil {
 		return true, fmt.Errorf("prune snapshots: %w", err)
@@ -153,14 +154,59 @@ func (s *Service) collect(ctx context.Context) (fleet.Model, []snapshot.Source, 
 		sources = append(sources, snapshot.Source{Kind: snapshot.SourcePinnedContracts, Repository: p.Repository, Ref: p.Ref,
 			Commit: p.Commit, Path: landscape.PinnedFile})
 	}
-	in := landscape.Inputs{Ecosystem: eco, Registry: registry, Bundles: bundles, Pins: pins}
+	deployments, charts := s.deployments(ctx, bundles)
+	sources = append(sources, charts...)
+	in := landscape.Inputs{Ecosystem: eco, Registry: registry, Bundles: bundles, Pins: pins, Deployments: deployments}
 	l := landscape.Build(in)
 	l.Findings = finding.Evaluate(&l)
 	return fleet.Build(&l, in), sources, nil
 }
 
+// deployments renders the chart of every application (at the release of its GitHub bundle, ADR
+// 0009) and answers them with the sources they were read from. Reading or rendering a chart never
+// fails the import: a failed chart is a deployment with an error (a finding), and when the charts
+// cannot be listed at all the import goes on without containers.
+func (s *Service) deployments(ctx context.Context, bundles []landscape.Bundle) ([]landscape.Deployment, []snapshot.Source) {
+	if s.d.Charts == nil || s.d.Renderer == nil {
+		return nil, nil
+	}
+	releases := map[string]string{}
+	for _, b := range bundles {
+		if !b.Pushed {
+			releases[b.Application] = b.Version
+		}
+	}
+	charts, err := s.d.Charts.FetchCharts(ctx, releases)
+	if err != nil {
+		s.d.Log.WarnContext(ctx, "the charts could not be read: the snapshot derives no containers", "error", err)
+		return nil, nil
+	}
+	var out []landscape.Deployment
+	var sources []snapshot.Source
+	values := map[snapshot.Source]bool{}
+	for _, c := range charts {
+		var manifests []landscape.Manifest
+		var rerr error
+		if c.Error == "" {
+			manifests, rerr = s.d.Renderer.Render(c)
+		}
+		out = append(out, landscape.DeploymentOf(c, manifests, rerr))
+		sources = append(sources, snapshot.Source{Kind: snapshot.SourceHelmChart, Repository: c.Repository, Ref: c.Ref,
+			Commit: c.Commit, Path: c.Path})
+		for _, v := range c.Values {
+			src := snapshot.Source{Kind: snapshot.SourcePlatformValues, Repository: v.Repository, Ref: v.Ref, Commit: v.Commit,
+				Path: path.Dir(v.Path)}
+			if !values[src] {
+				values[src] = true
+				sources = append(sources, src)
+			}
+		}
+	}
+	return out, sources
+}
+
 func statsOf(m *fleet.Model) snapshot.Stats {
-	return snapshot.Stats{Domains: len(m.Domains), Systems: len(m.Systems), Services: len(m.Services),
+	return snapshot.Stats{Domains: len(m.Domains), Systems: len(m.Systems), Services: len(m.Services), Containers: len(m.Containers),
 		Messages: len(m.Messages), Channels: len(m.Channels), Flows: len(m.Flows), Entities: len(m.Entities),
 		Owners: len(m.Owners), Relationships: len(m.Relationships), Findings: len(m.Findings)}
 }
