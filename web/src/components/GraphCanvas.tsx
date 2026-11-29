@@ -204,7 +204,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       hctx.clearRect(0, 0, width, height);
       const s = ui.current;
-      // focus rings: one faint dotted circle per BFS depth
+      // focus rings: one faint dotted circle per BFS depth (the depth chip names them; text here would collide with labels)
       if (s.focus && G().hasNode(s.focus) && s.radii.length > 1) {
         const fa = G().getNodeAttributes(s.focus);
         const c = r.graphToViewport(fa);
@@ -212,10 +212,6 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
         hctx.setLineDash([2, 6]);
         hctx.strokeStyle = "rgba(255,255,255,0.13)";
         hctx.lineWidth = 1;
-        hctx.font = `600 10px ${MONO}`;
-        hctx.fillStyle = "rgba(163,184,199,0.75)";
-        hctx.textAlign = "left";
-        hctx.textBaseline = "alphabetic";
         s.radii.forEach((rad, d) => {
           if (!d || !rad) return;
           const e = r.graphToViewport({ x: fa.x + rad, y: fa.y });
@@ -223,14 +219,6 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
           hctx.beginPath();
           hctx.arc(c.x, c.y, pr, 0, Math.PI * 2);
           hctx.stroke();
-          hctx.lineWidth = 3;
-          hctx.strokeStyle = withAlpha(BG, 0.9);
-          hctx.setLineDash([]);
-          hctx.strokeText(`DEPTH ${d}`, c.x + pr * 0.71 + 6, c.y - pr * 0.71 - 4);
-          hctx.fillText(`DEPTH ${d}`, c.x + pr * 0.71 + 6, c.y - pr * 0.71 - 4);
-          hctx.setLineDash([2, 6]);
-          hctx.strokeStyle = "rgba(255,255,255,0.13)";
-          hctx.lineWidth = 1;
         });
         hctx.restore();
       }

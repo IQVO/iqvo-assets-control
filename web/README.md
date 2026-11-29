@@ -113,6 +113,9 @@ plus 2D canvas layers, its pictograms are `Path2D`s, its layout worker a same-or
 
 ### Architecture graph
 
+![Focus on Inventory Storage, depth 2: dashed event edges, solid REST / other edges](../docs/img/graph-v2/focus-depth2.webp)
+![Systems lens: domains as hulls](../docs/img/graph-v2/systems-map.webp)
+
 - Renderer: sigma.js v3 over a graphology graph (WebGL); the whole fleet (1,600 nodes, 4,500
   relationships on `lens=all`) is drawn, no node cap (a 4,000 safety cap with a notice remains).
 - Edges say how systems talk (owner rule, `src/lib/edgeProgram.ts`, a custom WebGL edge program):
