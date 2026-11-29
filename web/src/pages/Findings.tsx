@@ -1,132 +1,104 @@
 import { useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
-import type { Finding, List } from "../api/types";
-import { appPath, Async, Empty, eventPath, PageHeader, SevBadge, SLink } from "../components/ui";
+import type { Finding, FindingList } from "../api/types";
+import { Async, Empty, PageHeader, Pager, RefLink, SevBadge, TypeBadge, usePaged } from "../components/ui";
 import { evidenceUrl, shortSha } from "../lib/format";
+import { useUrlFilter } from "./Systems";
 
-const SEVS: Finding["severity"][] = ["error", "warning", "info"];
-
-function Subject({ f }: { f: Finding }) {
-  if (f.subjectType === "application") return <SLink to={appPath(f.subjectId)}>{f.subjectId}</SLink>;
-  if (f.subjectType === "event") return <SLink to={eventPath(f.subjectId)}>{f.subjectId.split(".").pop()}</SLink>;
-  return <span className="mono">{f.subjectId}</span>;
-}
+const SEV_ORDER: Record<Finding["severity"], number> = { error: 0, warning: 1, info: 2 };
 
 export default function Findings() {
-  const [sp, setSp] = useSearchParams();
-  const severity = sp.get("severity") ?? "";
-  const code = sp.get("code") ?? "";
-  const application = sp.get("application") ?? "";
-  const all = useApi<List<Finding>>("/v1/findings");
-  const setParam = (k: string, v: string) => {
-    const next = new URLSearchParams(sp);
-    if (v) next.set(k, v);
-    else next.delete(k);
-    setSp(next, { replace: true });
-  };
-  const codes = useMemo(() => [...new Set((all.data?.items ?? []).map((f) => f.code))].sort(), [all.data]);
-  const apps = useMemo(() => [...new Set((all.data?.items ?? []).map((f) => f.applicationId).filter(Boolean) as string[])].sort(), [all.data]);
-  const rows = (all.data?.items ?? []).filter((f) => (!severity || f.severity === severity) && (!code || f.code === code) && (!application || f.applicationId === application));
-  const count = (s: Finding["severity"]) => (all.data?.items ?? []).filter((f) => f.severity === s).length;
-
+  const f = useUrlFilter(["severity", "code", "system", "q"]);
+  const all = useApi<FindingList>("/v1/findings", { system: f.get("system") });
+  const q = f.get("q").toLowerCase();
+  const items = useMemo(
+    () =>
+      (all.data?.items ?? [])
+        .filter((x) => (!f.get("severity") || x.severity === f.get("severity")) && (!f.get("code") || x.code === f.get("code")) && (!q || x.message.toLowerCase().includes(q) || x.subject.id.includes(q)))
+        .sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity] || a.code.localeCompare(b.code) || a.subject.id.localeCompare(b.subject.id)),
+    [all.data, f, q],
+  );
+  const codes = useMemo(() => {
+    const m = new Map<string, { n: number; sev: Finding["severity"] }>();
+    for (const x of all.data?.items ?? []) m.set(x.code, { n: (m.get(x.code)?.n ?? 0) + 1, sev: x.severity });
+    return [...m.entries()].sort((a, b) => SEV_ORDER[a[1].sev] - SEV_ORDER[b[1].sev] || b[1].n - a[1].n);
+  }, [all.data]);
+  const { rows, pager } = usePaged(items, 50);
   return (
     <>
-      <PageHeader eyebrow="Analysis" title="Findings" sub="Drift and consistency facts computed at the end of each import: orphan events, dangling subscriptions, missing bundles, undeclared dependencies, forbidden sibling calls, cross-org events." />
-      <div className="filters" role="search">
-        <div className="field">
-          <span>Severity</span>
-          <div className="seg" role="group" aria-label="Severity">
-            <button type="button" aria-pressed={!severity} onClick={() => setParam("severity", "")}>
-              All
-            </button>
-            {SEVS.map((s) => (
-              <button key={s} type="button" aria-pressed={severity === s} onClick={() => setParam("severity", s)}>
-                {s} <span className="num">{all.data ? count(s) : ""}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <label className="field">
-          <span>Code</span>
-          <select className="select mono" value={code} onChange={(e) => setParam("code", e.target.value)}>
-            <option value="">All codes</option>
-            {codes.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>Application</span>
-          <select className="select" value={application} onChange={(e) => setParam("application", e.target.value)}>
-            <option value="">All applications</option>
-            {apps.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
-        {all.data && (
-          <span className="filters__meta" role="status">
-            {rows.length} of {all.data.items.length}
-          </span>
-        )}
-      </div>
+      <PageHeader eyebrow="Analysis" title="Findings" sub="Drift and consistency facts computed at import time: catalog drift, kind mismatches, orphan events, dangling subscriptions, unowned resources…" />
       <Async state={all}>
-        {() =>
-          rows.length === 0 ? (
-            <Empty title={all.data?.items.length ? "No finding matches" : "No findings"}>{all.data?.items.length ? "Clear a filter to see more." : "The landscape is consistent with every rule."}</Empty>
-          ) : (
-            <div className="card card--flush">
-              <div className="tbl-wrap">
-                <table className="tbl">
-                  <caption className="sr">Findings</caption>
-                  <thead>
-                    <tr>
-                      <th>Severity</th>
-                      <th>Finding</th>
-                      <th className="hide-sm">Subject</th>
-                      <th className="hide-md">Evidence</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.slice(0, 400).map((f) => (
-                      <tr key={f.id}>
-                        <td>
-                          <SevBadge s={f.severity} />
-                        </td>
-                        <td>
-                          <span className="id">{f.code}</span>
-                          <span className="sub">{f.message}</span>
-                        </td>
-                        <td className="hide-sm">
-                          <Subject f={f} />
-                          {f.applicationId && f.applicationId !== f.subjectId && (
-                            <span className="sub">
-                              in <SLink to={appPath(f.applicationId)}>{f.applicationId}</SLink>
-                            </span>
-                          )}
-                        </td>
-                        <td className="hide-md">
-                          {f.evidence.map((e, i) => (
-                            <a key={i} className="sub mono" href={evidenceUrl(e)} target="_blank" rel="noreferrer noopener" title={e.note}>
-                              {e.path}
+        {() => (
+          <>
+            <div className="codes" role="group" aria-label="Finding codes">
+              {codes.map(([code, { n, sev }]) => (
+                <button key={code} type="button" className={`codebtn codebtn--${sev}`} aria-pressed={f.get("code") === code} onClick={() => f.set("code", f.get("code") === code ? "" : code)}>
+                  <span className="mono">{code}</span>
+                  <span className="num">{n}</span>
+                </button>
+              ))}
+            </div>
+            <div className="filters">
+              <label className="field field--grow">
+                <span>Filter</span>
+                <input className="input" value={f.get("q")} placeholder="Message or subject" onChange={(e) => f.set("q", e.target.value)} />
+              </label>
+              <label className="field">
+                <span>Severity</span>
+                <select className="select" value={f.get("severity")} onChange={(e) => f.set("severity", e.target.value)}>
+                  <option value="">All</option>
+                  <option value="error">error</option>
+                  <option value="warning">warning</option>
+                  <option value="info">info</option>
+                </select>
+              </label>
+              {f.get("system") && (
+                <span className="chip">
+                  system {f.get("system")}
+                  <button type="button" className="linkbtn" onClick={() => f.set("system", "")} aria-label="Clear the system filter">
+                    ×
+                  </button>
+                </span>
+              )}
+              <span className="filters__meta">{`${items.length} of ${all.data?.items.length ?? 0}`}</span>
+            </div>
+            {items.length ? (
+              <>
+                <ul className="findings">
+                  {rows.map((x) => (
+                    <li key={x.id} className="finding">
+                      <div className="finding__head">
+                        <SevBadge s={x.severity} />
+                        <span className="mono finding__code">{x.code}</span>
+                        <TypeBadge type={x.subject.type} />
+                        <RefLink r={x.subject} />
+                        {x.system && x.system.id !== x.subject.id && (
+                          <span className="muted">
+                            in <RefLink r={x.system} />
+                          </span>
+                        )}
+                      </div>
+                      <p>{x.message}</p>
+                      {x.evidence.length > 0 && (
+                        <p className="evid">
+                          {x.evidence.map((e, i) => (
+                            <a key={i} href={evidenceUrl(e)} target="_blank" rel="noreferrer" title={e.note}>
+                              {e.repository.replace(/^IQVO\//, "")}/{e.path}
                               {e.commit ? `@${shortSha(e.commit)}` : ""}
                             </a>
                           ))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {rows.length > 400 && <p className="asset__empty">Showing the first 400 of {rows.length}; narrow the filters.</p>}
-            </div>
-          )
-        }
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <Pager label="Findings" {...pager} />
+              </>
+            ) : (
+              <Empty title="No findings match">Clear a filter to see more.</Empty>
+            )}
+          </>
+        )}
       </Async>
     </>
   );

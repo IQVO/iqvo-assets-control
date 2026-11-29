@@ -16,7 +16,9 @@
     "test:watch": "vitest",
     "fixtures": "node scripts/build-fixtures.mjs",
     "verify:base": "node scripts/verify-base.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "gen:types": "openapi-typescript ../apis/openapi.yaml --root-types --root-types-no-schema-prefix -o src/api/types.ts",
+    "check:types": "node scripts/check-types.mjs"
   },
   "dependencies": {
     "cytoscape": "^3.33.1",
@@ -36,11 +38,17 @@
     "@vitejs/plugin-react": "^6.1.0",
     "jsdom": "^30.0.1",
     "msw": "^2.15.0",
+    "openapi-typescript": "^7.13.0",
     "oxlint": "^1.79.0",
     "playwright": "^1.62.1",
     "typescript": "~6.0.2",
     "vite": "^8.3.3",
     "vitest": "^5.0.3",
     "yaml": "^2.8.1"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

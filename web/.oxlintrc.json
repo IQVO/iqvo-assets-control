@@ -8,5 +8,5 @@
     "react/set-state-in-effect": "off",
     "jsx-a11y/prefer-tag-over-role": "off"
   },
-  "ignorePatterns": ["dist", "dist-mock", "dist-base", "src/mocks/fixtures.json"]
+  "ignorePatterns": ["dist", "dist-mock", "dist-base", "src/mocks/fixtures.json", "src/api/types.ts"]
 }

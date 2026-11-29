@@ -2,25 +2,26 @@ import { lazy, Suspense, useState, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router-dom";
 import { Shell } from "./components/Shell";
 import { Loading, PageHeader, SLink } from "./components/ui";
-import ApplicationDetail from "./pages/ApplicationDetail";
-import Applications from "./pages/Applications";
-import DomainPage, { DomainsIndex } from "./pages/Domains";
-import EventDetail from "./pages/EventDetail";
-import Events from "./pages/Events";
-import Findings from "./pages/Findings";
-import ImpactPage from "./pages/Impact";
-import Overview from "./pages/Overview";
-import Snapshots from "./pages/Snapshots";
 import { routerBasename } from "./config";
+import { ChannelPage, ChannelsIndex, EntitiesIndex, EntityPage, OwnerPage, OwnersIndex } from "./pages/Catalog";
+import DomainPage, { DomainsIndex } from "./pages/Domains";
+import Findings from "./pages/Findings";
+import { FlowPage, FlowsIndex } from "./pages/Flows";
+import ImpactPage from "./pages/Impact";
+import MessagePage, { MessagesIndex } from "./pages/Messages";
+import Overview from "./pages/Overview";
+import ServicePage, { ServicesIndex } from "./pages/Services";
+import Snapshots from "./pages/Snapshots";
+import SystemPage, { SystemsIndex } from "./pages/Systems";
 
-// The graph route carries Cytoscape + layouts: code-split so the rest of the
-// app never downloads it.
+// The architecture graph carries Cytoscape + layouts: code-split so the rest
+// of the app downloads it only when a graph is drawn.
 const GraphPage = lazy(() => import("./pages/GraphPage"));
 
 function NotFound() {
   return (
     <div className="notfound">
-      <PageHeader eyebrow="404" title="Nothing here" sub="This page does not exist in the landscape." />
+      <PageHeader eyebrow="404" title="Nothing here" sub="This page does not exist in the catalog." />
       <SLink className="btn btn--solid" to="/">
         Back to the overview
       </SLink>
@@ -28,28 +29,35 @@ function NotFound() {
   );
 }
 
-const page = (el: ReactNode) => el;
+const lazyPage = (el: ReactNode) => <Suspense fallback={<div className="content"><Loading label="Loading the graph" /></div>}>{el}</Suspense>;
 
 export const routes: RouteObject[] = [
   {
     path: "/",
     element: <Shell />,
     children: [
-      { index: true, element: page(<Overview />) },
-      {
-        path: "graph",
-        element: (
-          <Suspense fallback={<div className="content"><Loading label="Loading the graph" /></div>}>
-            <GraphPage />
-          </Suspense>
-        ),
-      },
-      { path: "applications", element: <Applications /> },
-      { path: "applications/:id", element: <ApplicationDetail /> },
-      { path: "events", element: <Events /> },
-      { path: "events/:type", element: <EventDetail /> },
+      { index: true, element: <Overview /> },
+      { path: "graph", element: lazyPage(<GraphPage />) },
       { path: "domains", element: <DomainsIndex /> },
       { path: "domains/:id", element: <DomainPage /> },
+      { path: "systems", element: <SystemsIndex /> },
+      { path: "systems/:id", element: <SystemPage /> },
+      { path: "services", element: <ServicesIndex /> },
+      { path: "services/:id", element: <ServicePage /> },
+      { path: "events", element: <MessagesIndex key="event" kind="event" /> },
+      { path: "events/:id", element: <MessagePage /> },
+      { path: "commands", element: <MessagesIndex key="command" kind="command" /> },
+      { path: "commands/:id", element: <MessagePage /> },
+      { path: "queries", element: <MessagesIndex key="query" kind="query" /> },
+      { path: "queries/:id", element: <MessagePage /> },
+      { path: "channels", element: <ChannelsIndex /> },
+      { path: "channels/:id", element: <ChannelPage /> },
+      { path: "flows", element: <FlowsIndex /> },
+      { path: "flows/:id", element: <FlowPage /> },
+      { path: "entities", element: <EntitiesIndex /> },
+      { path: "entities/:id", element: <EntityPage /> },
+      { path: "owners", element: <OwnersIndex /> },
+      { path: "owners/:id", element: <OwnerPage /> },
       { path: "impact", element: <ImpactPage /> },
       { path: "findings", element: <Findings /> },
       { path: "snapshots", element: <Snapshots /> },

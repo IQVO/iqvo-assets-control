@@ -13,7 +13,8 @@ let scenario: MockScenario = "normal";
 export const setScenario = (s: MockScenario) => {
   scenario = s;
 };
-export const server = setupServer(...createHandlers(fixtures as unknown as Fixtures, { base: API, scenario: () => scenario }));
+export const fx = fixtures as unknown as Fixtures;
+export const server = setupServer(...createHandlers(fx, { base: API, scenario: () => scenario }));
 
 // jsdom gaps
 class RO {
@@ -25,6 +26,7 @@ class RO {
 if (!window.matchMedia) {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as typeof window.matchMedia;
 }
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 beforeEach(() => {

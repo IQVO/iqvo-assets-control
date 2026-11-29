@@ -1,4 +1,4 @@
-import type { Evidence, Relation } from "../api/types";
+import type { Evidence, Provenance, ResourceType, ServiceKind } from "../api/types";
 
 export function relativeTime(iso?: string, now = Date.now()): string {
   if (!iso) return "—";
@@ -52,19 +52,38 @@ export function plural(n: number, one: string, many = `${one}s`) {
 /** Short CloudEvents type: drop the "com.<org>." prefix for dense lists. */
 export const shortType = (t: string) => t.replace(/^com\.(warehouse|retailnetwork)\./, "");
 
-export function relationLabel(r: Relation): string {
-  const op = r.operation;
-  if (r.technology === "event") return op.channel ?? op.assetId;
-  if (op.method && op.path) return `${op.method} ${op.path}`;
-  return op.operationId ? `${op.assetId}#${op.operationId}` : op.assetId;
-}
+export const TYPE_LABEL: Record<ResourceType, [string, string]> = {
+  domain: ["Domain", "Domains"],
+  subdomain: ["Subdomain", "Subdomains"],
+  system: ["System", "Systems"],
+  service: ["Service", "Services"],
+  event: ["Event", "Events"],
+  command: ["Command", "Commands"],
+  query: ["Query", "Queries"],
+  channel: ["Channel", "Channels"],
+  flow: ["Flow", "Flows"],
+  entity: ["Entity", "Entities"],
+  user: ["User", "Users"],
+  team: ["Team", "Teams"],
+  actor: ["Actor", "Actors"],
+};
+export const typeLabel = (t: string, many = false) => TYPE_LABEL[t as ResourceType]?.[many ? 1 : 0] ?? t;
 
-export const TECH_LABEL: Record<Relation["technology"], string> = { rest: "REST", event: "Event", mcp: "MCP", a2a: "A2A" };
-export const PROV_LABEL: Record<Relation["provenance"], string> = { declared: "declared", derived: "derived", pinned: "pinned" };
-export const KIND_LABEL: Record<string, string> = {
+export const PROV_LABEL: Record<Provenance, string> = { catalog: "catalog", declared: "declared", derived: "derived", pinned: "pinned" };
+export const PROV_TITLE: Record<Provenance, string> = {
+  catalog: "EventCatalog front matter (ecosystem)",
+  declared: "Declared in a System Assets bundle",
+  derived: "Derived from the ecosystem's spec copies",
+  pinned: "A consumer's contracts/pinned.json",
+};
+export const PROVS: Provenance[] = ["catalog", "declared", "derived", "pinned"];
+export const TECH_LABEL: Record<string, string> = { rest: "REST", event: "Event", mcp: "MCP", a2a: "A2A" };
+export const SERVICE_KIND_LABEL: Record<ServiceKind, string> = { api: "API", events: "Events", mcp: "MCP", a2a: "A2A", web: "Web", worker: "Worker" };
+export const SYSTEM_KIND_LABEL: Record<string, string> = {
   "bounded-context": "Bounded context",
   experience: "Experience",
   agent: "Agent",
   platform: "Platform",
   "test-double": "Test double",
 };
+

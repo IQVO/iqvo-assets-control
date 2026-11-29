@@ -1,23 +1,26 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
-import type { Finding, List, Snapshot, SnapshotRef } from "../api/types";
+import type { FindingList, SnapshotList } from "../api/types";
 import { ageHours, relativeTime, shortSha } from "../lib/format";
 import mark from "../assets/img/iqvo-mark.svg";
-import { IconApps, IconDomains, IconEvents, IconFindings, IconGraph, IconImpact, IconMenu, IconOverview, IconSearch, IconSnapshots } from "./Icons";
+import {
+  IconChannels, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconImpact, IconMenu, IconOverview,
+  IconOwners, IconQueries, IconSearch, IconServices, IconSnapshots, IconSystems,
+} from "./Icons";
 import { SearchDialog, useSlashShortcut } from "./Search";
 import { withSnapshot } from "./ui";
-
-type SnapshotList = { snapshot?: SnapshotRef; items: Snapshot[] };
 
 export function useSnapshots() {
   return useApi<SnapshotList>("/v1/snapshots", {}, { snapshot: false });
 }
 
-function NavItem({ to, icon, children, count }: { to: string; icon: ReactNode; children: ReactNode; count?: ReactNode }) {
+function NavItem({ to, icon, children, count, match }: { to: string; icon: ReactNode; children: ReactNode; count?: ReactNode; match?: string }) {
   const [sp] = useSearchParams();
+  const loc = useLocation();
+  const active = match ? loc.pathname.startsWith(match) : undefined;
   return (
-    <NavLink to={withSnapshot(to, sp.get("snapshot"))} end={to === "/"}>
+    <NavLink to={withSnapshot(to, sp.get("snapshot"))} end={to === "/"} aria-current={active ? "page" : undefined}>
       {icon}
       <span>{children}</span>
       {count}
@@ -26,7 +29,7 @@ function NavItem({ to, icon, children, count }: { to: string; icon: ReactNode; c
 }
 
 function FindingsCount() {
-  const f = useApi<List<Finding>>("/v1/findings", { severity: "error,warning" });
+  const f = useApi<FindingList>("/v1/findings", { severity: "error,warning" });
   const n = f.data?.items.length ?? 0;
   if (!n) return null;
   return (
@@ -92,10 +95,7 @@ export function Shell() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [navOpen]);
-  const bleed = loc.pathname.startsWith("/graph");
-  const snaps = useSnapshots();
-  const latest = snaps.data?.items.find((s) => s.status === "completed");
-
+  const bleed = loc.pathname === "/graph";
   return (
     <div className="app" data-nav={navOpen ? "open" : "closed"}>
       <a className="skip" href="#main">
@@ -118,21 +118,43 @@ export function Shell() {
           </span>
         </a>
         <nav className="nav" aria-label="Sections">
-          <span className="nav__label">Landscape</span>
           <NavItem to="/" icon={<IconOverview />}>
             Overview
           </NavItem>
           <NavItem to="/graph" icon={<IconGraph />}>
-            Graph
+            Architecture graph
           </NavItem>
+          <span className="nav__label">Catalog</span>
           <NavItem to="/domains" icon={<IconDomains />}>
             Domains
           </NavItem>
-          <NavItem to="/applications" icon={<IconApps />}>
-            Applications
+          <NavItem to="/systems" icon={<IconSystems />}>
+            Systems
           </NavItem>
+          <NavItem to="/services" icon={<IconServices />}>
+            Services
+          </NavItem>
+          <span className="nav__label nav__label--sub">Messages</span>
           <NavItem to="/events" icon={<IconEvents />}>
             Events
+          </NavItem>
+          <NavItem to="/commands" icon={<IconCommands />}>
+            Commands
+          </NavItem>
+          <NavItem to="/queries" icon={<IconQueries />}>
+            Queries
+          </NavItem>
+          <NavItem to="/channels" icon={<IconChannels />}>
+            Channels
+          </NavItem>
+          <NavItem to="/flows" icon={<IconFlows />}>
+            Flows
+          </NavItem>
+          <NavItem to="/entities" icon={<IconEntities />}>
+            Entities
+          </NavItem>
+          <NavItem to="/owners" icon={<IconOwners />}>
+            Owners
           </NavItem>
           <span className="nav__label">Analysis</span>
           <NavItem to="/impact" icon={<IconImpact />}>
@@ -147,11 +169,6 @@ export function Shell() {
         </nav>
         <div className="side__foot">
           <span>Read from contracts in git, never from the cluster.</span>
-          {latest && (
-            <span className="mono">
-              latest {latest.id} · {relativeTime(latest.completedAt)}
-            </span>
-          )}
         </div>
       </aside>
       {navOpen && <button type="button" className="scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} />}
@@ -173,7 +190,7 @@ export function Shell() {
           </a>
           <button type="button" className="search-trigger" onClick={openSearch} aria-label="Search (press /)">
             <IconSearch />
-            <span>Search applications, events, operations…</span>
+            <span>Search systems, services, events, commands, queries…</span>
             <kbd>/</kbd>
           </button>
           <SnapshotSelect />

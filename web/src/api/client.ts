@@ -1,17 +1,22 @@
 import { config } from "../config";
 import type { Problem } from "./types";
 
+/** An RFC 9457 problem as received (a network failure has no type or code). */
+export type ApiProblem = Partial<Problem> & { title: string };
+
 export class ApiError extends Error {
   readonly status: number;
-  readonly problem: Problem;
-  constructor(status: number, problem: Problem) {
+  readonly problem: ApiProblem;
+  constructor(status: number, problem: ApiProblem) {
     super(problem.title);
     this.status = status;
     this.problem = problem;
   }
-  /** The backend answers 404 on every read until a first import completed. */
+  /** The backend answers 404 snapshot-not-found on every read until a first import completed. */
   get isNoSnapshot(): boolean {
-    return this.status === 404 && /no (completed )?snapshot/i.test(`${this.problem.title} ${this.problem.detail ?? ""}`);
+    if (this.status !== 404) return false;
+    if (this.problem.code) return this.problem.code === "snapshot-not-found";
+    return /no (completed )?snapshot/i.test(`${this.problem.title} ${this.problem.detail ?? ""}`);
   }
 }
 
@@ -28,7 +33,7 @@ export function buildUrl(path: string, params: Params = {}): string {
 }
 
 async function toError(res: Response): Promise<ApiError> {
-  let problem: Problem = { title: `HTTP ${res.status}`, status: res.status };
+  let problem: ApiProblem = { title: `HTTP ${res.status}`, status: res.status };
   try {
     const type = res.headers.get("content-type") ?? "";
     if (type.includes("json")) {

@@ -50,6 +50,8 @@ const CSP =
 export default defineConfig({
   base: BASE,
   plugins: [react(), mswWorker()],
+  // The graph layout runs in a module worker (src/lib/layout.worker.ts).
+  worker: { format: "es" },
   build: {
     target: "es2023",
     sourcemap: false,
@@ -69,7 +71,12 @@ export default defineConfig({
     },
   },
   // `npm run dev` (no mock): /api goes to Kong on localhost:8000 (or API_PROXY).
-  server: { proxy: MOCK ? undefined : { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true } } },
+  // API_STRIP=1 drops the Kong prefix, for a backend run locally (go run ./cmd/api, API_PROXY=http://localhost:18081).
+  server: {
+    proxy: MOCK
+      ? undefined
+      : { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true, rewrite: process.env.API_STRIP ? (p: string) => p.replace(/^\/api\/iqvo-assets-control/, "") : undefined } },
+  },
   // `vite preview` serves the built bundle with the production CSP so a
   // CSP violation shows up in local QA, not first in the cluster.
   preview: { headers: { "Content-Security-Policy": CSP } },

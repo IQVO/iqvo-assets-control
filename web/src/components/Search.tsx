@@ -1,37 +1,122 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
-import type { List, SearchItem } from "../api/types";
 import { useSnapshotId } from "../api/hooks";
+import type { SearchHit, SearchList } from "../api/types";
+import { typeLabel } from "../lib/format";
+import { refPath } from "../lib/paths";
 import { IconSearch } from "./Icons";
-import { appPath, domainPath, eventPath, impactPath, withSnapshot } from "./ui";
+import { withSnapshot } from "./ui";
 
-const GROUPS: { type: SearchItem["type"]; label: string }[] = [
-  { type: "application", label: "Applications" },
-  { type: "event", label: "Event types" },
-  { type: "domain", label: "Domains" },
-  { type: "operation", label: "Operations" },
-];
+const ORDER = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "flow", "user", "team"];
 
-export function targetOf(item: SearchItem): string {
-  switch (item.type) {
-    case "application":
-      return appPath(item.id);
-    case "event":
-      return eventPath(item.id);
-    case "domain":
-      return domainPath(item.id);
-    default:
-      return impactPath(`operation:${item.id}`);
-  }
+/** GET /v1/search, debounced; optionally restricted to some resource types. */
+export function useSearch(q: string, enabled = true, types?: string[]) {
+  const [items, setItems] = useState<SearchHit[]>([]);
+  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const snapshot = useSnapshotId();
+  const typeKey = types?.join(",") ?? "";
+  useEffect(() => {
+    const term = q.trim();
+    if (!enabled || !term) {
+      setItems([]);
+      setStatus("idle");
+      return;
+    }
+    const ctrl = new AbortController();
+    setStatus("loading");
+    const t = setTimeout(() => {
+      api
+        .get<SearchList>("/v1/search", { q: term, snapshot }, ctrl.signal)
+        .then((r) => {
+          const only = typeKey ? typeKey.split(",") : undefined;
+          setItems(only ? r.items.filter((h) => only.includes(h.type)) : r.items);
+          setStatus("idle");
+        })
+        .catch((e: Error) => {
+          if (e.name !== "AbortError") setStatus("error");
+        });
+    }, 120);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [q, enabled, snapshot, typeKey]);
+  return { items, status };
+}
+
+/** A search combobox (input + listbox) that hands the picked hit back. */
+export function SearchBox({ onPick, placeholder, label, types, dark, autoFocus, limit = 30 }: { onPick: (h: SearchHit) => void; placeholder: string; label: string; types?: string[]; dark?: boolean; autoFocus?: boolean; limit?: number }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const { items, status } = useSearch(q, true, types);
+  const shown = items.slice(0, limit);
+  const id = useId();
+  const pick = (h: SearchHit) => {
+    setQ("");
+    setOpen(false);
+    onPick(h);
+  };
+  return (
+    <div className={`sbox${dark ? " sbox--dark" : ""}`}>
+      <IconSearch />
+      <input
+        className="input"
+        value={q}
+        placeholder={placeholder}
+        aria-label={label}
+        role="combobox"
+        aria-expanded={open && shown.length > 0}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={open && shown[active] ? `${id}-${active}` : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened on purpose by the user
+        autoFocus={autoFocus}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+          setActive(0);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((a) => Math.min(a + 1, shown.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((a) => Math.max(a - 1, 0));
+          } else if (e.key === "Enter" && shown[active]) {
+            e.preventDefault();
+            pick(shown[active]);
+          } else if (e.key === "Escape") setOpen(false);
+        }}
+      />
+      {open && q.trim() && (
+        <div className="sbox__list" id={`${id}-list`} role="listbox" aria-label={`${label} results`}>
+          {status === "idle" && !shown.length && <p className="sbox__empty">Nothing matches “{q.trim()}”.</p>}
+          {status === "error" && <p className="sbox__empty">Search failed.</p>}
+          {shown.map((h, i) => (
+            <div key={`${h.type}:${h.id}`} id={`${id}-${i}`} role="option" tabIndex={-1} aria-selected={i === active} className="result" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)} onKeyDown={(e) => e.key === "Enter" && pick(h)} onMouseEnter={() => setActive(i)}>
+              <span className={`dot dot--${h.type}`} aria-hidden="true" />
+              <span className="result__label">{h.label}</span>
+              <span className="result__type">{typeLabel(h.type)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Global search (GET /v1/search). Opened with "/" or the top-bar button. */
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState("");
-  const [items, setItems] = useState<SearchItem[]>([]);
   const [active, setActive] = useState(0);
-  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const { items, status } = useSearch(q, open);
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const snapshot = useSnapshotId();
@@ -44,41 +129,24 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
     return () => restore.current?.focus?.();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const term = q.trim();
-    if (!term) {
-      setItems([]);
-      setStatus("idle");
-      return;
+  const groups = useMemo(() => {
+    const out: { type: string; hits: SearchHit[] }[] = [];
+    for (const t of ORDER) {
+      const hits = items.filter((i) => i.type === t).slice(0, 8);
+      if (hits.length) out.push({ type: t, hits });
     }
-    const ctrl = new AbortController();
-    setStatus("loading");
-    const t = setTimeout(() => {
-      api
-        .get<List<SearchItem>>("/v1/search", { q: term, snapshot }, ctrl.signal)
-        .then((r) => {
-          setItems(r.items);
-          setActive(0);
-          setStatus("idle");
-        })
-        .catch((e: Error) => {
-          if (e.name !== "AbortError") setStatus("error");
-        });
-    }, 120);
-    return () => {
-      clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [q, open, snapshot]);
-
-  const ordered = useMemo(() => GROUPS.flatMap((g) => items.filter((i) => i.type === g.type)), [items]);
+    return out;
+  }, [items]);
+  const ordered = useMemo(() => groups.flatMap((g) => g.hits), [groups]);
+  useEffect(() => setActive(0), [items]);
   if (!open) return null;
 
-  const go = (item: SearchItem) => {
+  const go = (h: SearchHit) => {
+    const to = refPath(h);
+    if (!to) return;
     onClose();
     setQ("");
-    navigate(withSnapshot(targetOf(item), snapshot));
+    navigate(withSnapshot(to, snapshot));
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -100,7 +168,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-label="Search the landscape">
+      <div className="dialog" role="dialog" aria-modal="true" aria-label="Search the catalog">
         <div className="dialog__input">
           <IconSearch />
           <input
@@ -108,7 +176,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
             onKeyDown={onKey}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Applications, CloudEvents types, domains, operations…"
+            placeholder="Domains, systems, services, events, commands, queries, channels, flows…"
             aria-label="Search"
             role="combobox"
             aria-expanded={ordered.length > 0}
@@ -122,25 +190,26 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         <div className="dialog__results" id="search-results" role="listbox" aria-label="Results">
           {status === "error" && <p className="dialog__empty">Search failed. Try again.</p>}
           {q.trim() && status === "idle" && ordered.length === 0 && <p className="dialog__empty">Nothing matches “{q.trim()}”.</p>}
-          {!q.trim() && <p className="dialog__empty">Type to search. Try an application id, an event name such as <code>StockAdjusted</code>, or an operationId.</p>}
-          {GROUPS.map((g) => {
-            const group = items.filter((i) => i.type === g.type);
-            if (!group.length) return null;
-            return (
-              <div key={g.type} role="group" aria-label={g.label}>
-                <div className="dialog__group">{g.label}</div>
-                {group.map((it) => {
-                  const me = ordered.indexOf(it);
-                  return (
-                    <div key={`${it.type}:${it.id}`} id={`sr-${me}`} role="option" tabIndex={-1} aria-selected={me === active} className="result" onMouseEnter={() => setActive(me)} onClick={() => go(it)} onKeyDown={(e) => e.key === "Enter" && go(it)}>
-                      <span className="result__label">{it.label}</span>
-                      <span className="result__id">{it.id}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+          {!q.trim() && (
+            <p className="dialog__empty">
+              Type to search. Try a system such as <code>inventory-storage</code>, an event such as <code>StockReserved</code>, or an operationId.
+            </p>
+          )}
+          {groups.map((g) => (
+            <div key={g.type} role="group" aria-label={typeLabel(g.type, true)}>
+              <div className="dialog__group">{typeLabel(g.type, true)}</div>
+              {g.hits.map((it) => {
+                const me = ordered.indexOf(it);
+                return (
+                  <div key={`${it.type}:${it.id}`} id={`sr-${me}`} role="option" tabIndex={-1} aria-selected={me === active} className="result" onMouseEnter={() => setActive(me)} onClick={() => go(it)} onKeyDown={(e) => e.key === "Enter" && go(it)}>
+                    <span className={`dot dot--${it.type}`} aria-hidden="true" />
+                    <span className="result__label">{it.label}</span>
+                    <span className="result__id">{it.id}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
         <div className="dialog__foot">
           <span>
