@@ -37,7 +37,7 @@ export function ServicesIndex() {
         </label>
         <span className="filters__meta">{s.data ? `${rows.length} of ${s.data.items.length}` : ""}</span>
       </div>
-      <Async state={s}>
+      <Async state={s} skeleton="table">
         {() => (
           <>
             <div className="card card--flush">
@@ -141,7 +141,7 @@ export default function ServicePage() {
   const { id = "" } = useParams();
   const s = useApi<Service>(`/v1/services/${encodeURIComponent(id)}`);
   return (
-    <Async state={s}>
+    <Async state={s} skeleton="page">
       {(x) => (
         <ResourcePage
           type="service"
@@ -153,6 +153,11 @@ export default function ServicePage() {
           summary={x.summary}
           catalogUrl={x.catalogUrl}
           kind={<span className={`skind skind--${x.kind}`}>{SERVICE_KIND_LABEL[x.kind]}</span>}
+          stats={[
+            { label: "Sends", value: x.sends.length },
+            { label: "Receives", value: x.receives.length },
+            { label: "Specifications", value: x.specifications.length },
+          ]}
           quick={[
             { label: "System", value: <RefLink r={x.system} /> },
             { label: "Domain", value: <DomainChip r={x.domain} /> },
