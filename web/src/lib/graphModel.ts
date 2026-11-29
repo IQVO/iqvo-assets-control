@@ -99,6 +99,7 @@ export function capNodes(g: Graph, max: number, hubs: string[], focus?: string):
  */
 export function edgeKind(e: Pick<GraphEdge, "type" | "technology">, fromType?: string, toType?: string): EdgeKind {
   if (e.type === "owns") return "owns";
+  if (e.type === "triggers") return "triggers";
   const t = e.technology;
   if (t === "event" || t === "rest" || t === "mcp" || t === "a2a") return t;
   if (e.type === "transports") return "event";
