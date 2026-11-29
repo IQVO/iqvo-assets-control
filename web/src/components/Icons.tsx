@@ -140,3 +140,26 @@ export const IconOwners = () => (
     <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M16 5.2a3 3 0 0 1 0 5.6M17.5 14.2a5 5 0 0 1 3 4.8" />
   </Svg>
 );
+export const IconPerson = () => (
+  <Svg>
+    <circle cx="12" cy="8" r="3.6" />
+    <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+  </Svg>
+);
+export const IconAgent = () => (
+  <Svg>
+    <rect x="4.5" y="7.5" width="15" height="11" rx="3" />
+    <path d="M12 4v3.5M9.2 12.5h.01M14.8 12.5h.01M9.5 15.6h5M2.5 12v3M21.5 12v3" />
+  </Svg>
+);
+export const IconChevron = ({ label }: { label?: string }) => (
+  <Svg label={label}>
+    <path d="m15 6-6 6 6 6" />
+  </Svg>
+);
+export const IconKeyboard = () => (
+  <Svg>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+  </Svg>
+);
