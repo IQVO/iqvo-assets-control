@@ -111,7 +111,9 @@ Env (`cmd/api/config.go`): `DATABASE_URL` (required), `MIGRATIONS_DATABASE_URL` 
   ADRs: docs/adr (0001 bounded context, 0002 sources and derivation rules, 0003 persistence and import queue,
   0004 the EventCatalog model, 0005 the MCP server, 0006 the REST resource model, 0007 MCP read parity
   and the snapshot refresh).
-- `docs/operations/runbook.md`: deploy, imports, rollback, the mcp pod. `web/README.md`: the web UI.
+- `docs/operations/runbook.md`: deploy, imports, rollback, the mcp pod, releasing (the version is declared:
+  `scripts/bump-version.sh <next>` on develop sets Chart.yaml and the docker-compose.yml defaults; the release job
+  tags exactly `v<appVersion>`). `web/README.md`: the web UI.
   `charts/iqvo-assets-control/values.yaml`: every chart knob with its default.
 
 harness-template: v4

@@ -823,6 +823,25 @@ jobs:
   # ============================================================
   # CLASSIFICATION: PUBLISH (GitHub release + Helm chart) -- push-to-main only
   # ============================================================
+  # A release PR (into main) must declare a version not released yet (the release job reads it).
+  release-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Chart.yaml declares an unreleased version that docker-compose.yml follows
+        run: |
+          git fetch origin --tags --force
+          app=$(sed -n 's/^appVersion:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}.*/\1/p' charts/iqvo-assets-control/Chart.yaml)
+          if git rev-parse -q --verify "refs/tags/v$app" >/dev/null; then
+            echo "::error::v$app is already released: run scripts/bump-version.sh <next> on develop first"; exit 1
+          fi
+          python3 deploy/compose/test_compose.py
+          echo "release will be v$app"
+
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -835,17 +854,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - name: Compute next version
+      # The release version is DECLARED in git: Chart.yaml appVersion, which docker-compose.yml's defaults
+      # follow (deploy/compose/test_compose.py). Bump both with scripts/bump-version.sh on develop before
+      # the release PR; a version that is already tagged stops the release here.
+      - name: Release version (Chart.yaml appVersion)
         id: version
         run: |
           git fetch origin --tags --force
-          latest=$(git tag -l 'v*.*.*' | sort -V | tail -n1)
-          if [ -z "$latest" ]; then
-            new="v0.1.0"
-          else
-            IFS='.' read -r major minor patch <<< "${latest#v}"
-            patch=$((patch + 1))
-            new="v${major}.${minor}.${patch}"
+          app=$(sed -n 's/^appVersion:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}.*/\1/p' charts/iqvo-assets-control/Chart.yaml)
+          chart=$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' charts/iqvo-assets-control/Chart.yaml)
+          if [ -z "$app" ] || [ "$app" != "$chart" ]; then
+            echo "::error::Chart.yaml version ($chart) and appVersion ($app) must be set and equal"; exit 1
+          fi
+          new="v$app"
+          if git rev-parse -q --verify "refs/tags/$new" >/dev/null; then
+            echo "::error::$new is already released: run scripts/bump-version.sh <next> on develop first"; exit 1
           fi
           echo "version=$new" >> "$GITHUB_OUTPUT"
           echo "chart_version=${new#v}" >> "$GITHUB_OUTPUT"   # the chart is tagged without the v

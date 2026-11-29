@@ -47,3 +47,8 @@ dashboard `warehouse-iqvo-assets-control` and the `warehouse-iqvo-assets-control
 - Retention: the last `SNAPSHOT_RETENTION` (default 50) completed snapshots are kept.
 - Rollback: revert the image pin in warehouse-infra (`terraform/targets/k3s.images.yaml`) and apply the app.
   Snapshots are immutable, so older binaries keep reading them as long as the schema is compatible.
+- Release: the version is declared in git. On develop, run `scripts/bump-version.sh <next>`; it sets
+  Chart.yaml `version`/`appVersion` and docker-compose.yml's defaults (images `v<next>`, `MCP_SERVER_VERSION`
+  `<next>`). Merge that, then open the develop -> main PR: its `release-version` check refuses a version that is
+  already tagged, and the `release` job on main tags exactly `v<appVersion>`. This keeps `docker compose up -d
+  --wait` in a release checkout on that release's images, and the MCP card on the chart's version.
