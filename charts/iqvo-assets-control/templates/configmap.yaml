@@ -1,0 +1,23 @@
+{{- include "iqvo-assets-control.require" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iqvo-assets-control.fullname" . }}
+  labels:
+    {{- include "iqvo-assets-control.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+# The api's non-secret environment, mounted with envFrom (tests/render_test.sh diffs it against what cmd/api reads).
+data:
+  HTTP_ADDR: {{ .Values.config.httpAddr | quote }}
+  ECOSYSTEM_REPOSITORY: {{ .Values.config.ecosystemRepository | quote }}
+  ECOSYSTEM_REF: {{ .Values.config.ecosystemRef | quote }}
+  GITHUB_ORG: {{ .Values.config.githubOrg | quote }}
+  {{- if ne (toString .Values.config.githubApiUrl) "" }}
+  GITHUB_API_URL: {{ .Values.config.githubApiUrl | quote }}
+  {{- end }}
+  {{- if ne (toString .Values.config.githubRawUrl) "" }}
+  GITHUB_RAW_URL: {{ .Values.config.githubRawUrl | quote }}
+  {{- end }}
+  IMPORT_INTERVAL: {{ .Values.config.importInterval | toString | quote }}
+  IMPORT_POLL_INTERVAL: {{ .Values.config.importPollInterval | toString | quote }}
+  SNAPSHOT_RETENTION: {{ .Values.config.snapshotRetention | toString | quote }}

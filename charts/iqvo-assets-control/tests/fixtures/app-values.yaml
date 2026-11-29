@@ -1,0 +1,35 @@
+# An application values file shaped like warehouse-infra's helm-values/iqvo-assets-control.yaml (the registration
+# PR). render_test.sh renders it over fixtures/platform-values.yaml (a byte copy of warehouse-infra
+# helm-values/_platform.yaml at develop 59519cf) the way the ArgoCD Application layers them: the platform file
+# first. The Gateway parentRefs, the CORS origin and the Kong traces endpoint come from the platform file.
+
+database:
+  existingSecret: iqvo-assets-control-db
+  existingSecretKey: DATABASE_URL
+  migrationsExistingSecretKey: MIGRATIONS_DATABASE_URL
+
+gatewayApi:
+  enabled: true
+  hosts:
+    - path: /api/iqvo-assets-control
+      pathType: PathPrefix
+  stripPath: true
+
+mcp:
+  enabled: true
+  route:
+    enabled: true
+    path: /api/mcp/iqvo-assets-control
+
+web:
+  enabled: true
+  config:
+    apiBaseUrl: http://localhost:8000/api/iqvo-assets-control
+
+kongPlugins:
+  cors:
+    enabled: true
+  opentelemetry:
+    enabled: true
+  prometheus:
+    enabled: true

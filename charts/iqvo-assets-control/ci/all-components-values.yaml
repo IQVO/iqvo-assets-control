@@ -1,0 +1,27 @@
+database:
+  url: postgres://u@example.invalid:5432/iqvo_assets_control
+github:
+  existingSecret: iqvo-assets-control-github
+mcp:
+  enabled: true
+  route:
+    enabled: true
+    parentRefs:
+      - name: agent-router
+        namespace: envoy-gateway-system
+web:
+  enabled: true
+gatewayApi:
+  enabled: true
+  parentRefs:
+    - name: kong
+      namespace: kong
+kongPlugins:
+  cors:
+    enabled: true
+    origin: https://console.example.invalid
+  opentelemetry:
+    enabled: true
+    tracesEndpoint: http://otel.example.invalid:4318/v1/traces
+  prometheus:
+    enabled: true

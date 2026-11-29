@@ -1,0 +1,91 @@
+{{- if .Values.mcp.enabled }}
+{{- include "iqvo-assets-control.require" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "iqvo-assets-control.mcpFullname" . }}
+  labels:
+    {{- include "iqvo-assets-control.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  replicas: {{ .Values.mcp.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "iqvo-assets-control.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: mcp
+  template:
+    metadata:
+      labels:
+        {{- include "iqvo-assets-control.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: mcp
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "iqvo-assets-control.serviceAccountName" . }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: mcp
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: {{ include "iqvo-assets-control.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/app/mcp"]
+          # Endpoint-removal drain: the gateway drops a terminating pod only on its next config sync, while
+          # cmd/mcp closes its listener at SIGTERM; the kubelet-native sleep needs no shell.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          ports:
+            - name: http
+              containerPort: {{ include "iqvo-assets-control.port" .Values.mcp.addr }}
+              protocol: TCP
+          # Env contract = exactly what cmd/mcp reads (render_test.sh diffs it once cmd/mcp exists). Read-only: no
+          # importer configuration, no GitHub token; the api ConfigMap is NOT mounted, so no api variable leaks in.
+          env:
+            - name: MCP_ADDR
+              value: {{ .Values.mcp.addr | quote }}
+            - name: MCP_SERVER_VERSION
+              value: {{ include "iqvo-assets-control.mcpServerVersion" . | quote }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "iqvo-assets-control.databaseSecretName" . }}
+                  key: {{ .Values.database.existingSecretKey }}
+            {{- if .Values.database.migrationsExistingSecretKey }}
+            - name: MIGRATIONS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "iqvo-assets-control.databaseSecretName" . }}
+                  key: {{ .Values.database.migrationsExistingSecretKey }}
+                  optional: true
+            {{- end }}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.mcp.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
