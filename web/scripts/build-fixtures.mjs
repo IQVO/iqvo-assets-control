@@ -10,9 +10,9 @@
 // Nothing is hand-written: every list, the full relationship graph
 // (lens=all, detail=all), the schemas of a sample of messages, the snapshot
 // history and the real diff are the backend's own answers. The mock
-// (src/mocks/backend.ts) re-projects lenses, focus/depth, Resources tables,
+// (src/mocks/landscape.ts) re-projects lenses, focus/depth, Resources tables,
 // impact and search from them with the backend's algorithms, and
-// src/mocks/backend.test.ts proves the projections equal the recorded real
+// src/mocks/landscape.test.ts proves the projections equal the recorded real
 // answers (`probes`).
 //
 // To keep the file small, descriptions are dropped where they repeat the

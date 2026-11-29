@@ -26,6 +26,7 @@ dashboard `warehouse-iqvo-assets-control` and the `warehouse-iqvo-assets-control
 - `GET /healthz`: liveness. It is also the startup probe, which allows up to 60 s for the migrations.
 - `GET /readyz`: readiness. It pings the database pool.
 - The UI's `/healthz` is answered by its own nginx.
+- The mcp pod answers the same `GET /healthz` (`{"status":"ok"}`) as its liveness, readiness and startup probe.
 
 ## Common failures
 
@@ -42,7 +43,7 @@ dashboard `warehouse-iqvo-assets-control` and the `warehouse-iqvo-assets-control
 
 - Request an import: `curl -X POST http://localhost:8000/api/iqvo-assets-control/v1/snapshots` returns 202
   with a `Location` header. Poll `GET /v1/snapshots/{id}` until it reports `completed` or `failed`.
-- Latest landscape: `GET /v1/snapshots`. Every read takes `?snapshot=<id>|latest`.
+- Latest snapshot (the fleet model): `GET /v1/snapshots`. Every read takes `?snapshot=<id>|latest`.
 - Retention: the last `SNAPSHOT_RETENTION` (default 50) completed snapshots are kept.
 - Rollback: revert the image pin in warehouse-infra (`terraform/targets/k3s.images.yaml`) and apply the app.
   Snapshots are immutable, so older binaries keep reading them as long as the schema is compatible.

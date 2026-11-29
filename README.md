@@ -31,7 +31,13 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | Domain model for agents | [.claude/rules/domain-model.md](.claude/rules/domain-model.md) |
 | REST routes and errors | [.claude/rules/rest-api.md](.claude/rules/rest-api.md), [apis/openapi.yaml](apis/openapi.yaml) |
 | The read-only MCP server | [ADR 0005](docs/adr/0005-read-only-mcp-server.md), [MCP server](#mcp-server) |
+| The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
+| Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
+| Packaging record that gates the first release | [docs/before-first-release.md](docs/before-first-release.md) |
+| The web UI | [web/README.md](web/README.md), [Web UI](#web-ui) |
 | Harness sensors | [HARNESS.md](HARNESS.md) |
+| What the harness evals measured, and on which repository | [EVALS.md](EVALS.md) |
+| Incident log (fleet-shared, one file for every repository) | [INCIDENTS.md](INCIDENTS.md) |
 
 ## Architecture
 
@@ -53,6 +59,10 @@ internal/adapters/outbound/github    ecosystem tarball (catalog front matter str
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
                                      the READ ONLY pool of cmd/mcp
 internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
+web/                             the web UI (React, Vite, sigma.js WebGL graph); src/api/types.ts is GENERATED from apis/openapi.yaml
+apis/                            openapi.yaml (REST v1), mcp/server-card.json
+migrations/                      golang-migrate SQL, run at boot by both binaries
+charts/iqvo-assets-control/      the Helm chart: api, optional mcp, optional web (see Helm chart)
 ```
 
 A cmd/ binary never imports the in-memory test double (`TestRuntimeBinaryHasNoInMemoryAdapters`).
@@ -100,7 +110,8 @@ docker compose down        # add -v to drop the database volume
 
 `GITHUB_TOKEN` is optional but one import needs more than GitHub's 60 anonymous calls per hour. Other knobs:
 `IMPORT_INTERVAL`, `ECOSYSTEM_REPOSITORY`, `ECOSYSTEM_REF`, `GITHUB_ORG`, `SNAPSHOT_RETENTION`, `MCP_SERVER_VERSION`.
-The cluster deployment is the Helm chart in `charts/iqvo-assets-control/` (k3s, via warehouse-infra).
+The cluster deployment is the Helm chart in `charts/iqvo-assets-control/` (k3s, via warehouse-infra); see
+[Helm chart](#helm-chart).
 
 ### From source (api only)
 
@@ -165,12 +176,29 @@ names another, and calls the same use case as the REST route beside it:
 Resource template `iqvo-assets-control://systems/{systemId}`; prompt `assess_change_impact(target)`.
 Errors use the REST codes (`system-not-found`, `snapshot-not-found`, `invalid-parameter`, ...). The
 registry is pinned by `internal/adapters/inbound/mcp/testdata/tool_registry.golden.json`. No auth, like
-every fleet endpoint; the chart's mcp component is off by default and routed through the Agent Router.
+every fleet endpoint; the chart's mcp component is off by default and routed through the Agent Router
+([MCP deployment](#mcp-deployment)).
+
+## Web UI
+
+`web/` is the browser map of one snapshot, structured as EventCatalog is: Overview, Architecture graph
+(sigma.js WebGL, the graph lenses), Domains, Systems, Services, Events / Commands / Queries, Channels, Flows,
+Entities, Owners, Impact, Findings, Snapshots (history and diff). It is a static single-page application
+(React, Vite) that calls only the REST API above; its TypeScript types are generated from
+`apis/openapi.yaml` (`npm run gen:types`; CI fails when `src/api/types.ts` differs from the spec). It
+ships as its own image, `ghcr.io/iqvo/iqvo-assets-control-web` (nginx-unprivileged, security headers,
+a `/healthz`), is configured at start-up by a `/config.json` (`apiBaseUrl`, optional `catalogOrigin`),
+and is served by warehouse-infra's web gateway under `/assets-control/`, never through Kong. Commands,
+the mock mode and the design notes: [web/README.md](web/README.md).
 
 ## Observability
 
 Structured JSON logs (`log/slog`) for every import (snapshot id, counts, failure reason) and every
-5xx. `/healthz` is liveness, `/readyz` pings PostgreSQL. No OpenTelemetry exporter is wired in v1.
+5xx. `/healthz` is liveness, `/readyz` pings PostgreSQL. No OpenTelemetry SDK or exporter is linked
+into either binary: nothing is exported from the pods. What the cluster adds: `cmd/mcp` opens one span
+per tool call (`mcp.tool <name>`) on the request's trace context, which Kong's `opentelemetry` plugin
+supplies when it is on; the chart's `kongPlugins` (`prometheus`, `opentelemetry`, `cors`) are off by
+default and warehouse-infra's values switch them on for the REST route.
 
 ## API
 
@@ -180,6 +208,49 @@ services, messages, channels, flows, entities, owners, resources (the Resources 
 context-map, impact, findings, search; every read takes `?snapshot=` (default `latest`).
 Errors are RFC 9457 problem+json; POSTs honour `Idempotency-Key`. Unauthenticated, like every fleet
 endpoint. The full route -> use case table: [.claude/rules/rest-api.md](.claude/rules/rest-api.md).
+
+## Helm chart
+
+`charts/iqvo-assets-control/` renders the api Deployment (REST plus the import worker; more than one
+replica is safe because the worker claims imports with `FOR UPDATE SKIP LOCKED`), its Service, a
+ConfigMap, a Secret for the database and the default-off Gateway API route. PostgreSQL is mandatory: the
+chart refuses to render without a database. In the cluster `DATABASE_URL`, `MIGRATIONS_DATABASE_URL` and
+`GITHUB_TOKEN` are read from Secrets (`database.existingSecret`, `github.existingSecret`), as
+warehouse-infra's values set them; the `database.url` literal is for a throwaway cluster. The pod runs
+as a non-root user with a read-only root filesystem, no privilege escalation and no capabilities; the
+termination grace period is 45 s (HTTP drains for 20 s, then the worker's current pass; the chart
+refuses less than 30). The images are `ghcr.io/iqvo/iqvo-assets-control` (one image, both binaries) and
+`ghcr.io/iqvo/iqvo-assets-control-web`; CI tags both `latest`, `<short sha>` and, per release, `v<version>`
+(the release notes name them). The chart's default `image.tag` (empty) is `v` + its `appVersion`, i.e. the
+released image: `ghcr.io/iqvo/iqvo-assets-control:0.1.0` (no `v`) is the Helm chart itself, which the
+`release` job pushes to `oci://ghcr.io/iqvo` under the same name, so the bare `<version>` tag must never be
+deployed; warehouse-infra pins a short-SHA tag instead.
+
+| Route | Gateway | Path | To |
+|---|---|---|---|
+| REST | Kong | `/api/iqvo-assets-control` (prefix stripped) | api `:8080` |
+| MCP | Agent Router | `/api/mcp/iqvo-assets-control` (rewritten to `/mcp`) | mcp `:8090` |
+| Web UI | web gateway (warehouse-infra, outside the chart) | `/assets-control/` | web `:80` -> `:8080` |
+
+`gatewayApi.enabled` needs `gatewayApi.parentRefs` (the Kong Gateway of the cluster). The Kong plugins
+(`cors`, `opentelemetry`, `prometheus`) are namespace-scoped KongPlugins attached to the REST route only;
+the chart refuses an enabled `cors` without an exact origin and an enabled `opentelemetry` without a
+traces endpoint. `helm lint` and the chart tests (`charts/iqvo-assets-control/tests/`: render, service
+selectors, Kong configuration) run in CI as `helm-lint` and `chart-tests`.
+
+### MCP deployment
+
+`mcp.enabled` adds the `cmd/mcp` Deployment (default off). `mcp.serverVersion` is `MCP_SERVER_VERSION`,
+required by the binary; empty means the chart's `appVersion`. `mcp.route.enabled` adds the Agent Router
+route; no Kong annotation, no credential plugin. The pod's probes are `GET /healthz`. Like every fleet
+MCP server it is read-only (authority L1) and unauthenticated.
+
+### Web UI deployment
+
+`web.enabled` adds the web Deployment and a ClusterIP Service `<release>-iqvo-assets-control-frontend`
+(default off). `web.config.apiBaseUrl` is rendered into the `config.json` ConfigMap the pod mounts; when
+it is an absolute URL its origin is added to the UI's Content-Security-Policy `connect-src`. The chart
+renders no route for it: warehouse-infra's web gateway proxies `/assets-control/` to the Service.
 
 ## Local development / quality gate
 
@@ -206,10 +277,16 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
   SKIP LOCKED claim, retention, bundles, the READ ONLY pool (every write path fails with SQLSTATE
   25006), `cmd/api` end to end, and `cmd/mcp` end to end (tools/list equals the golden set, reads,
   isError, card, the pool on DATABASE_URL, every table's md5 unchanged).
-- CI jobs (`.github/workflows/ci.yml`): lint, guide-lint, complexity, file-length, test, bdd,
-  integration, mutation-fast, mutation (scheduled), drift, api-lint, pinned-contracts, vuln, chart-tests,
-  arch-test, spec-breaking, docker-publish, release. Required on develop: lint, test, bdd, integration,
-  mutation-fast, vuln, api-lint, arch-test, file-length.
+- Web (`web/`): vitest over the app shell, the graph page, the client-side logic, the runtime
+  configuration and the mock's projections; oxlint and `tsc`; `check:types` (the generated types equal
+  `apis/openapi.yaml`) and `verify:base` (the build works under the `/assets-control/` prefix). The CI
+  job `web` runs all of them.
+- CI jobs (`.github/workflows/ci.yml`, 22): lint, guide-lint, complexity, file-length, test, bdd,
+  integration, mutation-fast, mutation (scheduled), drift, api-lint, web, pinned-contracts, vuln,
+  helm-lint, chart-tests, arch-test, spec-breaking, trivy-scan (pull requests: builds both images
+  locally and scans them), docker-publish, docker-publish-web, release (the last three on `main`).
+  Required on develop: lint, test, bdd, integration, mutation-fast, vuln, api-lint, arch-test,
+  file-length.
 
 ## Architecture Decision Records
 

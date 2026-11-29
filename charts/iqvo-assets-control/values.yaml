@@ -10,7 +10,8 @@ replicaCount: 1
 image:
   repository: ghcr.io/iqvo/iqvo-assets-control
   pullPolicy: IfNotPresent
-  # Empty = the chart's appVersion. warehouse-infra sets the pinned tag (valuesObject).
+  # Empty = "v" + the chart's appVersion (v0.1.0), the tag the release job gives the image. The bare <version>
+  # tag of this repository is the Helm chart itself. warehouse-infra sets the pinned tag (valuesObject).
   tag: ""
 imagePullSecrets: []
 nameOverride: ""
@@ -105,7 +106,7 @@ web:
   image:
     repository: ghcr.io/iqvo/iqvo-assets-control-web
     pullPolicy: IfNotPresent
-    # Empty = the chart's appVersion. warehouse-infra sets the pinned tag (valuesObject).
+    # Empty = "v" + the chart's appVersion (v0.1.0), the tag the release job gives the image.
     tag: ""
   service:
     port: 80
