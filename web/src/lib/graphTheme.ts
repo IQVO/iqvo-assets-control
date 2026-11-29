@@ -29,14 +29,19 @@ export const NODE_SIZE: Record<string, number> = { domain: 15, subdomain: 13, sy
  * DASHED; synchronous REST, MCP and A2A calls are SOLID (owner rule). Every
  * edge has an arrowhead in the direction of the call or of the flow.
  */
-export type EdgeKind = "event" | "rest" | "mcp" | "a2a" | "other" | "owns";
-export const EDGE_KINDS: EdgeKind[] = ["event", "rest", "mcp", "a2a", "other", "owns"];
+/**
+ * "triggers" is not communication between parties: handling a command raises an event inside the
+ * one system that owns both, so it gets a thin muted line, apart from the communication colours.
+ */
+export type EdgeKind = "event" | "rest" | "mcp" | "a2a" | "triggers" | "other" | "owns";
+export const EDGE_KINDS: EdgeKind[] = ["event", "rest", "mcp", "a2a", "triggers", "other", "owns"];
 export const EDGE_STYLE: Record<EdgeKind, { color: string; dashed: boolean; label: string; hint: string }> = {
   event: { color: C.mint, dashed: true, label: "Event (async)", hint: "publishes / consumes events, through channels" },
   rest: { color: C.blueHi, dashed: false, label: "REST", hint: "synchronous HTTP call: commands and queries" },
   mcp: { color: C.onDark, dashed: false, label: "MCP", hint: "synchronous MCP tool call" },
   a2a: { color: "#8fb3d9", dashed: false, label: "A2A", hint: "synchronous agent-to-agent call" },
-  other: { color: C.mutedDark, dashed: false, label: "Other", hint: "triggers and dependencies of no declared technology" },
+  triggers: { color: "#7d93a3", dashed: false, label: "Triggers (inside a system)", hint: "handling a command raises an event in the same system" },
+  other: { color: C.mutedDark, dashed: false, label: "Other", hint: "relations whose technology is not declared anywhere" },
   owns: { color: "#5f7687", dashed: false, label: "Owns", hint: "team or owner → resource" },
 };
 

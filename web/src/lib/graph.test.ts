@@ -56,7 +56,8 @@ describe("graph view model", () => {
     expect(edgeKind({ type: "receives", technology: "mcp" })).toBe("mcp");
     expect(edgeKind({ type: "dependsOn", technology: "a2a" })).toBe("a2a");
     expect(edgeKind({ type: "owns" })).toBe("owns");
-    expect(edgeKind({ type: "triggers" }, "command", "event")).toBe("other");
+    expect(edgeKind({ type: "triggers" }, "command", "event")).toBe("triggers");
+    expect(edgeKind({ type: "dependsOn" })).toBe("other");
     for (const k of EDGE_KINDS) expect(EDGE_STYLE[k].dashed).toBe(k === "event");
   });
 
