@@ -1560,6 +1560,14 @@ export interface components {
             completedAt?: string;
             failureReason?: string;
             stats?: components["schemas"]["SnapshotStats"];
+            initiatedBy?: components["schemas"]["Initiator"];
+        };
+        /** @description Who an attributed import request came from (ADR 0007): the agent the caller of the MCP tool request_snapshot_refresh said it acts for, and the surface it came through (`mcp`). REST requests, the schedule and the boot import carry none. */
+        Initiator: {
+            /** @example agent:ops-agent */
+            name: string;
+            /** @example mcp */
+            via: string;
         };
         SnapshotList: {
             items: components["schemas"]["Snapshot"][];
@@ -1857,6 +1865,7 @@ export type SearchList = components['schemas']['SearchList'];
 export type Source = components['schemas']['Source'];
 export type SnapshotRef = components['schemas']['SnapshotRef'];
 export type Snapshot = components['schemas']['Snapshot'];
+export type Initiator = components['schemas']['Initiator'];
 export type SnapshotList = components['schemas']['SnapshotList'];
 export type MessageVersion = components['schemas']['MessageVersion'];
 export type MessageVersionList = components['schemas']['MessageVersionList'];

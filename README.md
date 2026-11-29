@@ -31,7 +31,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | Domain model for agents | [.claude/rules/domain-model.md](.claude/rules/domain-model.md) |
 | REST routes and errors | [.claude/rules/rest-api.md](.claude/rules/rest-api.md), [apis/openapi.yaml](apis/openapi.yaml) |
 | REST resource model: sub-resources, pagination, caching, deprecation | [ADR 0006](docs/adr/0006-rest-resource-model.md) |
-| The read-only MCP server | [ADR 0005](docs/adr/0005-read-only-mcp-server.md), [MCP server](#mcp-server) |
+| The MCP server | [ADR 0005](docs/adr/0005-read-only-mcp-server.md), [ADR 0007](docs/adr/0007-mcp-read-parity-and-snapshot-refresh.md), [MCP server](#mcp-server) |
 | Specification documents per system (storage, REST, MCP, viewer pages, CSP nonce) | [ADR 0008](docs/adr/0008-specification-documents.md) |
 | The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
 | Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
@@ -147,17 +147,19 @@ docker stop iac-pg
 |---|---|---|
 | `MCP_ADDR` | `:8090` | MCP listen address |
 | `MCP_SERVER_VERSION` | (required) | `serverInfo.version` and the server card's version (the chart version) |
-| `DATABASE_URL` | (required) | PostgreSQL, read through a pool whose every statement is READ ONLY |
+| `DATABASE_URL` | (required) | PostgreSQL: every read through a pool whose every statement is READ ONLY, and `request_snapshot_refresh` through a second, read-write pool used only by the import queue |
 | `MIGRATIONS_DATABASE_URL` | `DATABASE_URL` | the role that runs migrations/ at boot |
 
 ## MCP server
 
-`cmd/mcp` ([ADR 0005](docs/adr/0005-read-only-mcp-server.md)) serves the registry to agents over
+`cmd/mcp` ([ADR 0005](docs/adr/0005-read-only-mcp-server.md), amended by
+[ADR 0007](docs/adr/0007-mcp-read-parity-and-snapshot-refresh.md)) serves the registry to agents over
 Streamable HTTP (stateless, no session) at `/mcp` (and `/`), with `/healthz` and the MCP Server Card at
 `GET /.well-known/mcp-server-card` (`com.iqvo.platform/iqvo-assets-control`, committed copy
 [apis/mcp/server-card.json](apis/mcp/server-card.json); it lists no tools, those come from `tools/list`).
-Every tool is read-only, authority L1, answers from the latest completed snapshot unless `snapshot`
-names another, and calls the same use case as the REST route beside it:
+Every read tool is read-only, authority L1, answers from the latest completed snapshot unless `snapshot`
+names another, and calls the same use case as the REST route beside it; lists page with `limit` +
+`cursor` like REST. The ONE write is `request_snapshot_refresh` (L3):
 
 | Tool | Arguments | Use case (REST) |
 |---|---|---|
@@ -174,6 +176,13 @@ names another, and calls the same use case as the REST route beside it:
 | `get_impact` | `target`, `depth?`, `snapshot?` | `Impact` (`GET /v1/impact`) |
 | `list_findings` | `severity?`, `code?`, `system?`, `snapshot?` | `ListFindings` (`GET /v1/findings`) |
 | `search` | `q`, `snapshot?` | `Search` (`GET /v1/search`) |
+| `list_resources` | `collection`, filters (`domain?`, `system?`, `service?`, `channel?`, `scope?`, `kind?`, `severity?`, `code?`, `q?`), `limit?`, `cursor?`, `snapshot?` | `List*` / `ListSnapshots` (`GET /v1/{collection}`) |
+| `get_resource` | `collection`, `id`, `version?`, `snapshot?` | `Get*` / `GetSnapshot` (`GET /v1/{collection}/{id}`) |
+| `list_related` | `collection`, `id`, `relation`, filters, `limit?`, `cursor?`, `snapshot?` | `Relationships`, `SystemServices`, `SystemFindings`, `DomainSystems`, `OwnerSystems`, `ChannelMessages`, `MessageVersions` / `Producers` / `Consumers` (`GET /v1/{collection}/{id}/{relation}`) |
+| `get_context_map` | `system_id`, `snapshot?` | `ContextMap` (`GET /v1/systems/{id}/context-map`) |
+| `get_graph_summary` | `lens?`, `focus?`, `depth?`, `detail?`, `types?`, `provenance?`, `streams?`, `top?`, `snapshot?` | `Graph` (`GET /v1/graph`), summarised |
+| `diff_snapshots` | `snapshot_id`, `against?` | `Diff` (`GET /v1/snapshots/{id}/diff`) |
+| `request_snapshot_refresh` (L3, write) | `idempotency_key`, `initiated_by?` | `SnapshotRequester.RequestImportInitiatedBy` (`POST /v1/snapshots`) |
 | `list_specifications` | `system_id`, `snapshot?` | `ListSpecifications` (`GET /v1/systems/{id}/specifications`) |
 | `get_specification` | `system_id`, `kind`, `source?`, `path?`, `snapshot?` | `GetSpecification` (`GET /v1/systems/{id}/specifications/{kind}`; JSON text, capped at 128 KiB) |
 
@@ -305,6 +314,7 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
 4. [0004 The fleet in EventCatalog's primitives](docs/adr/0004-eventcatalog-model.md)
 5. [0005 The read-only MCP server](docs/adr/0005-read-only-mcp-server.md)
 6. [0006 The REST resource model](docs/adr/0006-rest-resource-model.md)
+7. [0007 MCP read parity and the snapshot refresh](docs/adr/0007-mcp-read-parity-and-snapshot-refresh.md)
 8. [0008 Specification documents per system](docs/adr/0008-specification-documents.md)
 
 ## License

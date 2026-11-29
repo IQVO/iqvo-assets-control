@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -18,11 +19,15 @@ import (
 //	go test ./internal/adapters/inbound/mcp -run TestToolRegistryGolden -update
 var update = flag.Bool("update", false, "rewrite the MCP tool registry golden file")
 
-// wantTools is the curated, READ-ONLY tool set (plan section 6, EventCatalog brief section 3),
+// wantTools is the curated tool set (ADR 0005's reads, ADR 0007's read parity and its one write),
 // alphabetical like the SDK lists them.
-var wantTools = []string{"find_consumers", "find_producers", "get_flow", "get_impact", "get_message", "get_resources",
-	"get_service", "get_specification", "get_system", "list_channels", "list_domains", "list_findings", "list_specifications",
-	"list_systems", "search"}
+var wantTools = []string{"diff_snapshots", "find_consumers", "find_producers", "get_context_map", "get_flow",
+	"get_graph_summary", "get_impact", "get_message", "get_resource", "get_resources", "get_service", "get_specification",
+	"get_system", "list_channels", "list_domains", "list_findings", "list_related", "list_resources",
+	"list_specifications", "list_systems", "request_snapshot_refresh", "search"}
+
+// allowedWrite is the ONE tool of this surface that writes (ADR 0007): it queues an import.
+const allowedWrite = "request_snapshot_refresh"
 
 func listTools(t *testing.T, session *sdk.ClientSession) []*sdk.Tool {
 	t.Helper()
@@ -33,7 +38,7 @@ func listTools(t *testing.T, session *sdk.ClientSession) []*sdk.Tool {
 	return listed.Tools
 }
 
-func TestToolSurfaceIsExactlyTheReadOnlyTools(t *testing.T) {
+func TestToolSurfaceIsExactlyTheCuratedTools(t *testing.T) {
 	names := []string{}
 	for _, tool := range listTools(t, connect(t, nil)) {
 		names = append(names, tool.Name)
@@ -43,25 +48,86 @@ func TestToolSurfaceIsExactlyTheReadOnlyTools(t *testing.T) {
 	}
 }
 
-func TestEveryToolIsReadOnlyIdempotentClosedWorldAndL1(t *testing.T) {
-	for _, tool := range listTools(t, connect(t, nil)) {
+// annotationViolations: every read tool is read-only, idempotent, closed-world and L1; the one write
+// is not read-only, not destructive, idempotent (through its key), closed-world and L3.
+func annotationViolations(tools []*sdk.Tool) []string {
+	var out []string
+	for _, tool := range tools {
 		a := tool.Annotations
-		if a == nil || !a.ReadOnlyHint || !a.IdempotentHint || a.OpenWorldHint == nil || *a.OpenWorldHint {
-			t.Errorf("tool %s annotations = %+v, want read-only, idempotent, closed-world", tool.Name, a)
+		level, _ := tool.Meta["com.warehouse/authority"].(string)
+		if a == nil || !a.IdempotentHint || a.OpenWorldHint == nil || *a.OpenWorldHint {
+			out = append(out, tool.Name+": not idempotent and closed-world")
+			continue
 		}
-		if level, _ := tool.Meta["com.warehouse/authority"].(string); level != "L1" {
-			t.Errorf("tool %s authority = %v, want L1", tool.Name, tool.Meta)
+		if tool.Name == allowedWrite {
+			if a.ReadOnlyHint || a.DestructiveHint == nil || *a.DestructiveHint || level != "L3" {
+				out = append(out, tool.Name+": the write must be readOnly=false, destructive=false, L3")
+			}
+			continue
 		}
+		if !a.ReadOnlyHint || level != "L1" {
+			out = append(out, tool.Name+": a read must be readOnly and L1")
+		}
+	}
+	return out
+}
+
+// writeToolViolations: exactly one advertised tool writes (ReadOnlyHint false), and it is allowedWrite.
+func writeToolViolations(tools []*sdk.Tool) []string {
+	var writes []string
+	for _, tool := range tools {
+		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
+			writes = append(writes, tool.Name)
+		}
+	}
+	if len(writes) != 1 || writes[0] != allowedWrite {
+		return []string{"write tools " + strings.Join(writes, ",") + ", want exactly " + allowedWrite}
+	}
+	return nil
+}
+
+func TestToolAnnotationsAndAuthority(t *testing.T) {
+	tools := listTools(t, connect(t, nil))
+	for _, v := range append(annotationViolations(tools), writeToolViolations(tools)...) {
+		t.Error(v)
 	}
 }
 
-// writeVerbViolations is the write-verb sensor: no tool name may start with a write verb of this
-// context (import, push, prune, request, fail, schedule) or a generic mutator.
+// The single-write sensors go red when a second write appears, or when the write is mislabelled.
+func TestASecondWriteToolIsRefused(t *testing.T) {
+	tools := listTools(t, connect(t, nil))
+	notDestructive := false
+	second := &sdk.Tool{Name: "push_bundle", Annotations: &sdk.ToolAnnotations{IdempotentHint: true, OpenWorldHint: &notDestructive,
+		DestructiveHint: &notDestructive}, Meta: sdk.Meta{"com.warehouse/authority": "L3"}}
+	if got := writeToolViolations(append(tools, second)); len(got) != 1 || !strings.Contains(got[0], "push_bundle") {
+		t.Fatalf("a second write tool passed: %v", got)
+	}
+	var write *sdk.Tool
+	for _, tool := range tools {
+		if tool.Name == allowedWrite {
+			c := *tool
+			write = &c
+		}
+	}
+	write.Meta = sdk.Meta{"com.warehouse/authority": "L1"}
+	if got := annotationViolations([]*sdk.Tool{write}); len(got) != 1 {
+		t.Fatalf("an L1 write passed: %v", got)
+	}
+	if got := writeToolViolations(nil); len(got) != 1 {
+		t.Fatalf("a surface without its write passed: %v", got)
+	}
+}
+
+// writeVerbViolations is the write-verb sensor: no tool name but allowedWrite may start with a write
+// verb of this context (import, push, prune, request, fail, schedule) or a generic mutator.
 func writeVerbViolations(names []string) []string {
 	verbs := []string{"import", "push", "prune", "request", "fail", "schedule", "run", "create", "delete", "update", "set",
-		"post", "put", "patch", "send", "save", "write"}
+		"post", "put", "patch", "send", "save", "write", "refresh"}
 	var out []string
 	for _, n := range names {
+		if n == allowedWrite {
+			continue
+		}
 		for _, v := range verbs {
 			if strings.HasPrefix(n, v+"_") || n == v {
 				out = append(out, n)
@@ -72,12 +138,12 @@ func writeVerbViolations(names []string) []string {
 	return out
 }
 
-func TestWriteVerbSensorFailsOnWriteNames(t *testing.T) {
+func TestWriteVerbSensorAllowsExactlyTheOneWrite(t *testing.T) {
 	if got := writeVerbViolations(wantTools); len(got) != 0 {
-		t.Fatalf("write verbs on the read-only surface: %v", got)
+		t.Fatalf("write verbs beside %s: %v", allowedWrite, got)
 	}
-	if got := writeVerbViolations([]string{"get_x", "request_import", "push_bundle", "prune"}); len(got) != 3 {
-		t.Fatalf("sensor missed a write verb: %v", got)
+	if got := writeVerbViolations(append(slices.Clone(wantTools), "request_import", "push_bundle", "prune", "get_x")); len(got) != 3 {
+		t.Fatalf("sensor missed a second write verb: %v", got)
 	}
 }
 
@@ -85,6 +151,8 @@ func TestWriteVerbSensorFailsOnWriteNames(t *testing.T) {
 func TestOptionalInputsAreNotRequired(t *testing.T) {
 	want := map[string]string{"find_consumers": "message_id", "find_producers": "message_id", "get_flow": "id", "get_impact": "target",
 		"get_message": "id", "get_resources": "type,id", "get_service": "id", "get_system": "id", "search": "q",
+		"diff_snapshots": "snapshot_id", "get_context_map": "system_id", "get_resource": "collection,id",
+		"list_related": "collection,id,relation", "list_resources": "collection", "request_snapshot_refresh": "idempotency_key",
 		"get_specification": "system_id,kind", "list_specifications": "system_id"}
 	for _, tool := range listTools(t, connect(t, nil)) {
 		raw, _ := json.Marshal(tool.InputSchema)

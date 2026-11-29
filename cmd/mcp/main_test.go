@@ -61,8 +61,9 @@ func TestTheServerCardCarriesTheServerVersion(t *testing.T) {
 	}
 }
 
-// Both mount points speak Streamable HTTP without credentials, and every tool is read-only.
-func TestRootAndMCPPathsServeTheReadOnlyTools(t *testing.T) {
+// Both mount points speak Streamable HTTP without credentials, and every tool but the one refresh
+// (ADR 0007) is read-only.
+func TestRootAndMCPPathsServeTheTools(t *testing.T) {
 	srv := newTestServer(t)
 	for _, path := range []string{"/", "/mcp"} {
 		session, err := sdk.NewClient(&sdk.Implementation{Name: "t", Version: "0"}, nil).
@@ -74,11 +75,11 @@ func TestRootAndMCPPathsServeTheReadOnlyTools(t *testing.T) {
 			t.Errorf("%s: serverInfo.version = %q, want MCP_SERVER_VERSION", path, v)
 		}
 		tools, err := session.ListTools(context.Background(), nil)
-		if err != nil || len(tools.Tools) != 15 {
-			t.Fatalf("%s: tools = %v (%v), want 15", path, tools, err)
+		if err != nil || len(tools.Tools) != 22 {
+			t.Fatalf("%s: tools = %d (%v), want 22", path, len(tools.Tools), err)
 		}
 		for _, tool := range tools.Tools {
-			if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
+			if tool.Name != "request_snapshot_refresh" && (tool.Annotations == nil || !tool.Annotations.ReadOnlyHint) {
 				t.Errorf("%s: tool %s is not read-only", path, tool.Name)
 			}
 		}

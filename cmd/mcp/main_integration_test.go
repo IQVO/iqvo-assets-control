@@ -29,7 +29,7 @@ import (
 )
 
 // seedImport imports the fixture fleet into the database through the write use cases, the way
-// cmd/api's worker would (test-only wiring: the MCP binary has no write seam).
+// cmd/api's worker would (test-only wiring: the MCP binary's one write only queues an import).
 func seedImport(t *testing.T, url string) {
 	t.Helper()
 	ctx := context.Background()
@@ -145,11 +145,12 @@ func goldenToolNames(t *testing.T) []string {
 	return names
 }
 
-// TestTheBinaryServesPostgresBackedReadsAndWritesNothing boots the real cmd/mcp (run) against a
+// TestTheBinaryServesPostgresBackedReadsAndOneWrite boots the real cmd/mcp (run) against a
 // testcontainers PostgreSQL holding one import: tools/list is the golden set, the tools read what
 // the import stored, a bad argument is isError, /healthz and the card answer, the pool runs on
-// DATABASE_URL, and not one row of any table changed.
-func TestTheBinaryServesPostgresBackedReadsAndWritesNothing(t *testing.T) {
+// DATABASE_URL, the reads change not one row of any table, and request_snapshot_refresh (ADR 0007)
+// adds exactly one pending, attributed snapshot row and nothing else.
+func TestTheBinaryServesPostgresBackedReadsAndOneWrite(t *testing.T) {
 	url := pgtest.URL(t)
 	seedImport(t, url)
 	before := fingerprints(t, url)
@@ -172,6 +173,8 @@ func TestTheBinaryServesPostgresBackedReadsAndWritesNothing(t *testing.T) {
 	assertTheSurface(t, session)
 	assertTheToolsRead(t, session)
 	assertThePoolUsesDatabaseURL(t, url)
+	assertNothingChanged(t, before, fingerprints(t, url))
+	assertTheRefreshQueuesOneSnapshot(t, session, url)
 	_ = session.Close()
 	assertTheCard(t, base)
 
@@ -185,6 +188,13 @@ func TestTheBinaryServesPostgresBackedReadsAndWritesNothing(t *testing.T) {
 		t.Fatal("no graceful shutdown")
 	}
 	after := fingerprints(t, url)
+	delete(before, "snapshots")
+	delete(after, "snapshots")
+	assertNothingChanged(t, before, after)
+}
+
+func assertNothingChanged(t *testing.T, before, after map[string]string) {
+	t.Helper()
 	for table, sum := range before {
 		if after[table] != sum {
 			t.Errorf("the MCP server changed table %s", table)
@@ -192,6 +202,34 @@ func TestTheBinaryServesPostgresBackedReadsAndWritesNothing(t *testing.T) {
 	}
 	if len(after) != len(before) {
 		t.Errorf("the MCP server changed the schema: %d tables, want %d", len(after), len(before))
+	}
+}
+
+// assertTheRefreshQueuesOneSnapshot: the one write adds exactly one pending snapshot row, attributed,
+// and a replay of its key adds none.
+func assertTheRefreshQueuesOneSnapshot(t *testing.T, session *sdk.ClientSession, url string) {
+	t.Helper()
+	got, res := callTool(t, session, "request_snapshot_refresh", `{"idempotency_key":"it-refresh-1","initiated_by":"agent:it"}`)
+	snap, _ := got["snapshot"].(map[string]any)
+	if res.IsError || snap["status"] != "pending" || got["replayed"] != false {
+		t.Fatalf("request_snapshot_refresh = %v %v", got, res.Content)
+	}
+	if _, res = callTool(t, session, "request_snapshot_refresh", `{"idempotency_key":"it-refresh-1"}`); res.IsError {
+		t.Fatalf("replay = %v", res.Content)
+	}
+	pool, err := postgres.NewPool(context.Background(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var rows int
+	var by, via string
+	q := `SELECT count(*) OVER (), coalesce(initiated_by, ''), coalesce(initiated_via, '') FROM snapshots WHERE status = 'pending'`
+	if err := pool.QueryRow(context.Background(), q).Scan(&rows, &by, &via); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 1 || by != "agent:it" || via != "mcp" {
+		t.Fatalf("pending snapshots = %d by %q via %q, want one by agent:it via mcp", rows, by, via)
 	}
 }
 
