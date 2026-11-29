@@ -51,6 +51,28 @@ func TestEvaluateCatalogReadsTheRealCatalog(t *testing.T) {
 	}
 }
 
+// TestTheEcosystemKeepsTheServiceSpecificationBytes: the documents next to a catalog service's
+// current version are kept byte for byte (ADR 0008).
+func TestTheEcosystemKeepsTheServiceSpecificationBytes(t *testing.T) {
+	fake := fakegithub.New(fakegithub.Dir())
+	defer fake.Close()
+	eco, err := client(fake, "").FetchEcosystem(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var specs []string
+	for _, s := range eco.ServiceSpecs {
+		specs = append(specs, s.ServiceID+" "+s.Path)
+		if len(s.Raw) < 1000 {
+			t.Fatalf("%s holds %d bytes", s.Path, len(s.Raw))
+		}
+	}
+	if !reflect.DeepEqual(specs, []string{"product-master-api domains/wms/services/product-master-api/openapi.yaml",
+		"product-master domains/wms/services/product-master/asyncapi.yaml"}) {
+		t.Fatalf("service specs = %v", specs)
+	}
+}
+
 func contextByID(cs []landscape.CatalogContext, id string) landscape.CatalogContext {
 	for _, c := range cs {
 		if c.ID == id {
@@ -128,6 +150,19 @@ func checkPins(t *testing.T, pins []landscape.PinSet) {
 	}
 	if !reflect.DeepEqual(got, map[string]int{"slotting-optimization": 5, "product-discovery": 3}) {
 		t.Fatalf("pins = %v", got)
+	}
+}
+
+func TestABundleKeepsEveryFileAndItsSHA256SUMS(t *testing.T) {
+	fake := fakegithub.New(fakegithub.Dir())
+	defer fake.Close()
+	bundles, _, err := client(fake, "").FetchRepositories(ctx)
+	if err != nil || len(bundles) != 1 {
+		t.Fatalf("bundles = %d %v", len(bundles), err)
+	}
+	b := bundles[0]
+	if len(b.Raw) != 9 || !strings.Contains(string(b.Raw["SHA256SUMS"]), "  openapi/openapi.yaml") || len(b.Raw["openapi/openapi.yaml"]) == 0 {
+		t.Fatalf("the bundle keeps every file's bytes and its SHA256SUMS: %d files", len(b.Raw))
 	}
 }
 

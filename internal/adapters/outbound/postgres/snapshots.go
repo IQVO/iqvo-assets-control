@@ -19,7 +19,8 @@ type Snapshots struct{ db dbtx }
 // NewSnapshots builds the repository.
 func NewSnapshots(pool *pgxpool.Pool) *Snapshots { return &Snapshots{db: dbFor(pool)} }
 
-const snapshotCols = `id, status, requested_at, started_at, completed_at, failure_reason, stats, COALESCE(idempotency_key, '')`
+const snapshotCols = `id, status, requested_at, started_at, completed_at, failure_reason, stats, COALESCE(idempotency_key, ''),
+	initiated_by, initiated_via`
 
 type rowScanner interface{ Scan(dest ...any) error }
 
@@ -28,7 +29,8 @@ func scanState(row rowScanner) (snapshot.State, error) {
 	var status string
 	var started, completed *time.Time
 	var stats []byte
-	if err := row.Scan(&st.ID, &status, &st.RequestedAt, &started, &completed, &st.FailureReason, &stats, &st.IdempotencyKey); err != nil {
+	if err := row.Scan(&st.ID, &status, &st.RequestedAt, &started, &completed, &st.FailureReason, &stats, &st.IdempotencyKey,
+		&st.InitiatedBy.Name, &st.InitiatedBy.Via); err != nil {
 		return st, err
 	}
 	st.Status = snapshot.Status(status)
@@ -134,10 +136,7 @@ func (r *Snapshots) withSources(ctx context.Context, states []snapshot.State) ([
 
 // Enqueue stores a pending snapshot.
 func (r *Snapshots) Enqueue(ctx context.Context, s *snapshot.Snapshot) error {
-	st := s.State()
-	_, err := r.db.Exec(ctx, `INSERT INTO snapshots (id, status, requested_at, idempotency_key) VALUES ($1, $2, $3, $4)`,
-		st.ID, string(st.Status), st.RequestedAt, nullString(st.IdempotencyKey))
-	return err
+	return enqueue(ctx, r.db, s)
 }
 
 // FindByIdempotencyKey returns the snapshot requested with key, or nil.
@@ -220,7 +219,8 @@ func (r *Snapshots) StaleImporting(ctx context.Context, before time.Time) ([]*sn
 }
 
 // Prune keeps the newest keep completed snapshots and removes older completed and failed ones
-// (their fleet models go with them, ON DELETE CASCADE).
+// (their fleet models go with them, ON DELETE CASCADE), then the specification documents no
+// retained snapshot references (ADR 0008).
 func (r *Snapshots) Prune(ctx context.Context, keep int) (int, error) {
 	tag, err := r.db.Exec(ctx, `WITH kept AS (
 			SELECT id, completed_at FROM snapshots WHERE status = 'completed' ORDER BY completed_at DESC, seq DESC LIMIT $1
@@ -230,6 +230,11 @@ func (r *Snapshots) Prune(ctx context.Context, keep int) (int, error) {
 		AND s.id NOT IN (SELECT id FROM kept)`, keep)
 	if err != nil {
 		return 0, err
+	}
+	if tag.RowsAffected() > 0 { // the dropped snapshots' references went with them (ON DELETE CASCADE)
+		if err := r.pruneDocuments(ctx); err != nil {
+			return int(tag.RowsAffected()), err
+		}
 	}
 	return int(tag.RowsAffected()), nil
 }

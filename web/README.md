@@ -39,6 +39,7 @@ answer against the same file, so a view and the API can only disagree through a 
 | `/graph` | Architecture graph: lenses `all`, `domains`, `systems`, `services`, `teams`, `message-flow`; `detail`; `focus` + `depth` + `rest=fade`; legend filters `hide=` (types) and `kinds=` (edge kinds) |
 | `/domains`, `/domains/:id` | Domains and subdomains, their systems |
 | `/systems`, `/systems/:id` | Systems (internal / external) and their detail page: services, entities, owners, dependencies, `catalogUrl` |
+| `/systems/:id/openapi`, `/asyncapi`, `/mcp`, `/agents` | A system's specification documents ([ADR 0008](../docs/adr/0008-specification-documents.md)): OpenAPI in Redoc, AsyncAPI in the official AsyncAPI React component, MCP server card + primitives (native view), the A2A agent card in the ORD a2a-editor's read-only card view; rendered or raw, bundle or ecosystem copy, integrity against SHA256SUMS. Each viewer is a lazy chunk |
 | `/services`, `/services/:id` | Services: the messages they send and receive, the channels they own |
 | `/events`, `/commands`, `/queries` and `/:id` | Messages with producers, consumers, schema and evidence |
 | `/channels`, `/channels/:id` | Kafka channels and the messages they transport |
@@ -100,6 +101,17 @@ PW_EXECUTABLE=<chromium> BASE_URL=http://localhost:5181 OUT=shots npm run shots
 
 Screenshots every screen at 1440 / 1024 / 390 and reports horizontal overflow, console errors
 and CSP violations.
+
+The specification viewers inject styles (Redoc via styled-components) and must run under the
+production CSP with its per-response style nonce (ADR 0008), which only nginx (or `vite preview`) sets.
+Check them against the built bundle behind `web/nginx.conf` + `security-headers.conf`, not the dev server:
+
+```sh
+BASE_URL=http://localhost:8088/assets-control OUT=../shots SYSTEM=inventory-storage node scripts/spec-shots.mjs
+```
+
+It fails on any CSP violation, console error, `<style>` without the nonce or horizontal overflow, at
+1920 / 1440 / 1024 / 390.
 
 ## Design notes
 

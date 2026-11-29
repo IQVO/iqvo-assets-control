@@ -71,6 +71,7 @@ type Snapshot struct {
 	sources        []Source
 	stats          *Stats
 	idempotencyKey string
+	initiatedBy    Initiator
 }
 
 // Request creates a pending snapshot.
@@ -92,20 +93,21 @@ type State struct {
 	Sources        []Source
 	Stats          *Stats
 	IdempotencyKey string
+	InitiatedBy    Initiator
 }
 
 // Rehydrate rebuilds a snapshot from its persisted state.
 func Rehydrate(s State) *Snapshot {
 	return &Snapshot{id: s.ID, status: s.Status, requestedAt: s.RequestedAt, startedAt: s.StartedAt,
 		completedAt: s.CompletedAt, failureReason: s.FailureReason, sources: s.Sources, stats: s.Stats,
-		idempotencyKey: s.IdempotencyKey}
+		idempotencyKey: s.IdempotencyKey, initiatedBy: s.InitiatedBy}
 }
 
 // State returns the persisted form.
 func (s *Snapshot) State() State {
 	return State{ID: s.id, Status: s.status, RequestedAt: s.requestedAt, StartedAt: s.startedAt,
 		CompletedAt: s.completedAt, FailureReason: s.failureReason, Sources: append([]Source(nil), s.sources...),
-		Stats: s.stats, IdempotencyKey: s.idempotencyKey}
+		Stats: s.stats, IdempotencyKey: s.idempotencyKey, InitiatedBy: s.initiatedBy}
 }
 
 // Start moves a pending snapshot to importing.

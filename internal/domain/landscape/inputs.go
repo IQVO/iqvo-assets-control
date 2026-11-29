@@ -56,6 +56,17 @@ type Ecosystem struct {
 	// (domains, services, messages with their versioned/ copies, channels, users, teams, flows,
 	// entities); the Markdown bodies are never read.
 	Entries []CatalogEntry
+	// ServiceSpecs are the specification documents next to the current version of a catalog
+	// service (`domains/**/services/<id>/openapi*.yaml|asyncapi*.yaml`), as read (ADR 0008).
+	ServiceSpecs []ServiceSpec
+}
+
+// ServiceSpec is one specification document of a catalog service folder, its bytes as read.
+type ServiceSpec struct {
+	// ServiceID is the services/<id>/ folder the document sits in.
+	ServiceID string
+	Path      string
+	Raw       []byte
 }
 
 // Org is the GitHub organisation of the ecosystem repository (`IQVO/ecosystem` -> `IQVO`).
@@ -125,6 +136,9 @@ type Bundle struct {
 	Pushed bool
 	// Files maps a path relative to the version folder to its decoded document.
 	Files map[string]Doc
+	// Raw maps a path relative to the version folder to the bytes as read, SHA256SUMS included
+	// (ADR 0008: the specification documents are stored and verified byte for byte).
+	Raw map[string][]byte
 }
 
 // Pin is one entry of a contracts/pinned.json.

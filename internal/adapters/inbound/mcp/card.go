@@ -50,7 +50,7 @@ func ServerCard(version string) Card {
 	return Card{Name: CardName, Version: version, Title: "IQVO Assets Control MCP",
 		Description: "Read the design-time architecture of the IQVO fleet in EventCatalog's terms: domains, systems, services, " +
 			"messages, channels and flows, who produces and consumes each message, the provenance and evidence of every " +
-			"relationship, drift findings and the impact of a change.",
+			"relationship, drift findings and the impact of a change; and request a fresh import of the sources.",
 		WebsiteURL: "https://iqvo.github.io/iqvo-assets-control/",
 		Repository: Repository{URL: "https://github.com/IQVO/iqvo-assets-control", Source: "github"},
 		Remotes:    []Remote{{Type: "streamable-http", URL: publicURL, ProtocolVersions: []string{protocolVersion}}}}

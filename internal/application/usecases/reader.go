@@ -15,9 +15,11 @@ import (
 type Reader struct {
 	snaps  ports.SnapshotReader
 	models ports.ModelReader
-	mu     sync.Mutex
-	cache  map[string]*fleet.Index
-	order  []string
+	// specs serves the specification documents: the model reader, when it implements the port.
+	specs ports.SpecificationReader
+	mu    sync.Mutex
+	cache map[string]*fleet.Index
+	order []string
 }
 
 // NewReader builds the read side over the snapshot reads and the model reader.
@@ -29,7 +31,9 @@ func NewReader(snaps ports.SnapshotReader, models ports.ModelReader) (*Reader, e
 }
 
 func newReader(snaps ports.SnapshotReader, models ports.ModelReader) *Reader {
-	return &Reader{snaps: snaps, models: models, cache: map[string]*fleet.Index{}}
+	r := &Reader{snaps: snaps, models: models, cache: map[string]*fleet.Index{}}
+	r.specs, _ = models.(ports.SpecificationReader)
+	return r
 }
 
 // cacheSize is how many immutable models the service keeps in memory.

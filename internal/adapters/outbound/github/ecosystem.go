@@ -23,6 +23,8 @@ const (
 var (
 	asyncapiRE = regexp.MustCompile(`^specs/([^/]+)/asyncapi\.ya?ml$`)
 	openapiRE  = regexp.MustCompile(`^specs/([^/]+)/openapi[^/]*\.ya?ml$`)
+	// serviceSpecRE is a specification document of a catalog service's current version.
+	serviceSpecRE = regexp.MustCompile(`^domains/(?:[^/]+/)*services/([^/]+)/(?:openapi|asyncapi)[^/]*\.ya?ml$`)
 )
 
 // ErrNoCatalog is returned for an ecosystem tarball without catalog.contexts.mjs.
@@ -69,6 +71,7 @@ func ReadEcosystem(r io.Reader, repository, ref, commit string) (landscape.Ecosy
 		specs := eco.OpenAPI[ctx]
 		sort.Slice(specs, func(i, j int) bool { return specs[i].Path < specs[j].Path })
 	}
+	sort.Slice(eco.ServiceSpecs, func(i, j int) bool { return eco.ServiceSpecs[i].Path < eco.ServiceSpecs[j].Path })
 	eco.Catalog, err = EvaluateCatalog(catalog)
 	return eco, err
 }
@@ -83,6 +86,14 @@ func readMember(eco *landscape.Ecosystem, name string, r io.Reader) ([]byte, err
 			eco.Entries = append(eco.Entries, entry)
 		}
 		return nil, err
+	}
+	if m := serviceSpecRE.FindStringSubmatch(name); m != nil {
+		body, err := io.ReadAll(io.LimitReader(r, maxFileBytes))
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", name, err)
+		}
+		eco.ServiceSpecs = append(eco.ServiceSpecs, landscape.ServiceSpec{ServiceID: m[1], Path: name, Raw: body})
+		return nil, nil
 	}
 	if !wanted(name) {
 		return nil, nil
