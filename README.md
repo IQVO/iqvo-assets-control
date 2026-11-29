@@ -76,6 +76,34 @@ producing context, and a type is produced by the owner of the channel it is decl
 
 ## Running it
 
+### Docker Compose (the whole application)
+
+`docker-compose.yml` runs everything on one machine: Postgres, `api`, `mcp`, the `web` UI, and an
+`edge` nginx that stands in for the cluster's web gateway and Kong on one origin
+(`deploy/compose/edge.conf`).
+
+```bash
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.0)
+GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
+open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
+curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
+curl localhost:8090/.well-known/mcp-server-card                    # MCP (Streamable HTTP at /mcp)
+docker compose down        # add -v to drop the database volume
+```
+
+| Port (localhost only) | What |
+|---|---|
+| 8088 (`IAC_PORT`) | edge: `/assets-control/` UI, `/api/iqvo-assets-control/` REST |
+| 8090 | MCP server |
+| 18080 | api, direct |
+| 5434 | Postgres (`iqvo`/`iqvo`, database `iqvo_assets_control`) |
+
+`GITHUB_TOKEN` is optional but one import needs more than GitHub's 60 anonymous calls per hour. Other knobs:
+`IMPORT_INTERVAL`, `ECOSYSTEM_REPOSITORY`, `ECOSYSTEM_REF`, `GITHUB_ORG`, `SNAPSHOT_RETENTION`, `MCP_SERVER_VERSION`.
+The cluster deployment is the Helm chart in `charts/iqvo-assets-control/` (k3s, via warehouse-infra).
+
+### From source (api only)
+
 ```bash
 docker run -d --rm --name iac-pg -e POSTGRES_PASSWORD=pg -p 55432:5432 postgres:17
 DATABASE_URL=postgres://postgres:pg@localhost:55432/postgres?sslmode=disable \

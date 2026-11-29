@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .claude/settings.local.json
 coverage.out
+
+# Binaries from `go build ./cmd/...` at the root (one was committed by mistake once).
+/api
+/mcp

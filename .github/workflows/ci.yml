@@ -438,6 +438,11 @@ jobs:
               exit 1
             fi
           done
+      - name: Compose file (docker-compose.yml) is valid and matches the runtime contract
+        run: |
+          set -euo pipefail
+          docker compose config -q
+          python3 deploy/compose/test_compose.py
 
   # ============================================================
   # CLASSIFICATION: LINTERS & STATIC ANALYSIS (architecture fitness)
