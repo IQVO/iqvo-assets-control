@@ -91,7 +91,8 @@ func wire(cfg config, pool *pgxpool.Pool, log *slog.Logger) (*usecases.Service, 
 	}
 	repo := postgres.NewSnapshots(pool)
 	fetcher := github.New(github.Config{APIBaseURL: cfg.GitHubAPIURL, RawBaseURL: cfg.GitHubRawURL, Token: cfg.GitHubToken,
-		Org: cfg.GitHubOrg, EcosystemRepository: cfg.EcosystemRepository, EcosystemRef: cfg.EcosystemRef})
+		Org: cfg.GitHubOrg, EcosystemRepository: cfg.EcosystemRepository, EcosystemRef: cfg.EcosystemRef,
+		PlatformRepository: cfg.PlatformRepository, PlatformRef: cfg.PlatformRef})
 	sc := usecases.DefaultConfig()
 	sc.Retention = cfg.Retention
 	return usecases.New(sc, usecases.Deps{Snapshots: repo, Models: repo, Fetcher: fetcher, Charts: fetcher,

@@ -31,8 +31,14 @@ catalog's YAML front matter into the **fleet model** every read answers from:
   platform); a subdomain is a Domain with a `parent`.
 - **System**: one application / repository / bounded context (id = repo name), scope `internal` or `external`,
   with its classification, tier, standard level (`bundle` or `catalog`), owners, actors, services and entities.
-- **Service**: a component inside a system: `api`, `events`, `mcp`, `a2a`, `web`, `worker`. The catalog pair
-  `<ctx>` / `<ctx>-api` is system `<ctx>` with services `<ctx>` (events) and `<ctx>-api` (api).
+- **Service**: ONE per system (id = the system id, ADR 0009), kind `context` for a bounded context. Its
+  **interfaces** (`rest`, `events`, `mcp`, `a2a`, `web`, `worker`) keep the former per-interface service ids:
+  the catalog pair `<ctx>` / `<ctx>-api` is service `<ctx>` with interfaces `<ctx>` (events) and `<ctx>-api`
+  (rest). A former id answers `301` to the service until 2027-06-01.
+- **Container** (C4): what runs a service (`application`, `worker`, `frontend`, `agent`) or a data store it owns
+  (`database`, `cache`), derived from the application's Helm chart rendered in-process with warehouse-infra's
+  `helm-values/` (`_platform.yaml`, `<app>.yaml`, `kind-resources/<app>.yaml`) or declared by the bundle's
+  `application.yaml` `containers:`; each names the interfaces it serves.
 - **Message**: `event` (id = the CloudEvents type, `catalogId` = the catalog's id), `command` or `query`. A REST
   operation is a query when its method is GET, HEAD or OPTIONS and a command otherwise; an MCP tool or A2A skill
   is a query when read-only. `catalogKind` keeps the catalog's kind when it differs.
@@ -42,7 +48,8 @@ catalog's YAML front matter into the **fleet model** every read answers from:
 - **Entity**: `<system>.<entity>` from the CloudEvents type's entity segment. **Owner**: a user or team of the
   catalog. **Actor**: a `human:<role>` or `agent:<name>` trigger of a bundle.
 - **Relationship** (directed): `sends` (service -> message, optionally on a channel), `receives` (message ->
-  service), `transports` (channel -> message), `contains`, `owns`, `triggers` (message -> message) and
+  service), `transports` (channel -> message), `contains`, `owns`, `runs` (service -> container), `triggers`
+  (message -> message) and
   `dependsOn` (system -> system, one per technology). One fact found in several sources is ONE relationship whose
   `provenance` lists every source (`catalog`, `declared`, `derived`, `pinned`, in that order) and whose
   `evidence` lists every file.
@@ -73,6 +80,9 @@ Landscape (`internal/domain/finding`, ADR 0002): `ORPHAN_EVENT` (warning), `ORPH
 `UNDECLARED_DEPENDENCY` (info), `UNRESOLVED_INTERACTION` (warning), `FORBIDDEN_SIBLING_CALL` (error).
 Fleet (`internal/domain/fleet/findings.go`, ADR 0004): `CATALOG_KIND_MISMATCH` (info, once per service),
 `CATALOG_DRIFT` (warning, once per catalogued system with contracts), `UNOWNED_RESOURCE` (info).
+Containers (`internal/domain/fleet/containers.go`, ADR 0009): `CHART_RENDER_FAILED` (warning, a chart that
+cannot be fetched or rendered; the import completes), `CONTAINER_DRIFT` (warning, declared vs derived),
+`INTERFACE_UNSERVED` (warning, an interface no known container serves).
 
 ## Process
 
