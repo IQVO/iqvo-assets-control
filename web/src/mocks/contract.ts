@@ -5,16 +5,17 @@
 //
 // What it does to a recording of the old model (four services per bounded context: `<ctx>`
 // events, `<ctx>-api`, `<ctx>-mcp`, `<ctx>-a2a`):
-//   - merges them into ONE service with the context id; each old service becomes an interface
-//     (same id, kind rest|events|mcp|a2a, its exposure, specifications and catalog link), and
-//     every message pointer keeps the interface that carries it (`via`);
+//   - merges them into ONE service with the context id (kind `context`); each old service becomes
+//     an interface (same id, kind rest|events|mcp|a2a, its exposure, specifications and catalog
+//     link); every message pointer keeps the interface at the service end (`via`) and every
+//     message the interface that owns it (`interface`);
 //   - rewrites every service ref of the snapshot (systems, messages, channels, flows, the
 //     relationship graph) to the merged service;
 //   - adds the containers a context's chart deploys, the way the importer derives them from
-//     charts/<app>/ (the fleet's chart pattern: the app deployment, the projector, the MCP and
-//     A2A servers, an optional reports cronjob and frontend, the Postgres database), each serving
-//     the interfaces its kind serves. Their names and images follow the chart conventions; they
-//     are a stand-in shape, not recorded data.
+//     charts/<app>/ (the fleet's chart pattern, ids = the Kubernetes names: `<ctx>` the app
+//     deployment, `<ctx>-projector`, `<ctx>-agents` (MCP + A2A colocated), an optional
+//     `<ctx>-reports` and `<ctx>-frontend`, and `<ctx>-db`, the managed Postgres named after its
+//     DSN Secret), each serving the interfaces its kind serves. A stand-in shape, not recorded data.
 import type { Container, ServiceInterface, ServiceWithParts, ViaPointer } from "../api/containers";
 import type { Provenance, Ref, Service, System } from "../api/types";
 import type { Fixtures } from "./landscape";
@@ -76,22 +77,24 @@ function containersOf(sys: System, svc: ServiceWithParts, ifaces: ServiceInterfa
   const h = hash(ctx);
   const out: Container[] = [];
   const add = (c: Omit<Container, keyof typeof base>) => out.push({ ...c, ...base });
+  const http = [{ name: "http", port: 8080, protocol: "TCP" }];
   if (by("rest").length || by("events").length) {
-    add({ id: ctx, name: `${sys.name} API`, kind: "application", runtime: "deployment", image: img, technology: "Go", ports: [8080], serves: [...by("rest"), ...by("events")], provenance: prov(true), evidence: ev("deployment.yaml") });
+    add({ id: ctx, name: `${sys.name} API`, kind: "application", runtime: "deployment", image: img, technology: "Go", ports: http, serves: [...by("rest"), ...by("events")], provenance: prov(true), evidence: ev("deployment.yaml") });
   }
   if (by("events").length && sys.counts.receives > 0) {
     add({ id: `${ctx}-projector`, name: `${sys.name} projector`, kind: "worker", runtime: "deployment", image: img, technology: "Go", ports: [], serves: by("events"), provenance: prov(true), evidence: ev("projector.yaml") });
   }
   if (by("rest").length && h % 3 === 0) {
-    add({ id: `${ctx}-reports`, name: `${sys.name} reports`, kind: "worker", runtime: "cronjob", image: img, technology: "Go", ports: [], serves: [], provenance: prov(false), evidence: ev("reports.yaml") });
+    add({ id: `${ctx}-reports`, name: `${sys.name} reports`, kind: "worker", runtime: "deployment", image: img, technology: "Go", ports: http, serves: [], provenance: prov(false), evidence: ev("reports.yaml") });
   }
-  if (by("mcp").length) add({ id: `${ctx}-mcp`, name: `${sys.name} MCP server`, kind: "agent", runtime: "deployment", image: img, technology: "Go · MCP", ports: [8081], serves: by("mcp"), provenance: prov(true), evidence: ev("mcp.yaml") });
-  if (by("a2a").length) add({ id: `${ctx}-a2a`, name: `${sys.name} A2A agent`, kind: "agent", runtime: "deployment", image: img, technology: "Go · A2A", ports: [8082], serves: by("a2a"), provenance: prov(true), evidence: ev("a2a.yaml") });
+  if (by("mcp").length || by("a2a").length) {
+    add({ id: `${ctx}-agents`, name: `${sys.name} agents`, kind: "agent", runtime: "deployment", image: img, technology: "Go · MCP + A2A", ports: [{ name: "mcp", port: 8081 }, { name: "a2a", port: 8082 }], serves: [...by("mcp"), ...by("a2a")], provenance: prov(true), evidence: ev("agents.yaml") });
+  }
   if (by("web").length || (by("rest").length && h % 2 === 0)) {
-    add({ id: `${ctx}-frontend`, name: `${sys.name} frontend`, kind: "frontend", runtime: "deployment", image: `${img}-frontend`, technology: "React · nginx", ports: [8080], serves: by("web"), provenance: prov(false), evidence: ev("frontend.yaml") });
+    add({ id: `${ctx}-frontend`, name: `${sys.name} frontend`, kind: "frontend", runtime: "deployment", image: `${img}-frontend`, technology: "React · nginx", ports: http, serves: by("web"), provenance: prov(false), evidence: ev("frontend.yaml") });
   }
   if (by("rest").length && sys.kind !== "agent") {
-    add({ id: `${ctx}-postgres`, name: `${sys.name} database`, kind: "database", runtime: "managed", technology: "PostgreSQL", ports: [5432], serves: [], provenance: prov(true), evidence: ev("_database.tpl") });
+    add({ id: `${ctx}-db`, name: `${sys.name} database`, kind: "database", runtime: "managed", technology: "PostgreSQL", ports: [], serves: [], provenance: prov(true), evidence: ev("secret-db.yaml") });
   }
   return out;
 }
@@ -144,6 +147,7 @@ export function toContract(raw: Fixtures): ContractFixtures {
       ...head,
       id,
       name,
+      kind: (parts.length > 1 ? "context" : head.kind) as Service["kind"],
       summary: head.summary ?? sys.summary,
       exposure: parts.length > 1 ? undefined : head.exposure,
       specifications: parts.flatMap((s) => s.specifications),
@@ -163,7 +167,10 @@ export function toContract(raw: Fixtures): ContractFixtures {
   fx.services = services as unknown as Service[];
 
   // every service ref of the snapshot -> the merged service (not the services just built)
-  for (const m of fx.messages) if (map.has(m.service.id) && map.get(m.service.id)!.id !== m.service.id) (m as typeof m & { via?: string }).via = m.service.id;
+  for (const m of fx.messages) if (map.has(m.service.id)) (m as typeof m & { interface?: string }).interface = m.service.id;
+  // counts that name services: the latest snapshot's stats, each domain's
+  for (const s of fx.snapshots) if (s.id === fx.snapshot.id && s.stats) Object.assign(s.stats, { services: services.length, containers: containers.length });
+  for (const d of fx.domains) if (d.counts) d.counts.services = services.filter((s) => s.domain.id === d.id).length;
   const { diff, snapshots, snapshot, services: _s, schemas, graph, probes, ...rest } = fx;
   remapRefs(rest, map);
   // the relationship graph: merged nodes, re-keyed edges, and the container nodes (parent = service)

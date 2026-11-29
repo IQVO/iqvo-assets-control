@@ -144,7 +144,7 @@ describe("catalog screens", () => {
     const mcp = within(ifaces).getByText("inventory-storage-mcp").closest("tr")!;
     expect(within(mcp).getByText("Agent Router")).toBeInTheDocument();
     expect(within(mcp).getByRole("link", { name: /^MCP/ })).toHaveAttribute("href", "/systems/inventory-storage/mcp");
-    expect(within(mcp).getByRole("link", { name: "Inventory Storage MCP server" })).toHaveAttribute("href", "/containers/inventory-storage-mcp");
+    expect(within(mcp).getByRole("link", { name: "Inventory Storage agents" })).toHaveAttribute("href", "/containers/inventory-storage-agents");
     const grid = screen.getByRole("list", { name: "Containers" });
     expect(within(grid).getAllByRole("listitem").length).toBeGreaterThanOrEqual(4);
     expect(within(grid).getByText(/Database/)).toBeInTheDocument();
@@ -163,8 +163,8 @@ describe("catalog screens", () => {
     renderRoute("/containers?kind=database");
     expect(await screen.findByRole("link", { name: "Inventory Storage database" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Inventory Storage projector" })).not.toBeInTheDocument();
-    renderRoute("/containers/inventory-storage-mcp");
-    expect(await screen.findByRole("heading", { level: 1, name: "Inventory Storage MCP server" })).toBeInTheDocument();
+    renderRoute("/containers/inventory-storage-agents");
+    expect(await screen.findByRole("heading", { level: 1, name: "Inventory Storage agents" })).toBeInTheDocument();
     const quick = screen.getByRole("complementary", { name: "Quick reference" });
     expect(within(quick).getAllByRole("link", { name: "Inventory Storage" }).map((a) => a.getAttribute("href"))).toEqual(["/services/inventory-storage", "/systems/inventory-storage"]);
     expect(within(quick).getByRole("link", { name: /and its containers/ })).toHaveAttribute("href", expect.stringContaining("cx=inventory-storage"));

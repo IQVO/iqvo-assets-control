@@ -77,10 +77,10 @@ describe("architecture graph page", () => {
     const here = await screen.findByLabelText("You are here");
     await userEvent.click(within(here).getByRole("button", { name: "Show containers" }));
     await waitFor(() => expect(router.state.location.search).toContain("cx=inventory-storage"));
-    expect(await screen.findByRole("button", { name: "node container:inventory-storage-mcp" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "node container:inventory-storage-agents" })).toBeInTheDocument();
     // a container node focuses its service; double-click opens its page
-    fireEvent.doubleClick(screen.getByRole("button", { name: "node container:inventory-storage-mcp" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/containers/inventory-storage-mcp"));
+    fireEvent.doubleClick(screen.getByRole("button", { name: "node container:inventory-storage-agents" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/containers/inventory-storage-agents"));
   });
 
   it("the lens and detail write the URL; the whole fleet is drawn (no cap) and the counter says so", async () => {

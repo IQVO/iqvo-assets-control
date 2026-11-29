@@ -3,7 +3,7 @@
 // (kind pictogram, runtime, image, the interfaces it serves, provenance). Shared by the service,
 // system and container pages.
 import { seg } from "../api/client";
-import { guessInterfaceKind, portOf, provs, specPageOfInterface, type Container, type ServiceInterface } from "../api/containers";
+import { guessInterfaceKind, INTERFACE_KINDS, portOf, provs, specPageOfInterface, type Container, type ServiceInterface } from "../api/containers";
 import type { Provenance } from "../api/types";
 import { CONTAINER_KIND_LABEL, EXPOSURE_LABEL, INTERFACE_KIND_LABEL, PROV_LABEL, RUNTIME_LABEL } from "../lib/format";
 import { ICONS } from "../lib/graphTheme";
@@ -49,6 +49,8 @@ const containerName = (id: string, containers: Container[]) => containers.find((
 
 export function InterfacesTable({ interfaces, system, containers }: { interfaces: ServiceInterface[]; system: string; containers: Container[] }) {
   if (!interfaces.length) return <p className="muted">No interface is recorded for this service.</p>;
+  const order = (k: string) => (INTERFACE_KINDS.indexOf(k as never) + 1 || 9);
+  const sorted = [...interfaces].sort((a, b) => order(a.kind) - order(b.kind) || (a.id < b.id ? -1 : 1));
   return (
     <div className="card card--flush">
       <div className="tbl-wrap">
@@ -64,7 +66,7 @@ export function InterfacesTable({ interfaces, system, containers }: { interfaces
             </tr>
           </thead>
           <tbody>
-            {interfaces.map((i) => {
+            {sorted.map((i) => {
               const page = specPageOfInterface(i.kind);
               const href = catalogHref(i.catalogUrl);
               const served = i.servedBy ?? containers.filter((c) => c.serves?.includes(i.id)).map((c) => c.id);
@@ -137,7 +139,6 @@ export function ContainerCard({ c, interfaces, showService }: { c: Container; in
             {c.runtime && <> · {RUNTIME_LABEL[c.runtime] ?? c.runtime}</>}
           </span>
         </div>
-        <C4Prov p={c.provenance} />
       </div>
       <dl className="ccard__kv">
         {showService && c.service && (
@@ -180,6 +181,14 @@ export function ContainerCard({ c, interfaces, showService }: { c: Container; in
             )}
           </dd>
         </div>
+        {provs(c.provenance).length > 0 && (
+          <div>
+            <dt>Source</dt>
+            <dd>
+              <C4Prov p={c.provenance} />
+            </dd>
+          </div>
+        )}
       </dl>
     </li>
   );

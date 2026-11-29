@@ -74,7 +74,7 @@ export const typeLabel = (t: string, many = false) => TYPE_LABEL[t as ResourceTy
 export const INTERFACE_KIND_LABEL: Record<string, string> = { rest: "REST", events: "Events", mcp: "MCP", a2a: "A2A", web: "Web", worker: "Worker" };
 export const EXPOSURE_LABEL: Record<string, string> = { kong: "Kong", kafka: "Kafka", "agent-router": "Agent Router", "web-gateway": "Web gateway", internal: "internal" };
 export const CONTAINER_KIND_LABEL: Record<string, string> = { application: "Application", worker: "Worker", frontend: "Frontend", agent: "Agent", database: "Database", cache: "Cache" };
-export const RUNTIME_LABEL: Record<string, string> = { deployment: "Deployment", statefulset: "StatefulSet", cronjob: "CronJob", job: "Job", managed: "managed" };
+export const RUNTIME_LABEL: Record<string, string> = { deployment: "Deployment", statefulset: "StatefulSet", daemonset: "DaemonSet", cronjob: "CronJob", job: "Job", managed: "managed" };
 
 export const PROV_LABEL: Record<Provenance, string> = { catalog: "catalog", declared: "declared", derived: "derived", pinned: "pinned" };
 export const PROV_TITLE: Record<Provenance, string> = {
@@ -85,7 +85,7 @@ export const PROV_TITLE: Record<Provenance, string> = {
 };
 export const PROVS: Provenance[] = ["catalog", "declared", "derived", "pinned"];
 export const TECH_LABEL: Record<string, string> = { rest: "REST", event: "Event", mcp: "MCP", a2a: "A2A" };
-export const SERVICE_KIND_LABEL: Record<ServiceKind, string> = { api: "API", events: "Events", mcp: "MCP", a2a: "A2A", web: "Web", worker: "Worker" };
+export const SERVICE_KIND_LABEL: Record<ServiceKind | "context", string> = { context: "Bounded context", api: "API", events: "Events", mcp: "MCP", a2a: "A2A", web: "Web", worker: "Worker" };
 export const SYSTEM_KIND_LABEL: Record<string, string> = {
   "bounded-context": "Bounded context",
   experience: "Experience",

@@ -14,6 +14,7 @@ export type ServiceInterface = {
   id: string;
   kind: InterfaceKind | (string & {});
   name?: string;
+  version?: string;
   /** How it is reached: kong (REST), kafka (events), agent-router (MCP, A2A), web-gateway, internal. */
   exposure?: string;
   specifications?: Specification[];
@@ -33,7 +34,7 @@ export type Container = {
   id: string;
   name: string;
   kind: ContainerKind | (string & {});
-  /** deployment | statefulset | cronjob | job | managed */
+  /** deployment | statefulset | daemonset | cronjob | job | managed */
   runtime?: string;
   /** The image repository, without a tag. */
   image?: string;
@@ -50,7 +51,7 @@ export type Container = {
 };
 
 export type ContainerList = { snapshot: SnapshotRef; items: Container[]; nextCursor?: string };
-export type InterfaceList = { snapshot: SnapshotRef; items: ServiceInterface[] };
+export type InterfaceList = { snapshot: SnapshotRef; service?: Ref; items: ServiceInterface[]; nextCursor?: string };
 
 /** A message pointer of a merged service names the interface that carries it. */
 export type ViaPointer = MessagePointer & { via?: string };

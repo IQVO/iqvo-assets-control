@@ -195,7 +195,7 @@ export default function ServicePage() {
   // an old per-interface id (`<ctx>-api`): the API answers the merged service (301 followed) -> its URL
   if (s.data && s.data.id !== id) return <Navigate replace to={`/services/${encodeURIComponent(s.data.id)}${loc.search}`} />;
   const ctx = legacyContextId(id);
-  if (s.error?.status === 404 && ctx) return <Navigate replace to={`/services/${encodeURIComponent(ctx)}${loc.search}`} />;
+  if (s.error && !s.error.isNoSnapshot && s.error.status !== 0 && ctx) return <Navigate replace to={`/services/${encodeURIComponent(ctx)}${loc.search}`} />;
   return (
     <Async state={s} skeleton="page">
       {(x) => {

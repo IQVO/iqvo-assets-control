@@ -1052,7 +1052,7 @@ a.row__code:hover { color: var(--blue); text-decoration: underline; }
 .ckind { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
 .ckind--head { font-size: 0.8rem; padding: 0.1rem 0.5rem 0.1rem 0.35rem; border: 1px solid var(--line); border-radius: 999px; background: var(--white); align-self: center; }
 
-.cgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.cgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 .ccard { --ck: var(--c-application); position: relative; background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--ck); border-radius: var(--r); padding: 0.75rem 0.9rem 0.8rem; min-width: 0; display: grid; gap: 0.55rem; transition: border-color var(--t-fast), box-shadow var(--t-fast); }
 .ccard:hover { box-shadow: 0 4px 16px -10px rgba(11, 29, 45, 0.35); }
 .ccard--worker { --ck: var(--c-worker); }
@@ -1072,3 +1072,4 @@ a.row__code:hover { color: var(--blue); text-decoration: underline; }
 .ccard__kv dd { margin: 0; min-width: 0; }
 .ccard__kv .mono { font-size: 0.74rem; }
 .evlist { display: grid; gap: 0.35rem; font-size: 0.8rem; list-style: none; padding: 0; margin: 0; }
+.ilinks svg, .evlist svg { display: inline-block; width: 12px; height: 12px; vertical-align: -0.1em; }

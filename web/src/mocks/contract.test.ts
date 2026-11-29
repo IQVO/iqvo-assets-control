@@ -12,6 +12,7 @@ describe("services-containers contract over the recording", () => {
   it("merges a context's four services into one with the context id and four interfaces", () => {
     const s = fx.services.find((x) => x.id === "facility-layout")!;
     expect(s.name).toBe("Facility Layout");
+    expect(s.kind).toBe("context");
     expect(s.interfaces!.map((i) => [i.id, i.kind, i.exposure])).toEqual([
       ["facility-layout", "events", "kafka"],
       ["facility-layout-a2a", "a2a", "agent-router"],
@@ -45,8 +46,8 @@ describe("services-containers contract over the recording", () => {
   it("rewrites refs: systems list the merged service once, messages keep the interface as via", () => {
     const sys = fx.systems.find((x) => x.id === "facility-layout")!;
     expect(sys.services.map((r) => r.id)).toEqual(["facility-layout"]);
-    const vias = new Set(fx.messages.filter((x) => x.service.id === "facility-layout").map((x) => (x as { via?: string }).via));
-    expect([...vias].sort()).toEqual([undefined, "facility-layout-a2a", "facility-layout-api", "facility-layout-mcp"].sort());
+    const owners = new Set(fx.messages.filter((x) => x.service.id === "facility-layout").map((x) => (x as { interface?: string }).interface));
+    expect([...owners].sort()).toEqual(["facility-layout", "facility-layout-a2a", "facility-layout-api", "facility-layout-mcp"]);
     expect(JSON.stringify(fx.messages)).not.toContain('"id":"facility-layout-api"');
   });
 
@@ -58,6 +59,8 @@ describe("services-containers contract over the recording", () => {
     const rows = land.resources("service", "facility-layout").items.filter((r) => r.relationship === ("Runs" as never));
     expect(rows.map((r) => r.resource.id).sort()).toEqual(fx.services.find((x) => x.id === "facility-layout")!.containers!.map((c) => c.id).sort());
     expect(land.resources("container", "facility-layout-projector").items.map((r) => r.relationship)).toEqual(["Run by"]);
+    // MCP and A2A run colocated in one agents container
+    expect(fx.containers.find((c) => c.id === "facility-layout-agents")!.serves).toEqual(["facility-layout-mcp", "facility-layout-a2a"]);
   });
 
   it("is idempotent on a recording of the new contract", () => {
