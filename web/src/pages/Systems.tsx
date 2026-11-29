@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import type { ContainerList } from "../api/containers";
 import { useApi } from "../api/hooks";
+import { containerMix, ContainerGrid } from "../components/C4";
 import type { ContextMap as CMap, DomainList, FlowList, System, SystemList } from "../api/types";
 import { ContextMap, RelationshipList } from "../components/ContextMap";
 import { ResourcePage } from "../components/ResourcePage";
@@ -160,6 +162,9 @@ export default function SystemPage() {
   const { id = "" } = useParams();
   const s = useApi<System>(`/v1/systems/${encodeURIComponent(id)}`);
   const cm = useApi<CMap>("/v1/context-map", { system: id });
+  // ADR 0009: what the system's services run (an API without containers yet answers 404: none shown)
+  const cs = useApi<ContainerList>("/v1/containers", { system: id });
+  const containers = cs.data?.items ?? [];
   return (
     <Async state={s} skeleton="page">
       {(x) => (
@@ -174,6 +179,7 @@ export default function SystemPage() {
           nav={<SpecTabs system={x.id} active="overview" />}
           stats={[
             { label: "Services", value: x.services.length },
+            { label: "Containers", value: cs.data ? containers.length : cs.error ? "—" : "…" },
             { label: "Depends on", value: x.dependsOn.length },
             { label: "Depended on by", value: x.dependedOnBy.length },
             { label: "Sends", value: x.counts.sends },
@@ -203,6 +209,7 @@ export default function SystemPage() {
             { label: "Tier", value: x.tier },
             { label: "Standard", value: x.standard.level === "bundle" ? `System Assets bundle ${x.standard.bundleVersion ?? ""}` : "catalog only" },
             { label: "Repository", value: x.repository ? <a href={repoUrl(x.repository)} target="_blank" rel="noreferrer">{x.repository.replace(/^https:\/\/github\.com\//, "")}</a> : undefined },
+            { label: "Containers", value: containers.length ? containerMix(containers) : undefined },
             { label: "Sends / receives", value: `${x.counts.sends} / ${x.counts.receives}` },
             { label: "Findings", value: x.counts.findings ? <SLink to={`/findings?system=${encodeURIComponent(x.id)}`}>{x.counts.findings}</SLink> : "0" },
           ]}
@@ -213,6 +220,14 @@ export default function SystemPage() {
             </h2>
             <RefChips refs={x.services} max={40} empty="No services." />
           </section>
+          {containers.length > 0 && (
+            <section className="section" aria-labelledby="sys-ct-title">
+              <h2 className="section-title" id="sys-ct-title">
+                Containers <span className="count">{containers.length}</span>
+              </h2>
+              <ContainerGrid containers={containers} showService={x.services.length > 1} />
+            </section>
+          )}
           <div className="grid grid--2 section">
             <section className="card" aria-labelledby="up-title">
               <h2 id="up-title" className="section-title">

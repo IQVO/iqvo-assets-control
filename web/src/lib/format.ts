@@ -52,7 +52,7 @@ export function plural(n: number, one: string, many = `${one}s`) {
 /** Short CloudEvents type: drop the "com.<org>." prefix for dense lists. */
 export const shortType = (t: string) => t.replace(/^com\.(warehouse|retailnetwork)\./, "");
 
-export const TYPE_LABEL: Record<ResourceType, [string, string]> = {
+export const TYPE_LABEL: Record<ResourceType | "container", [string, string]> = {
   domain: ["Domain", "Domains"],
   subdomain: ["Subdomain", "Subdomains"],
   system: ["System", "Systems"],
@@ -66,8 +66,15 @@ export const TYPE_LABEL: Record<ResourceType, [string, string]> = {
   user: ["User", "Users"],
   team: ["Team", "Teams"],
   actor: ["Actor", "Actors"],
+  container: ["Container", "Containers"],
 };
 export const typeLabel = (t: string, many = false) => TYPE_LABEL[t as ResourceType]?.[many ? 1 : 0] ?? t;
+
+// ADR 0009: a service's interfaces and its C4 containers
+export const INTERFACE_KIND_LABEL: Record<string, string> = { rest: "REST", events: "Events", mcp: "MCP", a2a: "A2A", web: "Web", worker: "Worker" };
+export const EXPOSURE_LABEL: Record<string, string> = { kong: "Kong", kafka: "Kafka", "agent-router": "Agent Router", "web-gateway": "Web gateway", internal: "internal" };
+export const CONTAINER_KIND_LABEL: Record<string, string> = { application: "Application", worker: "Worker", frontend: "Frontend", agent: "Agent", database: "Database", cache: "Cache" };
+export const RUNTIME_LABEL: Record<string, string> = { deployment: "Deployment", statefulset: "StatefulSet", cronjob: "CronJob", job: "Job", managed: "managed" };
 
 export const PROV_LABEL: Record<Provenance, string> = { catalog: "catalog", declared: "declared", derived: "derived", pinned: "pinned" };
 export const PROV_TITLE: Record<Provenance, string> = {

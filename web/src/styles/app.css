@@ -1014,3 +1014,61 @@ a.row__code:hover { color: var(--blue); text-decoration: underline; }
   .cme__dot { display: none; }
   .app { transition: none; }
 }
+
+/* ---------- interfaces and C4 containers (ADR 0009) ---------- */
+/* container hues: the graph's CONTAINER_STYLE (lib/graphTheme.ts), never amber */
+:root {
+  --c-application: #2f7fb8;
+  --c-worker: #3d8f9a;
+  --c-frontend: #8fb3d9;
+  --c-agent: #5f7fb0;
+  --c-database: #24506e;
+  --c-cache: #4a6172;
+}
+.dot--container { background: var(--c-application); border-radius: 2px; transform: rotate(45deg) scale(0.85); }
+.tbadge--container { background: color-mix(in srgb, var(--c-application) 88%, var(--ink)); }
+.ikind { display: inline-flex; align-items: center; min-height: 18px; font-family: var(--f-mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; padding: 0 0.38rem; border-radius: 4px; border: 1px solid var(--line-strong); color: var(--blue); background: var(--white); white-space: nowrap; }
+.ikind--rest { color: var(--blue); border-color: color-mix(in srgb, var(--blue-hi) 70%, white); }
+.ikind--events { color: var(--deep); border-color: var(--mint); border-style: dashed; background: color-mix(in srgb, var(--mint) 10%, var(--white)); }
+.ikind--mcp { color: var(--ink); border-color: var(--l-mcp, #8fb3d9); }
+.ikind--a2a { color: var(--deep); border-color: var(--teal); }
+.rhead__title .chips { align-self: center; }
+.iname { display: inline-flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.ilinks { display: inline-flex; gap: 0.7rem; flex-wrap: wrap; align-items: baseline; }
+.iserve { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.74rem; }
+.expo { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.expo::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 0.35em; background: var(--muted-dark); vertical-align: 0.05em; }
+.expo--kong::before { background: var(--blue-hi); }
+.expo--kafka::before { background: var(--mint); }
+.expo--agent-router::before { background: var(--teal); }
+.expo--web-gateway::before { background: var(--c-frontend); }
+
+.cicon { width: 18px; height: 18px; flex: none; color: var(--c-application); }
+.cicon--worker { color: var(--c-worker); }
+.cicon--frontend { color: color-mix(in srgb, var(--c-frontend) 70%, var(--ink)); }
+.cicon--agent { color: var(--c-agent); }
+.cicon--database { color: var(--c-database); }
+.cicon--cache, .cicon--other { color: var(--c-cache); }
+.ckind { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
+.ckind--head { font-size: 0.8rem; padding: 0.1rem 0.5rem 0.1rem 0.35rem; border: 1px solid var(--line); border-radius: 999px; background: var(--white); align-self: center; }
+
+.cgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.ccard { --ck: var(--c-application); position: relative; background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--ck); border-radius: var(--r); padding: 0.75rem 0.9rem 0.8rem; min-width: 0; display: grid; gap: 0.55rem; transition: border-color var(--t-fast), box-shadow var(--t-fast); }
+.ccard:hover { box-shadow: 0 4px 16px -10px rgba(11, 29, 45, 0.35); }
+.ccard--worker { --ck: var(--c-worker); }
+.ccard--frontend { --ck: var(--c-frontend); }
+.ccard--agent { --ck: var(--c-agent); }
+.ccard--database { --ck: var(--c-database); }
+.ccard--cache, .ccard--other { --ck: var(--c-cache); }
+.ccard__head { display: flex; align-items: flex-start; gap: 0.55rem; }
+.ccard__head .cicon { width: 22px; height: 22px; margin-top: 0.1rem; color: var(--ck); }
+.ccard--frontend .ccard__head .cicon { color: color-mix(in srgb, var(--c-frontend) 70%, var(--ink)); }
+.ccard__title { display: grid; min-width: 0; flex: 1; }
+.ccard__name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccard__kind { font-size: 0.74rem; color: var(--muted); font-family: var(--f-mono); }
+.ccard__kv { display: grid; gap: 0.3rem; margin: 0; font-size: 0.8rem; }
+.ccard__kv > div { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.5rem; align-items: baseline; }
+.ccard__kv dt { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.ccard__kv dd { margin: 0; min-width: 0; }
+.ccard__kv .mono { font-size: 0.74rem; }
+.evlist { display: grid; gap: 0.35rem; font-size: 0.8rem; list-style: none; padding: 0; margin: 0; }

@@ -121,3 +121,15 @@
 @media (prefers-reduced-motion: reduce) {
   .gbusy__bar { animation: none; background: rgba(255, 255, 255, 0.18); }
 }
+
+/* container kinds under the legend's Containers row (ADR 0009; lib/graphTheme.ts CONTAINER_STYLE) */
+.legend__sub { list-style: none; margin: -0.1rem 0 0.2rem 1.4rem; padding: 0; display: grid; gap: 0.15rem; font-size: 0.74rem; }
+.legend__sub li { display: flex; align-items: center; gap: 0.45rem; min-height: 20px; padding: 0 0.35rem; }
+.legend__sub .lgi__name { flex: 1; }
+.gsw--sm { width: 10px; height: 10px; border-radius: 3px; border-width: 1.5px; }
+.gsw--c-application { background: #2f7fb8; border-color: #9fcbef; }
+.gsw--c-worker { background: #3d8f9a; border-color: #8fe3cd; }
+.gsw--c-frontend { background: #8fb3d9; border-color: #e8f0f5; }
+.gsw--c-agent { background: #5f7fb0; border-color: #c7d6e0; }
+.gsw--c-database { background: #24506e; border-color: #7f9cb5; }
+.gsw--c-cache { background: #4a6172; border-color: #a3b8c7; }

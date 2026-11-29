@@ -59,7 +59,7 @@ const LENS_LAYERS: Record<string, string[][]> = {
 /** Layers per lens: the Detail control offers 1..n and All. */
 const DEFAULT_DETAIL: Record<string, number> = { domains: 1, systems: 2, services: 2, "message-flow": 0, teams: 2, all: 0 };
 // A type missing here sorts first, like the zero value of the Go map.
-const TYPE_ORDER: Record<string, number> = { domain: 0, subdomain: 1, system: 2, service: 3, event: 4, command: 5, query: 6, channel: 7, user: 8, team: 9 };
+const TYPE_ORDER: Record<string, number> = { domain: 0, subdomain: 1, system: 2, service: 3, event: 4, command: 5, query: 6, channel: 7, user: 8, team: 9, container: 10 };
 const PROV_ORDER: Provenance[] = ["catalog", "declared", "derived", "pinned"];
 const ROW_LABELS: Record<string, [ResourcesRow["relationship"], ResourcesRow["relationship"]]> = {
   sends: ["Produces", "Produces"],
@@ -69,6 +69,8 @@ const ROW_LABELS: Record<string, [ResourcesRow["relationship"], ResourcesRow["re
   owns: ["Owns", "Owned by"],
   triggers: ["Triggers", "Triggered by"],
   dependsOn: ["Depends on", "Depended on by"],
+  // a service runs its containers (ADR 0009); the label is the Resources row's, not an API enum yet
+  runs: ["Runs" as ResourcesRow["relationship"], "Run by" as ResourcesRow["relationship"]],
 };
 
 const key = (r: Pick<Ref, "type" | "id">) => `${r.type}:${r.id}`;
@@ -114,6 +116,10 @@ export class Landscape {
     // Containment is the nesting, not an edge, so the recorded graph carries it as `parent`.
     for (const [child, parent] of this.parents) {
       const t = child.split(":")[0];
+      if (t === "container") {
+        this.add({ id: `rsh-runs-${parent}-${child}`, type: "runs", from: this.refs.get(parent)!, to: this.refs.get(child)!, provenance: ["derived"] });
+        continue;
+      }
       if (t !== "system" && t !== "service") continue;
       this.add({ id: `rsh-contains-${parent}-${child}`, type: "contains", from: this.refs.get(parent)!, to: this.refs.get(child)!, provenance: ["catalog"] });
     }
