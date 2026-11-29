@@ -45,12 +45,19 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 {{- end }}
 
+{{/* Image tag default: "v" + appVersion. The release job tags both images v<version> and stamps the chart's
+     appVersion <version>, and pushes the CHART to oci://ghcr.io/iqvo under the image's name at <version> -- so the
+     bare appVersion would resolve to the Helm chart manifest, not the image (warehouse-infra pins the tag itself). */}}
+{{- define "iqvo-assets-control.imageTag" -}}
+{{- .Values.image.tag | default (printf "v%s" (trimPrefix "v" .Chart.AppVersion)) }}
+{{- end }}
+
 {{- define "iqvo-assets-control.image" -}}
-{{- printf "%s:%s" .Values.image.repository (.Values.image.tag | default .Chart.AppVersion) }}
+{{- printf "%s:%s" .Values.image.repository (include "iqvo-assets-control.imageTag" .) }}
 {{- end }}
 
 {{- define "iqvo-assets-control.webImage" -}}
-{{- printf "%s:%s" .Values.web.image.repository (.Values.web.image.tag | default .Chart.AppVersion) }}
+{{- printf "%s:%s" .Values.web.image.repository (.Values.web.image.tag | default (printf "v%s" (trimPrefix "v" .Chart.AppVersion))) }}
 {{- end }}
 
 {{/* MCP_SERVER_VERSION: mcp.serverVersion, else appVersion (never empty: cmd/mcp refuses an empty one). */}}

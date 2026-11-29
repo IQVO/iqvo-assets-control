@@ -221,10 +221,10 @@ as a non-root user with a read-only root filesystem, no privilege escalation and
 termination grace period is 45 s (HTTP drains for 20 s, then the worker's current pass; the chart
 refuses less than 30). The images are `ghcr.io/iqvo/iqvo-assets-control` (one image, both binaries) and
 `ghcr.io/iqvo/iqvo-assets-control-web`; CI tags both `latest`, `<short sha>` and, per release, `v<version>`
-(the release notes name them). Never render the chart with the default `image.tag` (empty = the chart's
-`appVersion`, `0.1.0`): `ghcr.io/iqvo/iqvo-assets-control:0.1.0` is the Helm chart itself, which the
-`release` job pushes to `oci://ghcr.io/iqvo` under the same name; set a `v<version>` or short-SHA tag, as
-warehouse-infra's image pins do.
+(the release notes name them). The chart's default `image.tag` (empty) is `v` + its `appVersion`, i.e. the
+released image: `ghcr.io/iqvo/iqvo-assets-control:0.1.0` (no `v`) is the Helm chart itself, which the
+`release` job pushes to `oci://ghcr.io/iqvo` under the same name, so the bare `<version>` tag must never be
+deployed; warehouse-infra pins a short-SHA tag instead.
 
 | Route | Gateway | Path | To |
 |---|---|---|---|
