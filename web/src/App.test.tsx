@@ -18,8 +18,10 @@ describe("shell and states", () => {
     renderRoute("/");
     expect(await screen.findByRole("heading", { name: /The IQVO fleet/ })).toBeInTheDocument();
     expect(await screen.findByText("Most depended-on systems")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: /Retail Network/ })).toBeInTheDocument();
+    expect((await screen.findAllByRole("link", { name: /Retail Network/ })).length).toBeGreaterThan(0); // its card and its message-mix row
     expect(screen.getAllByText("Messages").length).toBeGreaterThan(0);
+    expect(await screen.findByRole("heading", { name: "Findings that need attention" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Message mix by domain" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Sections" })).toHaveTextContent(/Events.*Commands.*Queries.*Channels.*Flows.*Entities.*Owners/);
   });
 

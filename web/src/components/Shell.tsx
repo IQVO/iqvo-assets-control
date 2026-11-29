@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
 import type { FindingList, SnapshotList } from "../api/types";
-import { ageHours, relativeTime, shortSha } from "../lib/format";
+import { ageHours, dateTime, relativeTime, shortSha } from "../lib/format";
 import mark from "../assets/img/iqvo-mark.svg";
 import {
-  IconChannels, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconImpact, IconMenu, IconOverview,
+  IconChannels, IconChevron, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconImpact, IconKeyboard, IconMenu, IconOverview,
   IconOwners, IconQueries, IconSearch, IconServices, IconSnapshots, IconSystems,
 } from "./Icons";
 import { SearchDialog, useSlashShortcut } from "./Search";
@@ -15,22 +15,42 @@ export function useSnapshots() {
   return useApi<SnapshotList>("/v1/snapshots", {}, { snapshot: false });
 }
 
-function NavItem({ to, icon, children, count, match }: { to: string; icon: ReactNode; children: ReactNode; count?: ReactNode; match?: string }) {
+/** Where `g` then a key goes (shown in the shortcuts dialog and the nav tooltips). */
+export const GO_KEYS: { key: string; to: string; label: string }[] = [
+  { key: "o", to: "/", label: "Overview" },
+  { key: "a", to: "/graph", label: "Architecture graph" },
+  { key: "d", to: "/domains", label: "Domains" },
+  { key: "s", to: "/systems", label: "Systems" },
+  { key: "v", to: "/services", label: "Services" },
+  { key: "e", to: "/events", label: "Events" },
+  { key: "c", to: "/commands", label: "Commands" },
+  { key: "q", to: "/queries", label: "Queries" },
+  { key: "h", to: "/channels", label: "Channels" },
+  { key: "f", to: "/flows", label: "Flows" },
+  { key: "n", to: "/entities", label: "Entities" },
+  { key: "w", to: "/owners", label: "Owners" },
+  { key: "i", to: "/impact", label: "Impact" },
+  { key: "x", to: "/findings", label: "Findings" },
+  { key: "p", to: "/snapshots", label: "Snapshots" },
+];
+const goKey = (to: string) => GO_KEYS.find((g) => g.to === to)?.key;
+
+function NavItem({ to, icon, children, count }: { to: string; icon: ReactNode; children: string; count?: ReactNode }) {
   const [sp] = useSearchParams();
-  const loc = useLocation();
-  const active = match ? loc.pathname.startsWith(match) : undefined;
+  const k = goKey(to);
   return (
-    <NavLink to={withSnapshot(to, sp.get("snapshot"))} end={to === "/"} aria-current={active ? "page" : undefined}>
+    <NavLink to={withSnapshot(to, sp.get("snapshot"))} end={to === "/"} data-tip={k ? `${children}  ·  g ${k}` : children}>
       {icon}
-      <span>{children}</span>
+      <span className="nav__text">{children}</span>
       {count}
     </NavLink>
   );
 }
 
 function FindingsCount() {
-  const f = useApi<FindingList>("/v1/findings", { severity: "error,warning" });
-  const n = f.data?.items.length ?? 0;
+  // the API filters one severity at a time: count errors and warnings here
+  const f = useApi<FindingList>("/v1/findings");
+  const n = (f.data?.items ?? []).filter((x) => x.severity !== "info").length;
   if (!n) return null;
   return (
     <span className="nav__count nav__count--attn" aria-label={`${n} findings need attention`}>
@@ -39,6 +59,11 @@ function FindingsCount() {
   );
 }
 
+/**
+ * The snapshot being viewed. Short option labels ("latest", "2 hours ago ·
+ * 04490ec4") and a select that sizes to its content, so the label is never
+ * cut ("la" at 750 px was the bug); the full id is in the title.
+ */
 function SnapshotSelect() {
   const snaps = useSnapshots();
   const [sp, setSp] = useSearchParams();
@@ -47,14 +72,16 @@ function SnapshotSelect() {
   const latest = completed[0];
   const shown = completed.find((s) => s.id === current) ?? latest;
   const age = ageHours(shown?.completedAt);
-  const dot = current && current !== latest?.id ? "snapsel__dot--old" : age > 24 ? "snapsel__dot--stale" : "";
+  const old = !!current && current !== latest?.id;
+  const dot = old ? "snapsel__dot--old" : age > 24 ? "snapsel__dot--stale" : "";
+  const short = (id: string) => id.replace(/^.*-/, "");
   return (
-    <div className="snapsel">
+    <div className="snapsel" title={shown ? `Snapshot ${shown.id} · ${dateTime(shown.completedAt)} · ecosystem@${shortSha(shown.sources.find((x) => x.kind === "ecosystem")?.commit)}` : undefined}>
       <span className={`snapsel__dot ${dot}`} aria-hidden="true" />
       <label htmlFor="snapshot-select">Snapshot</label>
       <select
         id="snapshot-select"
-        className="select mono"
+        className={`select select--sm mono${old ? " select--old" : ""}`}
         value={current}
         disabled={!completed.length}
         onChange={(e) => {
@@ -64,30 +91,149 @@ function SnapshotSelect() {
           setSp(next);
         }}
       >
-        <option value="">{latest ? `latest · ${latest.id}` : snaps.error ? "unavailable" : snaps.data ? "none yet" : "…"}</option>
+        <option value="">{latest ? "latest" : snaps.error ? "unavailable" : snaps.data ? "none yet" : "…"}</option>
         {completed.slice(1).map((s) => (
           <option key={s.id} value={s.id}>
-            {s.id} · {relativeTime(s.completedAt)}
+            {relativeTime(s.completedAt)} · {short(s.id)}
           </option>
         ))}
-        {current && !completed.some((s) => s.id === current) && <option value={current}>{current}</option>}
+        {current && !completed.some((s) => s.id === current) && <option value={current}>{short(current)}</option>}
       </select>
-      {shown && (
-        <span className="snapsel__age" title={`ecosystem@${shortSha(shown.sources.find((x) => x.kind === "ecosystem")?.commit)}`}>
-          {relativeTime(shown.completedAt)}
-        </span>
-      )}
+      {shown && <span className="snapsel__age">{old ? short(shown.id) : relativeTime(shown.completedAt)}</span>}
     </div>
   );
+}
+
+const SHORTCUTS: [string[], string][] = [
+  [["/"], "Search the catalog"],
+  [["?"], "Show these shortcuts"],
+  [["["], "Collapse or expand the sidebar"],
+  [["Esc"], "Close a dialog, the menu or a walk-through"],
+  [["g", "…"], "Go to a section (see below)"],
+];
+
+function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const restore = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      restore?.focus?.();
+    };
+  }, [onClose]);
+  return (
+    <div className="dialog-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} className="dialog dialog--keys" role="dialog" aria-modal="true" aria-labelledby="keys-title" tabIndex={-1}>
+        <div className="dialog__head">
+          <h2 id="keys-title">Keyboard shortcuts</h2>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
+            Close <kbd>esc</kbd>
+          </button>
+        </div>
+        <div className="keys">
+          <dl className="keys__list">
+            {SHORTCUTS.map(([ks, what]) => (
+              <div key={what} className="keys__row">
+                <dt>
+                  {ks.map((k) => (
+                    <kbd key={k}>{k}</kbd>
+                  ))}
+                </dt>
+                <dd>{what}</dd>
+              </div>
+            ))}
+          </dl>
+          <dl className="keys__list keys__list--go" aria-label="Go to">
+            {GO_KEYS.map((g) => (
+              <div key={g.key} className="keys__row">
+                <dt>
+                  <kbd>g</kbd> <kbd>{g.key}</kbd>
+                </dt>
+                <dd>{g.label}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const typing = (t: EventTarget | null) => {
+  const el = t as HTMLElement | null;
+  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+};
+
+/** `?` shortcuts, `[` sidebar, `g` + key navigation (ignored while typing or with a modifier). */
+function useShortcuts({ onHelp, onToggleSide }: { onHelp: () => void; onToggleSide: () => void }) {
+  const navigate = useNavigate();
+  const [sp] = useSearchParams();
+  const snapshot = sp.get("snapshot");
+  useEffect(() => {
+    let pending = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || document.querySelector('[aria-modal="true"]')) return;
+      if (pending && Date.now() - pending < 1200) {
+        pending = 0;
+        const g = GO_KEYS.find((x) => x.key === e.key.toLowerCase());
+        if (g) {
+          e.preventDefault();
+          navigate(withSnapshot(g.to, snapshot));
+        }
+        return;
+      }
+      if (e.key === "g") pending = Date.now();
+      else if (e.key === "?") {
+        e.preventDefault();
+        onHelp();
+      } else if (e.key === "[") {
+        e.preventDefault();
+        onToggleSide();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate, snapshot, onHelp, onToggleSide]);
+}
+
+const SIDE_KEY = "iqvo-assets-control.sidebar";
+function readSide(): boolean {
+  try {
+    return window.localStorage.getItem(SIDE_KEY) === "collapsed";
+  } catch {
+    return false;
+  }
 }
 
 export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readSide);
   const loc = useLocation();
   const navigate = useNavigate();
   const openSearch = useCallback(() => setSearchOpen(true), []);
+  const openKeys = useCallback(() => setKeysOpen(true), []);
+  const toggleSide = useCallback(() => {
+    setCollapsed((c) => {
+      try {
+        window.localStorage.setItem(SIDE_KEY, c ? "expanded" : "collapsed");
+      } catch {
+        /* private mode: the choice lasts for the session */
+      }
+      return !c;
+    });
+  }, []);
   useSlashShortcut(openSearch);
+  useShortcuts({ onHelp: openKeys, onToggleSide: toggleSide });
   useEffect(() => setNavOpen(false), [loc.pathname]);
   useEffect(() => {
     if (!navOpen) return;
@@ -97,7 +243,8 @@ export function Shell() {
   }, [navOpen]);
   const bleed = loc.pathname === "/graph";
   return (
-    <div className="app" data-nav={navOpen ? "open" : "closed"}>
+    <div className="app" data-nav={navOpen ? "open" : "closed"} data-side={collapsed ? "collapsed" : "expanded"}>
+      <ScrollRestoration />
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -168,7 +315,19 @@ export function Shell() {
           </NavItem>
         </nav>
         <div className="side__foot">
-          <span>Read from contracts in git, never from the cluster.</span>
+          <span className="side__note">Read from contracts in git, never from the cluster.</span>
+          <div className="side__tools">
+            <button type="button" className="sidebtn" onClick={openKeys} data-tip="Keyboard shortcuts  ·  ?">
+              <IconKeyboard />
+              <span className="nav__text">Shortcuts</span>
+              <kbd>?</kbd>
+            </button>
+            <button type="button" className="sidebtn sidebtn--collapse" onClick={toggleSide} aria-expanded={!collapsed} aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"} data-tip={collapsed ? "Expand the sidebar  ·  [" : "Collapse the sidebar  ·  ["}>
+              <IconChevron />
+              <span className="nav__text">{collapsed ? "Expand" : "Collapse"}</span>
+              <kbd>[</kbd>
+            </button>
+          </div>
         </div>
       </aside>
       {navOpen && <button type="button" className="scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} />}
@@ -194,12 +353,18 @@ export function Shell() {
             <kbd>/</kbd>
           </button>
           <SnapshotSelect />
+          <button type="button" className="iconbtn topbar__keys" onClick={openKeys} aria-label="Keyboard shortcuts (press ?)" title="Keyboard shortcuts (?)">
+            <IconKeyboard />
+          </button>
         </header>
         <main id="main" className={bleed ? "content content--bleed" : "content"} tabIndex={-1}>
-          <Outlet />
+          <div className="route" key={loc.pathname}>
+            <Outlet />
+          </div>
         </main>
       </div>
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
+      {keysOpen && <ShortcutsDialog onClose={() => setKeysOpen(false)} />}
     </div>
   );
 }
