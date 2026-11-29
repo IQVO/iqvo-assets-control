@@ -1,0 +1,180 @@
+/* Specification pages (/systems/:id/openapi|asyncapi|mcp|agents, ADR 0008): the frame, the
+   native MCP view, and the restyling of the third-party viewers (Redoc themes itself from the
+   tokens through its `theme` option; AsyncAPI's and the A2A card view's stylesheets are bundled
+   and overridden here). Landing-page tokens (app.css :root); amber only for what is a finding (an
+   integrity mismatch, an A2A validation warning). */
+
+/* ---------- page frame ---------- */
+.specpage { width: 100%; min-width: 0; }
+.specpage__kind { text-transform: uppercase; letter-spacing: 0.04em; }
+.specpage__body { margin-top: 1.1rem; min-width: 0; }
+.spectool { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: end; margin-bottom: 1rem; }
+.docpanel { display: grid; gap: 1rem; margin-bottom: 1.75rem; min-width: 0; }
+
+.spechead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1rem; align-items: start; padding: 0.9rem 1.1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); }
+.spechead__title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.spechead__title h2 { font-size: 1rem; font-weight: 680; margin-right: 0.25rem; }
+.spechead__meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; font-size: 0.8rem; }
+.spechead__meta > div { display: flex; gap: 0.4rem; min-width: 0; }
+.spechead__meta dt { color: var(--muted); }
+.spechead__meta dd { min-width: 0; overflow-wrap: anywhere; }
+.spechead > .btn { grid-column: 2; grid-row: 1; }
+.spec-src { display: inline-flex; align-items: center; min-height: 24px; padding: 0 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 650; border: 1px solid var(--deep); color: var(--deep); background: color-mix(in srgb, var(--mint) 12%, var(--white)); }
+.spec-src--ecosystem { border-color: var(--blue); color: var(--blue); background: color-mix(in srgb, var(--blue-hi) 10%, var(--white)); }
+.spec-int { display: inline-flex; align-items: center; min-height: 24px; padding: 0 0.55rem; border-radius: 999px; font-family: var(--f-mono); font-size: 0.7rem; font-weight: 600; border: 1px solid var(--line-strong); color: var(--muted); }
+.spec-int--verified { border-color: var(--deep); color: var(--deep); }
+.spec-int--verified::before { content: "✓"; margin-right: 0.3em; }
+.spec-int--mismatch, .spec-int--unlisted { border-color: var(--amber-deep); color: var(--ink); background: var(--amber); }
+
+.spec-empty { padding: 2rem 1.5rem; background: var(--white); border: 1px dashed var(--line-strong); border-radius: var(--r); display: grid; gap: 0.75rem; justify-items: start; max-width: 70ch; }
+.spec-empty h2 { font-size: 1.1rem; }
+
+.spec-prose { display: grid; gap: 0.5rem; max-width: 110ch; overflow-wrap: anywhere; }
+.spec-prose.clamp-lines p { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.spec-prose.clamp-lines p:nth-child(n + 3) { display: none; }
+.spec-json { margin: 0; min-width: 0; }
+.spec-json figcaption { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.25rem; }
+.spec-json pre { margin: 0; padding: 0.7rem 0.85rem; background: var(--ink); color: var(--on-dark); border-radius: 8px; overflow: auto; max-height: 26rem; font-family: var(--f-mono); font-size: 0.76rem; line-height: 1.5; }
+
+/* ---------- native MCP view ---------- */
+.ptool__body h4 { font-size: 0.72rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.4rem; }
+.tbl--compact th, .tbl--compact td { padding: 0.35rem 0.6rem; }
+
+/* schema tree */
+.stree, .stree__row { font-size: 0.82rem; min-width: 0; }
+.stree > summary { cursor: pointer; list-style-position: outside; }
+.stree__kids { margin-left: 0.55rem; padding-left: 0.9rem; border-left: 1px dashed var(--line-strong); display: grid; gap: 0.1rem; }
+.stree__row { padding-left: 1rem; }
+.stree--root.stree__row { padding-left: 0; }
+.stree__head { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; padding: 0.1rem 0; max-width: 100%; }
+.stree__name { font-family: var(--f-mono); font-weight: 650; color: var(--ink); }
+.stree__type { font-family: var(--f-mono); font-size: 0.76rem; color: var(--blue); }
+.stree__req { font-family: var(--f-mono); font-size: 0.66rem; font-weight: 600; color: var(--deep); border: 1px solid currentColor; border-radius: 4px; padding: 0 0.25rem; margin-left: 0.3rem; }
+.stree__cons, .stree__note { font-family: var(--f-mono); font-size: 0.7rem; color: var(--muted); background: var(--paper); border-radius: 4px; padding: 0 0.3rem; overflow-wrap: anywhere; }
+.stree__desc { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; max-width: 100ch; }
+
+/* MCP */
+.pcard { display: grid; gap: 0.6rem; }
+.pcard h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 1.05rem; font-weight: 700; }
+.prims { display: grid; gap: 1rem; }
+.ptool { background: var(--white); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 0.4rem; min-width: 0; }
+.ptool > summary { display: grid; grid-template-columns: minmax(10rem, max-content) auto auto minmax(0, 1fr); align-items: center; gap: 0.6rem; padding: 0.5rem 0.8rem; cursor: pointer; }
+.ptool__name { font-weight: 650; overflow-wrap: anywhere; }
+.ptool__hints { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.ptool__desc { color: var(--muted); font-size: 0.82rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptool__body { display: grid; gap: 0.9rem; padding: 0.75rem 0.9rem 0.9rem; border-top: 1px solid var(--line); min-width: 0; }
+.hint { display: inline-flex; padding: 0 0.4rem; min-height: 20px; align-items: center; border-radius: 999px; font-size: 0.68rem; font-weight: 600; border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
+.hint--on { border-color: var(--deep); color: var(--deep); background: color-mix(in srgb, var(--mint) 10%, var(--white)); }
+.hint--unset { border-style: dashed; }
+.auth { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.05rem 0.45rem; border-radius: 6px; font-family: var(--f-mono); font-size: 0.72rem; font-weight: 700; color: var(--white); background: var(--muted); white-space: nowrap; }
+.auth--l1 { background: var(--deep); }
+.auth--l2 { background: var(--blue); }
+.auth--l3 { background: var(--navy); }
+.auth--l4 { background: var(--ink); }
+.auth--none { background: transparent; color: var(--muted); border: 1px dashed var(--line-strong); font-weight: 500; }
+.auth__derived { font-weight: 500; font-size: 0.62rem; opacity: 0.85; }
+.plist { display: grid; gap: 0.6rem; font-size: 0.84rem; }
+.plist li { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: baseline; min-width: 0; }
+.plist .mono { overflow-wrap: anywhere; font-weight: 600; }
+.plist .sub { flex-basis: 100%; color: var(--muted); }
+
+/* ---------- raw view ---------- */
+.rawview { display: grid; gap: 0; min-width: 0; border: 1px solid var(--ink-3); border-radius: var(--r); overflow: hidden; background: var(--ink); }
+.rawview__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; background: var(--ink-2); color: var(--on-dark); font-size: 0.8rem; }
+.rawview__bar .mono { margin-right: auto; overflow-wrap: anywhere; }
+.rawview__bar .muted { color: var(--muted-dark); }
+.rawview .skel, .rawview .loading { padding: 1rem; }
+.rawview__code { margin: 0; padding: 0.75rem 0; overflow: auto; max-height: min(78vh, 60rem); font-family: var(--f-mono); font-size: 0.78rem; line-height: 1.55; color: var(--on-dark); counter-reset: line; tab-size: 2; }
+.rawview__line { display: block; padding: 0 1rem 0 0; white-space: pre; }
+.rawview__line::before { counter-increment: line; content: counter(line); display: inline-block; width: 4.2em; padding-right: 1em; margin-right: 0.75em; text-align: right; color: #5f7a8f; border-right: 1px solid var(--line-dark); user-select: none; }
+.rawview__more { margin: 0.6rem 0.75rem 0.75rem; justify-self: start; }
+.tk--key { color: #8fc8f2; }
+.tk--str { color: #a8e6cf; }
+.tk--num, .tk--bool, .tk--null { color: #c7b8ff; }
+.tk--punct { color: var(--muted-dark); }
+.tk--comment { color: #7d93a5; font-style: italic; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .ptool > summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .ptool__hints, .ptool__desc { grid-column: 1 / -1; }
+  .ptool__desc { white-space: normal; }
+}
+@media (max-width: 560px) {
+  .spechead { grid-template-columns: minmax(0, 1fr); }
+  .spechead > .btn { grid-column: 1; grid-row: auto; justify-self: start; }
+  .rawview__line::before { width: 3em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptool { scroll-behavior: auto; }
+}
+
+/* ---------- third-party viewers ---------- */
+.viewer { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.viewer--redoc { overflow: visible; }
+.viewer--redoc .menu-content { border-right: 1px solid var(--line); }
+.viewer--redoc .menu-content a[href="https://redocly.com/redoc/"] img { display: none; }
+
+/* AsyncAPI (@asyncapi/react-component, Tailwind 1 classes under .aui-root): tokens instead of its
+   orange / purple / teal palette. Orange is amber's neighbour, so none of it survives. */
+.viewer--asyncapi .aui-root { font-family: var(--f-display); color: var(--ink); }
+.viewer--asyncapi .aui-root .font-mono, .viewer--asyncapi .aui-root code, .viewer--asyncapi .aui-root pre { font-family: var(--f-mono); }
+.viewer--asyncapi .aui-root .container\:base { max-width: none; }
+.viewer--asyncapi .aui-root .border-orange-300 { border-color: var(--line-strong); }
+.viewer--asyncapi .aui-root .border-purple-300 { border-color: var(--line-strong); }
+.viewer--asyncapi .aui-root .text-orange-500, .viewer--asyncapi .aui-root .text-orange-600, .viewer--asyncapi .aui-root .text-orange-700 { color: var(--deep); }
+.viewer--asyncapi .aui-root .text-purple-500, .viewer--asyncapi .aui-root .text-purple-700 { color: var(--blue); }
+.viewer--asyncapi .aui-root .hover\:text-orange-600:hover, .viewer--asyncapi .aui-root .hover\:text-purple-600:hover { color: var(--navy); }
+.viewer--asyncapi .aui-root .hover\:bg-orange-300:hover, .viewer--asyncapi .aui-root .hover\:bg-purple-300:hover, .viewer--asyncapi .aui-root .hover\:bg-blue-300:hover { background-color: var(--paper); }
+.viewer--asyncapi .aui-root .text-teal-500 { color: var(--deep); }
+.viewer--asyncapi .aui-root .bg-teal-500 { background-color: var(--deep); }
+.viewer--asyncapi .aui-root .text-blue-500 { color: var(--blue); }
+.viewer--asyncapi .aui-root .border-blue-300 { border-color: var(--line-strong); }
+.viewer--asyncapi .aui-root .bg-blue-100 { background-color: color-mix(in srgb, var(--blue-hi) 12%, var(--white)); }
+.viewer--asyncapi .aui-root .bg-blue-400, .viewer--asyncapi .aui-root .bg-blue-500, .viewer--asyncapi .aui-root .bg-blue-600 { background-color: var(--blue); }
+.viewer--asyncapi .aui-root .border-blue-600 { border-color: var(--blue); }
+.viewer--asyncapi .aui-root .bg-green-600 { background-color: var(--deep); }
+.viewer--asyncapi .aui-root .border-green-600 { border-color: var(--deep); }
+.viewer--asyncapi .aui-root .bg-orange-600, .viewer--asyncapi .aui-root .bg-yellow-600 { background-color: var(--navy); }
+.viewer--asyncapi .aui-root .bg-gray-800 { background-color: var(--ink); }
+.viewer--asyncapi .aui-root .bg-gray-100 { background-color: var(--paper); }
+.viewer--asyncapi .aui-root .bg-gray-200 { background-color: var(--line); }
+.viewer--asyncapi .aui-root .text-gray-500, .viewer--asyncapi .aui-root .text-gray-600, .viewer--asyncapi .aui-root .text-gray-700 { color: var(--muted); }
+.viewer--asyncapi .aui-root .text-gray-800, .viewer--asyncapi .aui-root .text-gray-900 { color: var(--ink); }
+.viewer--asyncapi .aui-root .border-gray-400 { border-color: var(--line-strong); }
+.viewer--asyncapi .aui-root .hljs { background: var(--ink); color: var(--on-dark); }
+.viewer--asyncapi .aui-root .hljs-attr, .viewer--asyncapi .aui-root .hljs-keyword { color: #8fc8f2; font-style: normal; }
+.viewer--asyncapi .aui-root .hljs-string { color: #a8e6cf; }
+.viewer--asyncapi .aui-root .hljs-number, .viewer--asyncapi .aui-root .hljs-literal { color: #c7b8ff; }
+
+/* A2A card view (ORD a2a-editor, Tailwind 4 + its --ord-* theme on .a2a-root.ord-ui). .a2a-root
+   redefines shadcn-style variables (--muted, --border, ...), so the app's --muted is captured on the
+   wrapper first, under a name the library does not use. */
+.viewer--a2a { --app-muted: var(--muted); }
+.viewer--a2a .a2a-root.ord-ui {
+  --ord-radius: var(--r);
+  --ord-background: var(--white);
+  --ord-foreground: var(--ink);
+  --ord-primary: var(--deep);
+  --ord-primary-foreground: var(--white);
+  --ord-secondary: var(--paper);
+  --ord-secondary-foreground: var(--ink);
+  --ord-muted: var(--paper);
+  --ord-muted-foreground: var(--app-muted);
+  --ord-accent: var(--paper);
+  --ord-accent-foreground: var(--navy);
+  --ord-success: var(--deep);
+  --ord-warning: var(--amber);
+  --ord-warning-foreground: var(--ink);
+  --ord-border: var(--line);
+  --ord-input: var(--line);
+  --ord-ring: var(--blue);
+  --ord-card: var(--white);
+  --ord-card-foreground: var(--ink);
+  --ord-popover: var(--white);
+  --ord-popover-foreground: var(--ink);
+  font-family: var(--f-display);
+  height: auto;
+}
+.viewer--a2a .a2a-root code, .viewer--a2a .a2a-root .font-mono { font-family: var(--f-mono); }
+.viewer--a2a .a2a-root .text-orange-600 { color: var(--amber-deep); }

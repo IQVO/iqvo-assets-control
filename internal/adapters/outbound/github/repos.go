@@ -178,7 +178,10 @@ func (c *Client) bundle(ctx context.Context, app, full, ref, sha string) (*lands
 		return nil, nil
 	}
 	b := &landscape.Bundle{Application: app, Version: version, Repository: full, Ref: ref, Commit: sha,
-		Path: "system/" + version, Files: map[string]landscape.Doc{}}
+		Path: "system/" + version, Files: map[string]landscape.Doc{}, Raw: map[string][]byte{}}
+	if err := c.bundleSums(ctx, b); err != nil {
+		return nil, err
+	}
 	for _, name := range []string{landscape.BundleApplicationFile, landscape.BundleAssetsFile, landscape.BundleInteractionsFile} {
 		if err := c.bundleFile(ctx, b, name, name != landscape.BundleInteractionsFile); err != nil {
 			return nil, err
@@ -206,6 +209,21 @@ func (c *Client) bundleFile(ctx context.Context, b *landscape.Bundle, name strin
 		return err
 	}
 	b.Files[name] = doc
+	b.Raw[name] = body
+	return nil
+}
+
+// bundleSums reads the optional SHA256SUMS of the bundle (kept raw: the import verifies every
+// specification document against it, ADR 0008).
+func (c *Client) bundleSums(ctx context.Context, b *landscape.Bundle) error {
+	body, err := c.raw(ctx, b.Repository, b.Commit, path.Join(b.Path, landscape.BundleSumsFile))
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", path.Join(b.Path, landscape.BundleSumsFile), err)
+	}
+	b.Raw[landscape.BundleSumsFile] = body
 	return nil
 }
 

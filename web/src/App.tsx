@@ -17,6 +17,8 @@ import SystemPage, { SystemsIndex } from "./pages/Systems";
 // The architecture graph carries Cytoscape + layouts: code-split so the rest
 // of the app downloads it only when a graph is drawn.
 const GraphPage = lazy(() => import("./pages/GraphPage"));
+// The specification viewers (Redoc, AsyncAPI, A2A) are code-split the same way (ADR 0008).
+const SystemSpecs = lazy(() => import("./pages/SystemSpecs"));
 
 function NotFound() {
   return (
@@ -42,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: "domains/:id", element: <DomainPage /> },
       { path: "systems", element: <SystemsIndex /> },
       { path: "systems/:id", element: <SystemPage /> },
+      { path: "systems/:id/:spec", element: <Suspense fallback={<Loading label="Loading the specifications" />}><SystemSpecs /></Suspense> },
       { path: "services", element: <ServicesIndex /> },
       { path: "services/:id", element: <ServicePage /> },
       { path: "events", element: <MessagesIndex key="event" kind="event" /> },

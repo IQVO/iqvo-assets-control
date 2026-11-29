@@ -74,8 +74,8 @@ func TestRootAndMCPPathsServeTheReadOnlyTools(t *testing.T) {
 			t.Errorf("%s: serverInfo.version = %q, want MCP_SERVER_VERSION", path, v)
 		}
 		tools, err := session.ListTools(context.Background(), nil)
-		if err != nil || len(tools.Tools) != 13 {
-			t.Fatalf("%s: tools = %v (%v), want 13", path, tools, err)
+		if err != nil || len(tools.Tools) != 15 {
+			t.Fatalf("%s: tools = %v (%v), want 15", path, tools, err)
 		}
 		for _, tool := range tools.Tools {
 			if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {

@@ -228,4 +228,16 @@ csp_of() { helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-value
 helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" --set web.enabled=true \
   --show-only templates/web-deployment.yaml | grep -q "mountPath: /etc/nginx/security-headers.conf" \
   || fail "security-headers.conf is not mounted at /etc/nginx/security-headers.conf"
+# The chart's copy keeps the image's style nonce (ADR 0008): style-src names the per-request nonce,
+# sub_filter writes the same value into index.html, and neither 'unsafe-inline' nor 'unsafe-eval' appears.
+web_cm=$(helm template iqvo-assets-control "$chart_dir" -f "$fx/platform-values.yaml" -f "$fx/app-values.yaml" \
+  --set web.enabled=true --show-only templates/web-configmap.yaml)
+grep -q "style-src 'self' 'nonce-\$request_id';" <<<"$web_cm" || fail "web CSP style-src lacks the per-request nonce"
+grep -q "sub_filter '__CSP_NONCE__' '\$request_id';" <<<"$web_cm" || fail "web security headers do not substitute the nonce into index.html"
+grep -q "sub_filter_once off;" <<<"$web_cm" || fail "web security headers: sub_filter_once must be off"
+! grep -q "unsafe-inline\|unsafe-eval" <<<"$web_cm" || fail "web CSP must not allow unsafe-inline or unsafe-eval"
+# ... and matches the image's copy (web/security-headers.conf) except for connect-src.
+img_csp=$(grep "add_header Content-Security-Policy" "$chart_dir/../../web/security-headers.conf" | sed "s/connect-src [^;]*//")
+cm_csp=$(grep "add_header Content-Security-Policy" <<<"$web_cm" | sed "s/connect-src [^;]*//; s/^ *//")
+[ "$img_csp" = "$cm_csp" ] || fail "chart CSP drifted from web/security-headers.conf: $cm_csp vs $img_csp"
 echo "render_test: OK"

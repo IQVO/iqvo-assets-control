@@ -179,4 +179,5 @@ func registerMCPSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the MCP answer equals what the REST use case answers for system "([^"]*)"$`, m.sameAsREST)
 	sc.Step(`^the agent calls "([^"]*)" with arguments '([^']*)'$`, m.callTool)
 	sc.Step(`^the call fails with "([^"]*)"$`, m.failsWith)
+	registerSpecificationSteps(sc, m)
 }

@@ -4,12 +4,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// registerTools adds the thirteen read-only tools (plan section 6, EventCatalog brief section 3), each
+// registerTools adds the fifteen read-only tools (plan section 6, EventCatalog brief section 3), each
 // annotated read-only, idempotent, closed-world, authority L1 (the literal inlined per tool so the
 // static authority sensor proves ReadOnlyHint). TestToolRegistryGolden pins the whole registry.
 func (d Deps) registerTools(server *mcp.Server) {
 	d.registerResourceTools(server)
 	d.registerRelationTools(server)
+	d.registerSpecificationTools(server)
 }
 
 // registerResourceTools adds the tools that read one kind of resource: domains, systems, services,

@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
 import type { MessagePointer, Service, ServiceKind, ServiceList } from "../api/types";
 import { ResourcePage } from "../components/ResourcePage";
+import { SpecLink } from "../components/spec/SpecTabs";
 import { Async, DomainChip, Num, PageHeader, Pager, ProvChips, RefLink, TypeBadge, usePaged } from "../components/ui";
 import { SERVICE_KIND_LABEL } from "../lib/format";
 import { DomainSelect, useUrlFilter } from "./Systems";
@@ -178,6 +179,7 @@ export default function ServicePage() {
               ) : undefined,
             },
             { label: "Sends / receives", value: `${x.sends.length} / ${x.receives.length}` },
+            { label: "Specification", value: <SpecLink service={x} /> },
           ]}
         >
           <section className="section" aria-labelledby="sends-title">

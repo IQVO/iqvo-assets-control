@@ -1,0 +1,16 @@
+/* The system's pages at the foot of its header (ADR 0008): loaded with the system page, not with
+   the viewers. Pills, so they read as page navigation and not as the Overview / Resources tabs
+   of the resource page below. */
+.spectabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.35rem; }
+.spectabs__label { font-size: 0.72rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 0.25rem; }
+.spectabs a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0.2rem 0.75rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--white); color: var(--ink); font-size: 0.84rem; font-weight: 620; text-decoration: none; transition: border-color var(--t-fast, 0.15s), background-color var(--t-fast, 0.15s); }
+.spectabs a:hover { border-color: var(--deep); }
+.spectabs a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.spectabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
+.spectabs__n { font-family: var(--f-mono); font-size: 0.7rem; font-weight: 500; padding: 0 0.4em; border-radius: 999px; background: color-mix(in srgb, var(--deep) 12%, var(--white)); color: var(--deep); }
+.spectabs a[aria-current="page"] .spectabs__n { background: var(--ink-3); color: var(--mint); }
+.spectabs a.spectabs__none { color: var(--muted); border-style: dashed; }
+.spectabs a.spectabs__none .spectabs__n { background: var(--paper); color: var(--muted); }
+@media (max-width: 560px) {
+  .spectabs__label { flex-basis: 100%; }
+}

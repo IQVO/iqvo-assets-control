@@ -45,6 +45,7 @@ export function ResourcePage({
   aside,
   stats,
   wide,
+  nav,
   children,
 }: {
   type: string;
@@ -65,6 +66,8 @@ export function ResourcePage({
   stats?: PageStat[];
   /** A block that may take the full width (beside the quick reference only on wide screens). */
   wide?: ReactNode;
+  /** Page-level navigation at the foot of the header (a system's specification pages). */
+  nav?: ReactNode;
   children: ReactNode;
 }) {
   const [sp, setSp] = useSearchParams();
@@ -142,6 +145,7 @@ export function ResourcePage({
             })}
           </ul>
         )}
+        {nav}
       </header>
       <div className="tabs" role="tablist" aria-label={`${name} sections`}>
         <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected={tab === "overview"} onClick={() => setTab("overview")}>

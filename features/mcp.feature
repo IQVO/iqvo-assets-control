@@ -9,7 +9,7 @@ Feature: The read-only MCP server
     And an MCP client connected to the read-only server
 
   Scenario: the server offers exactly the read-only tools
-    Then the MCP server lists the tools "find_consumers,find_producers,get_flow,get_impact,get_message,get_resources,get_service,get_system,list_channels,list_domains,list_findings,list_systems,search"
+    Then the MCP server lists the tools "find_consumers,find_producers,get_flow,get_impact,get_message,get_resources,get_service,get_specification,get_system,list_channels,list_domains,list_findings,list_specifications,list_systems,search"
     And every MCP tool is read-only with authority "L1"
 
   Scenario: who produces and who consumes an event
@@ -28,6 +28,15 @@ Feature: The read-only MCP server
     When the agent calls "get_system" with id "warehouse-planning"
     Then the MCP answer equals what the REST use case answers for system "warehouse-planning"
 
+  Scenario: the specification documents of a system, verified against its SHA256SUMS
+    When the agent calls "list_specifications" with arguments '{"system_id":"warehouse-planning"}'
+    Then the answer lists the "openapi" document from the "bundle" as "verified"
+    And the answer lists the "mcp-primitives" document from the "bundle" as "verified"
+    When the agent calls "list_specifications" with arguments '{"system_id":"product-master"}'
+    Then the answer lists the "openapi" document from the "ecosystem" as "unchecked"
+    When the agent calls "get_specification" with arguments '{"system_id":"warehouse-planning","kind":"a2a-agent-card"}'
+    Then the specification document is whole JSON naming "warehouse-planning"
+
   Scenario Outline: what a tool cannot answer is an error, never an empty answer
     When the agent calls "<tool>" with arguments '<arguments>'
     Then the call fails with "<slug>"
@@ -42,3 +51,7 @@ Feature: The read-only MCP server
       | list_systems  | {"scope":"public"}                      | invalid-parameter  |
       | get_impact    | {"target":"product-master"}             | invalid-parameter  |
       | search        | {"q":"  "}                              | invalid-parameter  |
+      | list_specifications | {"system_id":"no-such-system"}    | system-not-found   |
+      | get_specification | {"system_id":"warehouse-planning","kind":"wsdl"} | invalid-parameter |
+      | get_specification | {"system_id":"warehouse-planning","kind":"openapi","source":"git"} | invalid-parameter |
+      | get_specification | {"system_id":"product-master","kind":"a2a-agent-card"} | specification-not-found |

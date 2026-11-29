@@ -99,6 +99,8 @@ tags:
     description: 'Drift and consistency findings computed at import time.'
   - name: search
     description: 'Free-text search over the snapshot.'
+  - name: specifications
+    description: 'The OpenAPI, AsyncAPI, MCP and A2A documents of a system, stored per snapshot (ADR 0008).'
 
 paths:
   /healthz:
@@ -1551,6 +1553,102 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
 
+  /v1/systems/{systemId}/specifications:
+    get:
+      operationId: listSystemSpecifications
+      summary: "List the specification documents of a system"
+      description: |
+        Every specification document the snapshot stored for the system (ADR 0008): its OpenAPI, AsyncAPI, MCP
+        server card, MCP primitives and A2A agent card. `source` says where a document comes from: `bundle` (declared
+        in the system's System Assets bundle) or `ecosystem` (the copy next to a service in the ecosystem's
+        EventCatalog). `sha256` is the digest of the bytes; `integrity` compares it with the bundle's SHA256SUMS
+        (`mismatch` and `unlisted` raise a SPECIFICATION_DIGEST_MISMATCH finding). `links.self` reads the document.
+        A strong ETag and `If-None-Match` answer 304; `Cache-Control` is `immutable` when `?snapshot=` names a
+        snapshot, `no-cache` otherwise.
+      tags: [specifications]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/SystemIdPath'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "The specification documents of the system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpecificationList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}/specifications/{kind}:
+    get:
+      operationId: getSystemSpecification
+      summary: "Get a specification document of a system"
+      description: |
+        One specification document, byte for byte as the source published it, or converted (ADR 0008). Content
+        negotiation on `Accept`: the stored media type (`application/vnd.oai.openapi`,
+        `application/vnd.aai.asyncapi+yaml`, `application/json` for the cards), `application/yaml` (a YAML document),
+        `application/json` (a YAML document converted to JSON) or `text/plain`; no acceptable one answers 406
+        `not-acceptable`. `source` picks the bundle (the default when the bundle declares the kind) or the ecosystem
+        copy; `path` picks one of several documents of a kind (as `links.self` of the list names it), else the
+        primary one. The strong ETag is the sha256 of the bytes (`"<sha256>+json"` for a converted answer);
+        `If-None-Match` answers 304; `Cache-Control` is `public, max-age=31536000, immutable` when `?snapshot=` names
+        a snapshot, `no-cache` otherwise. An unknown `kind` or `source` is 400 `invalid-parameter`; a system without
+        the document is 404 `specification-not-found`.
+      tags: [specifications]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/SystemIdPath'
+        - name: kind
+          in: path
+          required: true
+          description: "The document kind."
+          schema: {$ref: '#/components/schemas/SpecificationKind'}
+        - name: source
+          in: query
+          description: "Where the document comes from; default `bundle` when the bundle declares the kind, else `ecosystem`."
+          schema: {$ref: '#/components/schemas/SpecificationSource'}
+        - name: path
+          in: query
+          description: "The exact path of the document, when the system has several of the kind (see `links.self`)."
+          schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "The document."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Repr-Digest:
+              description: "RFC 9530 sha-256 of the bytes (answers that are not converted)."
+              schema: {type: string}
+          content:
+            application/vnd.oai.openapi:
+              schema: {$ref: '#/components/schemas/SpecificationDocument'}
+            application/vnd.aai.asyncapi+yaml:
+              schema: {$ref: '#/components/schemas/SpecificationDocument'}
+            application/yaml:
+              schema: {$ref: '#/components/schemas/SpecificationDocument'}
+            application/json:
+              schema: {$ref: '#/components/schemas/SpecificationDocument'}
+            text/plain:
+              schema: {type: string, description: "The bytes as stored."}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '406':
+          description: "No representation matches `Accept` (`not-acceptable`); `detail` lists the acceptable ones."
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '500': {$ref: '#/components/responses/Internal'}
+
 components:
   parameters:
     Snapshot:
@@ -2485,3 +2583,52 @@ components:
         commit: {type: string}
         path: {type: string}
         note: {type: string}
+
+    SpecificationKind:
+      type: string
+      enum: [openapi, asyncapi, mcp-server-card, mcp-primitives, a2a-agent-card]
+    SpecificationSource:
+      type: string
+      enum: [bundle, ecosystem]
+    SpecificationDocumentRef:
+      type: object
+      description: One stored specification document of a system in the snapshot (ADR 0008).
+      required: [system, kind, source, path, mediaType, sha256, size, integrity, repository, links]
+      properties:
+        system: {type: string}
+        service: {type: string, description: "The service the document describes."}
+        kind: {$ref: '#/components/schemas/SpecificationKind'}
+        source: {$ref: '#/components/schemas/SpecificationSource'}
+        path: {type: string, description: The path in the source repository.}
+        version: {type: string, description: "The document's version: the asset version, or info.version."}
+        specVersion: {type: string, description: 'The specification version, e.g. 3.0.3 or 2.6.0.'}
+        mediaType: {type: string, example: application/vnd.oai.openapi}
+        sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        size: {type: integer, description: Bytes.}
+        integrity:
+          type: string
+          enum: [verified, mismatch, unlisted, unchecked]
+          description: |
+            Against the bundle's SHA256SUMS: `verified`, `mismatch` (another digest), `unlisted` (not in it) or
+            `unchecked` (an ecosystem copy, or a bundle without SHA256SUMS).
+        repository: {type: string}
+        commit: {type: string}
+        links:
+          type: object
+          required: [self]
+          properties:
+            self: {type: string, description: The absolute path that reads the document.}
+    SpecificationDocument:
+      type: object
+      additionalProperties: true
+      description: |
+        A specification document (an OpenAPI or AsyncAPI document, an MCP server card or primitives, an A2A agent
+        card) as its source published it; as JSON, a YAML document is converted with its keys as strings.
+    SpecificationList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SpecificationDocumentRef'}

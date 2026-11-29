@@ -15,7 +15,8 @@ var agentSurfaces = []agentSurface{
 
 // agentReads is the exact method set of the MCP adapter's Reads seam (inbound/mcp/tools.go).
 var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "GetSystem", "Impact", "ListChannels",
-	"ListDomains", "ListFindings", "ListSystems", "Resources", "Search"}
+	"ListDomains", "ListFindings", "ListSystems", "Resources", "Search",
+	"GetSpecification", "ListSpecifications"} // the specification reads (inbound/mcp/specifications.go, ADR 0008)
 
 // agentGuardedPackages maps the import-path SUFFIX of each guarded package to its allowlist key.
 var agentGuardedPackages = map[string]string{
@@ -27,7 +28,8 @@ var agentGuardedPackages = map[string]string{
 // agentAllowedSelectors maps an allowlist key to the identifiers agent sources may reference through it.
 var agentAllowedSelectors = map[string][]string{
 	"usecases": {"NewReader", "Reader", "Latest", "List", "SystemFilter", "FindingFilter", "ResourcesView", "ImpactView",
-		"NotFoundError", "InvalidParameterError", "ErrSnapshotNotFound", "ErrSnapshotNotCompleted"},
+		"NotFoundError", "InvalidParameterError", "ErrSnapshotNotFound", "ErrSnapshotNotCompleted",
+		"SnapshotRef", "SpecificationQuery", "SpecificationDocument", "SpecificationJSON"}, // ADR 0008: read models and a pure conversion
 	"ports":    {},
 	"postgres": {"RunMigrations", "NewReadOnlyPool", "NewSnapshots"},
 }

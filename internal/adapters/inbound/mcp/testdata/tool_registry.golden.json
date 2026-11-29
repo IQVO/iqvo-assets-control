@@ -18,6 +18,12 @@
       "mimeType": "application/json",
       "name": "system",
       "uriTemplate": "iqvo-assets-control://systems/{systemId}"
+    },
+    {
+      "description": "One specification document of a system in the latest snapshot, as JSON (what get_specification answers, whole): kind openapi, asyncapi, mcp-server-card, mcp-primitives or a2a-agent-card, from the bundle when it declares one.",
+      "mimeType": "application/json",
+      "name": "specification",
+      "uriTemplate": "iqvo-assets-control://systems/{systemId}/specifications/{kind}"
     }
   ],
   "tools": [
@@ -1890,6 +1896,176 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "Read one specification document of a system as JSON text (YAML converted): kind openapi, asyncapi, mcp-server-card, mcp-primitives or a2a-agent-card; source bundle (default) or ecosystem. A document over 128 KiB is cut, with truncated true and a notice naming the REST resource that serves it whole. An unknown kind or source is invalid-parameter; a system without that document fails with specification-not-found. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "the document kind: openapi, asyncapi, mcp-server-card, mcp-primitives or a2a-agent-card",
+            "type": "string"
+          },
+          "path": {
+            "description": "optional: the exact path list_specifications names, when a system has several documents of one kind",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "source": {
+            "description": "optional: bundle (the System Assets bundle, the default when it declares one) or ecosystem (the EventCatalog copy)",
+            "type": "string"
+          },
+          "system_id": {
+            "description": "the system id (the repository name), e.g. inventory-storage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_id",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "get_specification",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          },
+          "specification": {
+            "additionalProperties": false,
+            "properties": {
+              "commit": {
+                "type": "string"
+              },
+              "integrity": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "mediaType": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "service": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "source": {
+                "type": "string"
+              },
+              "specVersion": {
+                "type": "string"
+              },
+              "system": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "system",
+              "kind",
+              "source",
+              "path",
+              "mediaType",
+              "sha256",
+              "size",
+              "integrity",
+              "repository"
+            ],
+            "type": "object"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "snapshot",
+          "specification",
+          "document",
+          "truncated"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Read one system: domain and subdomain, scope, classification and tier, standard level (bundle or catalog), owners, actors, services, entities, and the systems it depends on and that depend on it, each with label, technologies (rest, event, mcp, a2a) and provenance (catalog, declared, derived, pinned). An unknown id fails with system-not-found. Read-only.",
       "inputSchema": {
         "additionalProperties": false,
@@ -2988,6 +3164,162 @@
             "type": [
               "null",
               "object"
+            ]
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "snapshot",
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List the specification documents of a system: its OpenAPI, AsyncAPI, MCP server card, MCP primitives and A2A agent card, each with source (bundle = declared in its System Assets bundle, ecosystem = the EventCatalog copy), path, version, media type, sha256, size and integrity against the bundle's SHA256SUMS (verified, mismatch, unlisted, unchecked). An unknown id fails with system-not-found. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "system_id": {
+            "description": "the system id (the repository name), e.g. inventory-storage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_id"
+        ],
+        "type": "object"
+      },
+      "name": "list_specifications",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "integrity": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "mediaType": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "repository": {
+                  "type": "string"
+                },
+                "service": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "integer"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "specVersion": {
+                  "type": "string"
+                },
+                "system": {
+                  "type": "string"
+                },
+                "uri": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "system",
+                "kind",
+                "source",
+                "path",
+                "mediaType",
+                "sha256",
+                "size",
+                "integrity",
+                "repository",
+                "uri"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
             ]
           },
           "snapshot": {
