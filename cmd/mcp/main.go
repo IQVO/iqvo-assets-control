@@ -1,13 +1,15 @@
-// Command mcp is iqvo-assets-control's read-only MCP server (plan section 6): it wires the Postgres
-// snapshot repository, over a READ ONLY pool, into the usecases.Reader (the SAME reads the REST API
-// serves), hands it to the inbound MCP adapter and serves MCP over Streamable HTTP only (no stdio,
-// no SSE), stateless, at /mcp (and /), with /healthz and the server card at
+// Command mcp is iqvo-assets-control's MCP server: it wires the Postgres snapshot repository, over a
+// READ ONLY pool, into the usecases.Reader (the SAME reads the REST API serves), and the import queue,
+// over a read-write pool of its own, into the usecases.SnapshotRequester (the SAME use case as POST
+// /v1/snapshots), hands both to the inbound MCP adapter and serves MCP over Streamable HTTP only (no
+// stdio, no SSE), stateless, at /mcp (and /), with /healthz and the server card at
 // /.well-known/mcp-server-card. It is a second, independent deployable beside cmd/api.
 //
-// READ-ONLY: no import worker, GitHub fetcher, bundle store or write use case is wired here, and
-// every statement runs in a READ ONLY transaction (postgres.NewReadOnlyPool), so this binary has no
-// seam to write through. There is NO auth of any kind (fleet decision 2026-09-11): access control
-// is the in-cluster ClusterIP boundary.
+// ONE WRITE (ADR 0007): request_snapshot_refresh queues an import through the import queue
+// (buildRefresh). No import worker, GitHub fetcher, bundle store or other write use case is wired
+// here, and every other statement runs in a READ ONLY transaction (postgres.NewReadOnlyPool).
+// There is NO auth of any kind (fleet decision 2026-09-11): access control is the in-cluster
+// ClusterIP boundary.
 //
 // Environment (exactly what the chart renders, charts/iqvo-assets-control/tests/render_test.sh):
 //
@@ -99,7 +101,13 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 		return err
 	}
 	defer closeReads()
-	server := inboundmcp.NewServer(inboundmcp.Deps{Reads: reads, Version: cfg.Version})
+	refresh, closeRefresh, err := buildRefresh(ctx, cfg)
+	if err != nil {
+		_ = ln.Close()
+		return err
+	}
+	defer closeRefresh()
+	server := inboundmcp.NewServer(inboundmcp.Deps{Reads: reads, Refresh: refresh, Version: cfg.Version})
 	srv := &http.Server{Handler: newRouter(inboundmcp.Handler(server), cfg.Version), ReadHeaderTimeout: 10 * time.Second}
 	log.Info("iqvo-assets-control mcp listening (Streamable HTTP)", "addr", ln.Addr().String(), "version", cfg.Version)
 	return serve(ctx, srv, ln)
@@ -107,7 +115,7 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 
 // buildReads runs the idempotent migrations on the direct DSN (this binary may boot before
 // cmd/api) and wires the Reader over the snapshot repository on a READ ONLY pool on DATABASE_URL.
-// READ-ONLY wiring: no fetcher, registry, bundle store, clock or id source is constructed.
+// READ-ONLY wiring: no fetcher, registry or bundle store is constructed.
 func buildReads(ctx context.Context, cfg config) (*usecases.Reader, func(), error) {
 	if err := postgres.RunMigrations(cfg.MigrationsURL); err != nil {
 		return nil, nil, fmt.Errorf("migrations: %w", err)

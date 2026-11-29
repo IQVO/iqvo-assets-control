@@ -31,6 +31,7 @@ const testVersion = "0.1.0-test"
 type world struct {
 	reader   *usecases.Reader
 	snapshot string
+	store    *memory.Store
 }
 
 func newWorld(t *testing.T) world {
@@ -60,7 +61,7 @@ func newWorld(t *testing.T) world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return world{reader: r, snapshot: snap.ID}
+	return world{reader: r, snapshot: snap.ID, store: store}
 }
 
 // emptySnapshots is a store that never completed an import.
@@ -77,9 +78,15 @@ func (emptySnapshots) Load(context.Context, string) (*fleet.Model, error) { retu
 // connect is an in-memory MCP client session on the real server over reads.
 func connect(t *testing.T, reads inboundmcp.Reads) *sdk.ClientSession {
 	t.Helper()
+	return connectDeps(t, inboundmcp.Deps{Reads: reads, Version: testVersion})
+}
+
+// connectDeps is an in-memory MCP client session on the real server over deps.
+func connectDeps(t *testing.T, deps inboundmcp.Deps) *sdk.ClientSession {
+	t.Helper()
 	ctx := context.Background()
 	clientTransport, serverTransport := sdk.NewInMemoryTransports()
-	serverSession, err := inboundmcp.NewServer(inboundmcp.Deps{Reads: reads, Version: testVersion}).Connect(ctx, serverTransport, nil)
+	serverSession, err := inboundmcp.NewServer(deps).Connect(ctx, serverTransport, nil)
 	if err != nil {
 		t.Fatalf("server connect: %v", err)
 	}

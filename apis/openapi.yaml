@@ -2493,6 +2493,17 @@ components:
         completedAt: {type: string, format: date-time}
         failureReason: {type: string}
         stats: {$ref: '#/components/schemas/SnapshotStats'}
+        initiatedBy: {$ref: '#/components/schemas/Initiator'}
+    Initiator:
+      type: object
+      description: >-
+        Who an attributed import request came from (ADR 0007): the agent the caller of the MCP tool
+        request_snapshot_refresh said it acts for, and the surface it came through (`mcp`). REST requests,
+        the schedule and the boot import carry none.
+      required: [name, via]
+      properties:
+        name: {type: string, example: 'agent:ops-agent'}
+        via: {type: string, example: mcp}
     SnapshotList:
       type: object
       required: [items]

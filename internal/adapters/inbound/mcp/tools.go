@@ -8,7 +8,8 @@ import (
 )
 
 // Reads is the read side the adapter is built over (*usecases.Reader implements it: the SAME use
-// cases as REST). It holds nothing that can write: no import, no push, no prune.
+// cases as REST). It holds nothing that can write: no import, no push, no prune. The one write of
+// this surface is its own seam, Refresher (refresh.go, ADR 0007).
 type Reads interface {
 	// the specification reads (specifications.go, ADR 0008)
 	ListSpecifications(ctx context.Context, snapshot, systemID string) (usecases.List[fleet.SpecificationRef], error)
@@ -25,6 +26,29 @@ type Reads interface {
 	Impact(ctx context.Context, snapshot, target string, depth int) (usecases.ImpactView, error)
 	ListFindings(ctx context.Context, snapshot string, f usecases.FindingFilter) (usecases.List[fleet.Finding], error)
 	Search(ctx context.Context, snapshot, q string) (usecases.List[fleet.SearchHit], error)
+	// read parity with REST (ADR 0007)
+	ListServices(ctx context.Context, snapshot string, f usecases.ServiceFilter) (usecases.List[fleet.Service], error)
+	ListMessages(ctx context.Context, snapshot string, f usecases.MessageFilter) (usecases.List[fleet.Message], error)
+	ListFlows(ctx context.Context, snapshot string) (usecases.List[fleet.Flow], error)
+	ListEntities(ctx context.Context, snapshot string) (usecases.List[fleet.Entity], error)
+	ListOwners(ctx context.Context, snapshot string) (usecases.List[fleet.Owner], error)
+	GetChannel(ctx context.Context, snapshot, id string) (fleet.Channel, error)
+	GetEntity(ctx context.Context, snapshot, id string) (fleet.Entity, error)
+	GetOwner(ctx context.Context, snapshot, id string) (fleet.Owner, error)
+	ListSnapshots(ctx context.Context) ([]usecases.SnapshotView, error)
+	GetSnapshot(ctx context.Context, id string) (usecases.SnapshotView, error)
+	Diff(ctx context.Context, id, against string) (usecases.DiffView, error)
+	ContextMap(ctx context.Context, snapshot, system string) (usecases.ContextMapView, error)
+	Graph(ctx context.Context, snapshot string, p usecases.GraphParams) (usecases.GraphView, error)
+	Relationships(ctx context.Context, snapshot, collection, id string) (usecases.ResourcesView, error)
+	SystemServices(ctx context.Context, snapshot, id string, f usecases.ServiceFilter) (usecases.List[fleet.Service], error)
+	SystemFindings(ctx context.Context, snapshot, id string, f usecases.FindingFilter) (usecases.List[fleet.Finding], error)
+	DomainSystems(ctx context.Context, snapshot, id string, f usecases.SystemFilter) (usecases.List[fleet.System], error)
+	OwnerSystems(ctx context.Context, snapshot, id string) (usecases.List[fleet.System], error)
+	ChannelMessages(ctx context.Context, snapshot, id, kind string) (usecases.List[fleet.Message], error)
+	MessageVersions(ctx context.Context, snapshot, id string) (usecases.MessageVersions, error)
+	MessageProducers(ctx context.Context, snapshot, id string) (usecases.MessageParties, error)
+	MessageConsumers(ctx context.Context, snapshot, id string) (usecases.MessageParties, error)
 }
 
 type snapshotInput struct {

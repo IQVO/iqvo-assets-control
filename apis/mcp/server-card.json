@@ -2,7 +2,7 @@
   "name": "com.iqvo.platform/iqvo-assets-control",
   "version": "0.1.0",
   "title": "IQVO Assets Control MCP",
-  "description": "Read the design-time architecture of the IQVO fleet in EventCatalog's terms: domains, systems, services, messages, channels and flows, who produces and consumes each message, the provenance and evidence of every relationship, drift findings and the impact of a change.",
+  "description": "Read the design-time architecture of the IQVO fleet in EventCatalog's terms: domains, systems, services, messages, channels and flows, who produces and consumes each message, the provenance and evidence of every relationship, drift findings and the impact of a change; and request a fresh import of the sources.",
   "websiteUrl": "https://iqvo.github.io/iqvo-assets-control/",
   "repository": {
     "url": "https://github.com/IQVO/iqvo-assets-control",

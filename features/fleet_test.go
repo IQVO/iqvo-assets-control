@@ -34,7 +34,9 @@ var ctx = context.Background()
 type world struct {
 	fake *fakegithub.Server
 	svc  *usecases.Service
-	last string
+	// store is the scenario's snapshot store (the MCP refresh tool's import queue writes to it).
+	store *memory.Store
+	last  string
 	// msg is the message the previous step talked about.
 	msg fleet.Message
 }
@@ -46,6 +48,7 @@ func (w *world) fleet() error {
 		return err
 	}
 	store := memory.NewStore()
+	w.store = store
 	w.svc, err = usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
 		Fetcher: github.New(github.Config{APIBaseURL: w.fake.URL, RawBaseURL: w.fake.RawURL()}), Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
