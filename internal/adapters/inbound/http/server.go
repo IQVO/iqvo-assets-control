@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -38,19 +39,26 @@ var (
 )
 
 type problemBody struct {
-	Type     string `json:"type"`
-	Title    string `json:"title"`
-	Status   int    `json:"status"`
-	Code     string `json:"code"`
-	Detail   string `json:"detail,omitempty"`
-	Instance string `json:"instance,omitempty"`
+	Type      string `json:"type"`
+	Title     string `json:"title"`
+	Status    int    `json:"status"`
+	Code      string `json:"code"`
+	Detail    string `json:"detail,omitempty"`
+	Instance  string `json:"instance,omitempty"`
+	Parameter string `json:"parameter,omitempty"`
 }
 
 func writeProblem(w http.ResponseWriter, r *http.Request, p problem, detail string) {
+	writeProblemOn(w, r, p, detail, "")
+}
+
+// writeProblemOn writes a problem; parameter names the query or path parameter an
+// invalid-parameter problem is about (ADR 0006).
+func writeProblemOn(w http.ResponseWriter, r *http.Request, p problem, detail, parameter string) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(p.status)
 	_ = json.NewEncoder(w).Encode(problemBody{Type: problemBaseURI + p.code, Title: p.title, Status: p.status, Code: p.code,
-		Detail: detail, Instance: r.URL.Path})
+		Detail: detail, Instance: r.URL.Path, Parameter: parameter})
 }
 
 // problemFor maps a use-case error to its problem and detail.
@@ -97,21 +105,19 @@ func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
 	routes := map[string]http.HandlerFunc{
 		"GET /healthz":                          h.health,
 		"GET /readyz":                           h.ready,
-		"GET /v1/snapshots":                     h.listSnapshots,
+		"GET /v1/snapshots":                     h.read(h.listSnapshots),
 		"POST /v1/snapshots":                    h.requestSnapshot,
-		"GET /v1/snapshots/{snapshotId}":        h.getSnapshot,
-		"GET /v1/snapshots/{snapshotId}/diff":   h.diffSnapshot,
+		"GET /v1/snapshots/{snapshotId}":        h.read(h.getSnapshot),
+		"GET /v1/snapshots/{snapshotId}/diff":   h.read(h.diffSnapshot),
 		"POST /v1/system-bundles":               h.pushBundle,
-		"GET /v1/resources/{type}/{resourceId}": h.read(h.resources),
+		"GET /v1/resources/{type}/{resourceId}": deprecated(h.read(h.resources), resourcesSuccessor),
 		"GET /v1/graph":                         h.read(h.graph),
-		"GET /v1/context-map":                   h.read(h.contextMap),
-		"GET /v1/impact":                        h.read(h.impact),
-		"GET /v1/findings":                      h.read(h.listFindings),
+		"GET /v1/context-map":                   deprecated(h.read(h.contextMap), contextMapSuccessor),
+		"GET /v1/impact":                        deprecated(h.read(h.impact), impactSuccessor),
 		"GET /v1/search":                        h.read(h.search),
 	}
-	for pattern, fn := range h.collectionRoutes() {
-		routes[pattern] = fn
-	}
+	maps.Copy(routes, h.collectionRoutes())
+	maps.Copy(routes, h.subresourceRoutes())
 	for pattern, fn := range routes {
 		h.mux.HandleFunc(pattern, fn)
 	}
@@ -153,7 +159,12 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request, v any, err erro
 			h.log.ErrorContext(r.Context(), "request failed", "route", logSafe(r.Pattern), "path", logSafe(r.URL.Path),
 				"error", err)
 		}
-		writeProblem(w, r, p, detail)
+		var ip *usecases.InvalidParameterError
+		param := ""
+		if errors.As(err, &ip) {
+			param = ip.Name
+		}
+		writeProblemOn(w, r, p, detail, param)
 		return
 	}
 	h.writeJSON(w, http.StatusOK, v)

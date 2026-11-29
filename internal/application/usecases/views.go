@@ -30,10 +30,20 @@ type SnapshotView struct {
 	Stats         *snapshot.Stats   `json:"stats,omitempty"`
 }
 
-// List is a snapshot-scoped list.
+// List is a snapshot-scoped list. NextCursor and Page are set only when the request asked for a
+// page (ADR 0006), so an unpaged list keeps its v1 body byte for byte.
 type List[T any] struct {
-	Snapshot SnapshotRef `json:"snapshot"`
-	Items    []T         `json:"items"`
+	Snapshot   SnapshotRef `json:"snapshot"`
+	Items      []T         `json:"items"`
+	NextCursor string      `json:"nextCursor,omitempty"`
+	Page       *PageInfo   `json:"page,omitempty"`
+}
+
+// SnapshotList is every retained snapshot, newest request first (not snapshot-scoped).
+type SnapshotList struct {
+	Items      []SnapshotView `json:"items"`
+	NextCursor string         `json:"nextCursor,omitempty"`
+	Page       *PageInfo      `json:"page,omitempty"`
 }
 
 // GraphView is a graph projection with its snapshot.
@@ -50,9 +60,29 @@ type ImpactView struct {
 
 // ResourcesView is the Resources table of one resource.
 type ResourcesView struct {
-	Snapshot SnapshotRef          `json:"snapshot"`
-	Resource fleet.Ref            `json:"resource"`
-	Items    []fleet.ResourcesRow `json:"items"`
+	Snapshot   SnapshotRef          `json:"snapshot"`
+	Resource   fleet.Ref            `json:"resource"`
+	Items      []fleet.ResourcesRow `json:"items"`
+	NextCursor string               `json:"nextCursor,omitempty"`
+	Page       *PageInfo            `json:"page,omitempty"`
+}
+
+// MessageVersion is one version a message carries.
+type MessageVersion struct {
+	Version string `json:"version"`
+	Latest  bool   `json:"latest"`
+}
+
+// MessageVersions is the versions sub-collection of one message.
+type MessageVersions struct {
+	Message fleet.Ref `json:"message"`
+	List[MessageVersion]
+}
+
+// MessageParties is the producers (or the consumers) sub-collection of one message.
+type MessageParties struct {
+	Message fleet.Ref `json:"message"`
+	List[fleet.Ref]
 }
 
 // ContextMapView is the system context diagram of one system.

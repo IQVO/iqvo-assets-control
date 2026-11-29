@@ -158,6 +158,7 @@ func (b *builder) relatePointer(typ string, svc Ref, p pointer, ev []landscape.E
 		return
 	}
 	msg := b.messages[id].Ref()
+	tech := b.catalogTechnology(b.messages[id], len(p.Channels) > 0)
 	channels := p.Channels
 	if len(channels) == 0 {
 		channels = []string{""}
@@ -167,13 +168,34 @@ func (b *builder) relatePointer(typ string, svc Ref, p pointer, ev []landscape.E
 		if c != "" {
 			ref := b.channelRef(b.ensureChannel(c).ID)
 			ch = &ref
-			b.relate(RelTransports, ref, msg, nil, "", ProvenanceCatalog, ev, nil)
+			b.relate(RelTransports, ref, msg, nil, landscape.TechEvent, ProvenanceCatalog, ev, nil)
 			b.messages[id].Channels = addRef(b.messages[id].Channels, ref)
 		}
 		if typ == RelSends {
-			b.relate(RelSends, svc, msg, ch, "", ProvenanceCatalog, ev, nil)
+			b.relate(RelSends, svc, msg, ch, tech, ProvenanceCatalog, ev, nil)
 		} else {
-			b.relate(RelReceives, msg, svc, ch, "", ProvenanceCatalog, ev, nil)
+			b.relate(RelReceives, msg, svc, ch, tech, ProvenanceCatalog, ev, nil)
 		}
 	}
+}
+
+// catalogTechnology is how a catalog sends/receives entry communicates, which the catalog itself
+// doesn't say: an event, or any message carried by a channel, travels as an event; a command or a
+// query travels over the technology of the service that owns it (its api, mcp or a2a side). Empty
+// when the owner is unknown or of another kind, so no technology is invented.
+func (b *builder) catalogTechnology(m *Message, onChannel bool) string {
+	if m.Kind == TypeEvent || onChannel {
+		return landscape.TechEvent
+	}
+	owner, ok := b.services[m.Service.ID]
+	if !ok {
+		return ""
+	}
+	return serviceTechnology[owner.Kind]
+}
+
+// serviceTechnology is the technology a command or query of a service of each kind travels over.
+var serviceTechnology = map[string]string{
+	ServiceAPI: landscape.TechREST, ServiceMCP: landscape.TechMCP, ServiceA2A: landscape.TechA2A,
+	ServiceEvents: landscape.TechEvent,
 }

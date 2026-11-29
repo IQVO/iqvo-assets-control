@@ -128,3 +128,20 @@ export function advance(f: Flow, w: Walk): Walk {
   return pick ? { path: [...w.path, pick.stepId], choice: 0 } : w;
 }
 export const back = (w: Walk): Walk => (w.path.length > 1 ? { path: w.path.slice(0, -1), choice: 0 } : w);
+
+/**
+ * How one step leads to the next, for the line style (owner rule: asynchronous
+ * EVENT links dashed, synchronous calls solid). The same event on both steps
+ * ("X publishes E" -> "Y handles E") is an event delivery; a step that calls a
+ * command or a query is a synchronous REST call; anything else is the order of
+ * the steps inside one system.
+ */
+export type StepLink = "event" | "rest" | "step";
+export function stepLink(from: FlowStep, to: FlowStep): StepLink {
+  const a = from.resource;
+  const b = to.resource;
+  if (a && b && a.type === "event" && b.type === "event" && a.id === b.id) return "event";
+  if (b && (b.type === "command" || b.type === "query")) return "rest";
+  return "step";
+}
+export const STEP_LINK_LABEL: Record<StepLink, string> = { event: "consumes event", rest: "calls via REST", step: "" };
