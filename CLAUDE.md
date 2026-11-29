@@ -55,8 +55,9 @@ A change to a REST API, an event (channel, type, payload), an MCP tool, an A2A s
 make check-fast   # fmt-check + vet + arch-test: run before saying "done"
 make check        # fmt-check vet build lint test
 make check-all    # check + coverage + arch-test + bdd (the full local gate)
-make integration  # real Postgres/Kafka via testcontainers (needs Docker)
-make mutation     # gremlins on the richest aggregate (thresholds in .gremlins.yaml, measured first)
+make integration  # real PostgreSQL via testcontainers (needs Docker; this service has no Kafka)
+make mutation     # gremlins on internal/domain/landscape (thresholds in .gremlins.yaml, measured first)
+make mutation-full # gremlins on ./internal/domain/..., one worker (the weekly CI job)
 make guide-lint   # these guides: skills load, references resolve, context budget
 make harness-test # unit-test the agent hooks
 ```
@@ -98,9 +99,12 @@ Env (`cmd/api/config.go`): `DATABASE_URL` (required), `MIGRATIONS_DATABASE_URL` 
 - `HARNESS.md`: what each sensor runs and why. `INCIDENTS.md`: the fleet incident log (template-managed,
   byte-identical in every repo; add a row in warehouse-harness-template first).
   `.claude/memory/MEMORY.md`: this repo's own durable heuristics.
-- `docs/before-first-release.md`: packaging checklist to finish before the first develop -> main release.
+- `docs/before-first-release.md`: the pre-release checklist with the evidence for each row (v0.1.0 was
+  released 2026-11-29). `SPEC.md`: the service as built (role, model, guarantees, both processes, packaging).
   ADRs: docs/adr (0001 bounded context, 0002 sources and derivation rules, 0003 persistence and import queue,
   0004 the EventCatalog model, 0005 the read-only MCP server).
+- `docs/operations/runbook.md`: deploy, imports, rollback, the mcp pod. `web/README.md`: the web UI.
+  `charts/iqvo-assets-control/values.yaml`: every chart knob with its default.
 
 harness-template: v4
 
