@@ -118,7 +118,8 @@ export function forceLayout(input: ForceInput): Positions {
     w.set(k, (w.get(k) ?? 0) + 1);
   }
   const R = doms.map((d) => local.get(d)!.r);
-  const gap = Math.max(40, cell * 0.9);
+  // hulls are padded on screen: the gap keeps two padded hulls apart at the fit zoom
+  const gap = Math.max(72, cell * 1.4);
   // start: the biggest domain in the middle, the others around it in name order (deterministic)
   const order = doms.map((_, i) => i).sort((i, j) => R[j] - R[i] || doms[i].localeCompare(doms[j]));
   const P = doms.map(() => ({ x: 0, y: 0 }));

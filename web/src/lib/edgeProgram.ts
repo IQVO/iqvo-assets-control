@@ -192,7 +192,9 @@ void main(void) {
     color = vec4(mix(color.rgb, vec3(1.0), 0.65 * p), min(1.0, color.a + 0.35 * p));
   }
   float t = smoothstep(halfThickness - v_feather, halfThickness, dist);
-  gl_FragColor = mix(color, transparent, t);
+  vec4 outColor = mix(color, transparent, t);
+  // sigma blends with (ONE, ONE_MINUS_SRC_ALPHA): premultiplied alpha, or faded edges would glow
+  gl_FragColor = vec4(outColor.rgb * outColor.a, outColor.a);
   #endif
 }
 `;

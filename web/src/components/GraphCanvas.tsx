@@ -134,7 +134,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       stagePadding: 0,
       minCameraRatio: 0.004,
       maxCameraRatio: 30,
-      minEdgeThickness: 0.6,
+      minEdgeThickness: 0.85,
       itemSizesReference: "screen",
       zoomToSizeRatioFunction: (x) => Math.sqrt(x),
       hideEdgesOnMove: false,
@@ -175,12 +175,14 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
           }
         } else if (s.focus) {
           if (e.from === s.focus || e.to === s.focus) {
-            out.color = withAlpha(EDGE_STYLE[e.kind].color, 0.92);
+            out.color = withAlpha(EDGE_STYLE[e.kind].color, 0.95);
             out.flow = motion ? 1 : 0;
             out.zIndex = 2;
+            out.size = d.size + 0.4;
           } else {
             // the links between neighbours stay readable but step back behind the focus's own
-            out.color = withAlpha(d.color, 0.22);
+            out.color = withAlpha(d.color, 0.45);
+            out.size = Math.max(0.6, d.size * 0.8);
           }
         }
         return out;
@@ -438,7 +440,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     s.hulls = mode === "map" || !!fFocus;
     s.roomy = roomy;
     r.setSetting("renderEdgeLabels", mode === "topology" && vm.edges.length <= 400);
-    r.setSetting("labelRenderedSizeThreshold", compact ? 5 : big ? 10 : 7.5);
+    r.setSetting("labelRenderedSizeThreshold", compact ? 5 : big ? 6 : 7.5);
 
     // current positions: the tween starts there
     const cur: Positions = {};

@@ -189,7 +189,7 @@ export function edgeAttrs(e: ViewEdge, o: { big: boolean; mode: GraphMode; label
   const st = EDGE_STYLE[e.kind];
   const line = lineOf(e.provenance);
   const strength = line === "declared" ? 1 : line === "catalog" ? 0.85 : 0.6;
-  const alpha = (o.big ? 0.42 : 0.72) * strength * (e.kind === "owns" ? (o.big ? 0.22 : 0.5) : 1);
+  const alpha = (o.big ? 0.75 : 0.95) * strength * (e.kind === "owns" ? (o.big ? 0.3 : 0.55) : 1);
   const size = (o.big ? 0.75 : 1) * (0.9 + Math.min(1.8, Math.log2(e.weight + 1) * 0.45) + (line === "declared" ? 0.35 : 0)) * (e.kind === "owns" ? 0.7 : 1);
   return {
     size,
