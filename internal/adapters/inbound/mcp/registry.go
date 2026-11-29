@@ -1,0 +1,105 @@
+package mcp
+
+import (
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+// registerTools adds the thirteen read-only tools (plan section 6, EventCatalog brief section 3), each
+// annotated read-only, idempotent, closed-world, authority L1 (the literal inlined per tool so the
+// static authority sensor proves ReadOnlyHint). TestToolRegistryGolden pins the whole registry.
+func (d Deps) registerTools(server *mcp.Server) {
+	d.registerResourceTools(server)
+	d.registerRelationTools(server)
+}
+
+// registerResourceTools adds the tools that read one kind of resource: domains, systems, services,
+// messages, channels and flows.
+func (d Deps) registerResourceTools(server *mcp.Server) {
+	closedWorld := false
+	addTool(server, &mcp.Tool{Name: "list_domains",
+		Description: "List every domain and subdomain of the fleet (wms, wes, retail-network, storefront, operator-experience, " +
+			"platform, ...) with its owners, subdomains and counts of systems, services, events, commands, queries, " +
+			"channels, flows and findings. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.listDomains)
+	addTool(server, &mcp.Tool{Name: "list_systems",
+		Description: "List the systems (one per application / repository / bounded context, plus the external systems they talk " +
+			"to) with their domain, scope, classification, owners, services and the systems they depend on. Filters: " +
+			"domain, scope (internal or external), q. An unknown domain fails with domain-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.listSystems)
+	addTool(server, &mcp.Tool{Name: "get_system",
+		Description: "Read one system: domain and subdomain, scope, classification and tier, standard level (bundle or " +
+			"catalog), owners, actors, services, entities, and the systems it depends on and that depend on it, each " +
+			"with label, technologies (rest, event, mcp, a2a) and provenance (catalog, declared, derived, pinned). An " +
+			"unknown id fails with system-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.getSystem)
+	addTool(server, &mcp.Tool{Name: "get_service",
+		Description: "Read one service of a system (kind api, events, mcp, a2a, web or worker): exposure, specifications, " +
+			"owners, the messages it sends and receives (with channel and provenance) and its EventCatalog page. An " +
+			"unknown id fails with service-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.getService)
+	addTool(server, &mcp.Tool{Name: "get_message",
+		Description: "Read one message (an event, command or query): kind, versions, summary, owning system and service, " +
+			"entity, channels, stream, HTTP operation, schema, producers, consumers, the messages it triggers and is " +
+			"triggered by, flows and owners. An event is found by its CloudEvents type or its EventCatalog id. An " +
+			"unknown id, or a version it does not carry, fails with message-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.getMessage)
+	addTool(server, &mcp.Tool{Name: "list_channels",
+		Description: "List every channel (Kafka topic): address, stream (events or analytics), owning system, the messages it " +
+			"transports, and its producers and consumers. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.listChannels)
+	addTool(server, &mcp.Tool{Name: "get_flow",
+		Description: "Read one business flow: its ordered steps (actor, message or service, next steps with labels), the " +
+			"domains, systems and resources it touches, its source (derived from the bundles or authored in the " +
+			"catalog) and owners. An unknown id fails with flow-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.getFlow)
+}
+
+// registerRelationTools adds the tools that follow relationships: producers, consumers, the
+// Resources table, impact, findings and search.
+func (d Deps) registerRelationTools(server *mcp.Server) {
+	closedWorld := false
+	addTool(server, &mcp.Tool{Name: "find_producers",
+		Description: "Find the services that produce (send) a message: an event's publishers, or the callers of a query or " +
+			"command. Answers the message and its producers. An unknown message fails with message-not-found. " +
+			"Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.findProducers)
+	addTool(server, &mcp.Tool{Name: "find_consumers",
+		Description: "Find the services that consume (receive) a message: an event's subscribers, or the API service that " +
+			"serves a query or command. Answers the message and its consumers. An unknown message fails with " +
+			"message-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.findConsumers)
+	addTool(server, &mcp.Tool{Name: "get_resources",
+		Description: "Read the Resources table of one resource (EventCatalog's Resources page): every relationship it has, each " +
+			"row with the other resource, the relationship (Produces, Consumes, Transports, Contains, Owns, Depends " +
+			"on, ...), the direction (inbound or outbound) and the provenance. An unknown type is invalid-parameter; " +
+			"an unknown id fails with <type>-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.getResources)
+	addTool(server, &mcp.Tool{Name: "get_impact",
+		Description: "Analyse the impact of changing a target (<type>:<id> of a system, service, event, command, query, message " +
+			"or channel): the systems that depend on it, directly or transitively up to depth hops, with distance, " +
+			"path, technologies and the relationships that prove it. Read-only: nothing is changed.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.getImpact)
+	addTool(server, &mcp.Tool{Name: "list_findings",
+		Description: "List the drift findings of the snapshot (ORPHAN_EVENT, DANGLING_SUBSCRIPTION, UNDECLARED_DEPENDENCY, " +
+			"CATALOG_DRIFT, CATALOG_KIND_MISMATCH, UNOWNED_RESOURCE, ...), most severe first, each with its subject, " +
+			"system, message and evidence. Filters: severity, code, system. An unknown system fails with " +
+			"system-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.listFindings)
+	addTool(server, &mcp.Tool{Name: "search",
+		Description: "Search the fleet: resources (domains, systems, services, messages, channels, flows, owners) whose id or " +
+			"name contains q, exact matches first, then prefixes, at most 50. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.search)
+}

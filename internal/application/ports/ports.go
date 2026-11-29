@@ -12,8 +12,21 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
 
+// SnapshotReader reads snapshots: the whole port the read side (usecases.Reader) needs.
+type SnapshotReader interface {
+	// Get returns the snapshot with the id, or nil.
+	Get(ctx context.Context, id string) (*snapshot.Snapshot, error)
+	// List returns every retained snapshot, newest request first.
+	List(ctx context.Context) ([]*snapshot.Snapshot, error)
+	// LatestCompleted returns the newest completed snapshot, or nil.
+	LatestCompleted(ctx context.Context) (*snapshot.Snapshot, error)
+	// PreviousCompleted returns the newest completed snapshot completed before the one with id, or nil.
+	PreviousCompleted(ctx context.Context, id string) (*snapshot.Snapshot, error)
+}
+
 // SnapshotRepository persists snapshots, the import queue and the fleet models of completed ones.
 type SnapshotRepository interface {
+	SnapshotReader
 	// Enqueue stores a new pending snapshot.
 	Enqueue(ctx context.Context, s *snapshot.Snapshot) error
 	// FindByIdempotencyKey returns the snapshot requested with key, or nil.
@@ -28,14 +41,6 @@ type SnapshotRepository interface {
 	SaveCompleted(ctx context.Context, s *snapshot.Snapshot, m *fleet.Model) error
 	// SaveFailed persists a failed snapshot.
 	SaveFailed(ctx context.Context, s *snapshot.Snapshot) error
-	// Get returns the snapshot with the id, or nil.
-	Get(ctx context.Context, id string) (*snapshot.Snapshot, error)
-	// List returns every retained snapshot, newest request first.
-	List(ctx context.Context) ([]*snapshot.Snapshot, error)
-	// LatestCompleted returns the newest completed snapshot, or nil.
-	LatestCompleted(ctx context.Context) (*snapshot.Snapshot, error)
-	// PreviousCompleted returns the newest completed snapshot completed before the one with id, or nil.
-	PreviousCompleted(ctx context.Context, id string) (*snapshot.Snapshot, error)
 	// StaleImporting returns the importing snapshots started before the instant.
 	StaleImporting(ctx context.Context, before time.Time) ([]*snapshot.Snapshot, error)
 	// Prune keeps the newest keep completed snapshots and drops older failed ones; it returns how

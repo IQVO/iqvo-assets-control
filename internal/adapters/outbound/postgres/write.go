@@ -38,7 +38,7 @@ func (r *Snapshots) SaveCompleted(ctx context.Context, s *snapshot.Snapshot, m *
 	if err != nil {
 		return err
 	}
-	tx, err := r.pool.Begin(ctx)
+	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
