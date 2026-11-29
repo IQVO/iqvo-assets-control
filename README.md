@@ -30,6 +30,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | The fleet in EventCatalog's primitives | [ADR 0004](docs/adr/0004-eventcatalog-model.md) |
 | Domain model for agents | [.claude/rules/domain-model.md](.claude/rules/domain-model.md) |
 | REST routes and errors | [.claude/rules/rest-api.md](.claude/rules/rest-api.md), [apis/openapi.yaml](apis/openapi.yaml) |
+| The read-only MCP server | [ADR 0005](docs/adr/0005-read-only-mcp-server.md), [MCP server](#mcp-server) |
 | Harness sensors | [HARNESS.md](HARNESS.md) |
 
 ## Architecture
@@ -37,7 +38,8 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 Hexagonal, enforced by `internal/architecture/architecture_test.go` (`make arch-test`):
 
 ```
-cmd/api                          wiring: REST server + import worker (the only binary)
+cmd/api                          wiring: REST server + import worker
+cmd/mcp                          wiring: the read-only MCP server (Streamable HTTP, stateless, :8090)
 internal/domain/landscape        derivation layer (catalog + specs, bundles, pins): apps, assets, relations
 internal/domain/fleet            the EventCatalog model, lenses, Resources, context map, impact, diff, search
 internal/domain/snapshot         the Snapshot aggregate (pending -> importing -> completed | failed)
@@ -46,8 +48,10 @@ internal/domain/bundle           pushed System Assets bundles (validated, immuta
 internal/application/ports       SnapshotRepository, ModelReader, SourceFetcher, BundleStore, Clock, IDs
 internal/application/usecases    import, push, and every read
 internal/adapters/inbound/http   REST (net/http ServeMux, problem+json)
+internal/adapters/inbound/mcp    MCP tools, resource, prompt and server card (official MCP Go SDK)
 internal/adapters/outbound/github    ecosystem tarball (catalog front matter streamed), goja catalog, bundles, pins
-internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention
+internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
+                                     the READ ONLY pool of cmd/mcp
 internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
 ```
 
@@ -96,6 +100,45 @@ docker stop iac-pg
 | `GITHUB_TOKEN` | (none) | optional; raises the GitHub rate limit (60/h unauthenticated is too few for a full import) |
 | `GITHUB_API_URL`, `GITHUB_RAW_URL` | GitHub | overridden only by tests |
 
+### Configuration (`cmd/mcp`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MCP_ADDR` | `:8090` | MCP listen address |
+| `MCP_SERVER_VERSION` | (required) | `serverInfo.version` and the server card's version (the chart version) |
+| `DATABASE_URL` | (required) | PostgreSQL, read through a pool whose every statement is READ ONLY |
+| `MIGRATIONS_DATABASE_URL` | `DATABASE_URL` | the role that runs migrations/ at boot |
+
+## MCP server
+
+`cmd/mcp` ([ADR 0005](docs/adr/0005-read-only-mcp-server.md)) serves the registry to agents over
+Streamable HTTP (stateless, no session) at `/mcp` (and `/`), with `/healthz` and the MCP Server Card at
+`GET /.well-known/mcp-server-card` (`com.iqvo.platform/iqvo-assets-control`, committed copy
+[apis/mcp/server-card.json](apis/mcp/server-card.json); it lists no tools, those come from `tools/list`).
+Every tool is read-only, authority L1, answers from the latest completed snapshot unless `snapshot`
+names another, and calls the same use case as the REST route beside it:
+
+| Tool | Arguments | Use case (REST) |
+|---|---|---|
+| `list_domains` | `snapshot?` | `ListDomains` (`GET /v1/domains`) |
+| `list_systems` | `domain?`, `scope?`, `q?`, `snapshot?` | `ListSystems` (`GET /v1/systems`) |
+| `get_system` | `id`, `snapshot?` | `GetSystem` (`GET /v1/systems/{id}`) |
+| `get_service` | `id`, `snapshot?` | `GetService` (`GET /v1/services/{id}`) |
+| `get_message` | `id`, `version?`, `snapshot?` | `GetMessage` (`GET /v1/messages/{id}`) |
+| `list_channels` | `snapshot?` | `ListChannels` (`GET /v1/channels`) |
+| `get_flow` | `id`, `snapshot?` | `GetFlow` (`GET /v1/flows/{id}`) |
+| `find_producers` | `message_id`, `snapshot?` | `GetMessage` -> its producers |
+| `find_consumers` | `message_id`, `snapshot?` | `GetMessage` -> its consumers |
+| `get_resources` | `type`, `id`, `snapshot?` | `Resources` (`GET /v1/resources/{type}/{id}`) |
+| `get_impact` | `target`, `depth?`, `snapshot?` | `Impact` (`GET /v1/impact`) |
+| `list_findings` | `severity?`, `code?`, `system?`, `snapshot?` | `ListFindings` (`GET /v1/findings`) |
+| `search` | `q`, `snapshot?` | `Search` (`GET /v1/search`) |
+
+Resource template `iqvo-assets-control://systems/{systemId}`; prompt `assess_change_impact(target)`.
+Errors use the REST codes (`system-not-found`, `snapshot-not-found`, `invalid-parameter`, ...). The
+registry is pinned by `internal/adapters/inbound/mcp/testdata/tool_registry.golden.json`. No auth, like
+every fleet endpoint; the chart's mcp component is off by default and routed through the Agent Router.
+
 ## Observability
 
 Structured JSON logs (`log/slog`) for every import (snapshot id, counts, failure reason) and every
@@ -127,9 +170,14 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
   Resources tables the fixture builds (`go test ./internal/domain/fleet -update` rewrites them).
 - BDD: `features/fleet.feature` (godog, `TestFeatures`): import, services folding into systems, REST
   queries and commands by method, multi-provenance relationships, the Resources table, lenses, the
-  context map, impact, derived flows, findings, pushed bundles, diff, failure.
+  context map, impact, derived flows, findings, pushed bundles, diff, failure. `features/mcp.feature`:
+  the MCP tool surface, producers and consumers, impact, MCP equals REST, refusals.
+- MCP: every tool through an in-memory MCP client over a Reader on the memory store (fed by one import
+  of the fixture fleet), the stateless HTTP handler, spans, the registry golden, the server card.
 - Integration (`-tags=integration`, testcontainers PostgreSQL): the postgres adapter round trip, the
-  SKIP LOCKED claim, retention, bundles, and `cmd/api` end to end.
+  SKIP LOCKED claim, retention, bundles, the READ ONLY pool (every write path fails with SQLSTATE
+  25006), `cmd/api` end to end, and `cmd/mcp` end to end (tools/list equals the golden set, reads,
+  isError, card, the pool on DATABASE_URL, every table's md5 unchanged).
 - CI jobs (`.github/workflows/ci.yml`): lint, guide-lint, complexity, file-length, test, bdd,
   integration, mutation-fast, mutation (scheduled), drift, api-lint, pinned-contracts, vuln, chart-tests,
   arch-test, spec-breaking, docker-publish, release. Required on develop: lint, test, bdd, integration,
@@ -137,12 +185,13 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
 
 ## Architecture Decision Records
 
-4 ADRs in [docs/adr](docs/adr):
+5 ADRs in [docs/adr](docs/adr):
 
 1. [0001 iqvo-assets-control: a design-time architecture registry](docs/adr/0001-iqvo-assets-control-bounded-context.md)
 2. [0002 Sources and derivation rules](docs/adr/0002-sources-and-derivation-rules.md)
 3. [0003 Snapshot persistence and the import queue](docs/adr/0003-snapshot-persistence-and-import-queue.md)
 4. [0004 The fleet in EventCatalog's primitives](docs/adr/0004-eventcatalog-model.md)
+5. [0005 The read-only MCP server](docs/adr/0005-read-only-mcp-server.md)
 
 ## License
 

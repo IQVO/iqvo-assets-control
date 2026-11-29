@@ -14,10 +14,10 @@ import (
 )
 
 // Snapshots implements ports.SnapshotRepository and ports.LandscapeReader.
-type Snapshots struct{ pool *pgxpool.Pool }
+type Snapshots struct{ db dbtx }
 
 // NewSnapshots builds the repository.
-func NewSnapshots(pool *pgxpool.Pool) *Snapshots { return &Snapshots{pool: pool} }
+func NewSnapshots(pool *pgxpool.Pool) *Snapshots { return &Snapshots{db: dbFor(pool)} }
 
 const snapshotCols = `id, status, requested_at, started_at, completed_at, failure_reason, stats, COALESCE(idempotency_key, '')`
 
@@ -64,7 +64,7 @@ func nullString(s string) *string {
 
 // one returns the single snapshot of a query (with its sources), or nil.
 func (r *Snapshots) one(ctx context.Context, sql string, args ...any) (*snapshot.Snapshot, error) {
-	st, err := scanState(r.pool.QueryRow(ctx, sql, args...))
+	st, err := scanState(r.db.QueryRow(ctx, sql, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -80,7 +80,7 @@ func (r *Snapshots) one(ctx context.Context, sql string, args ...any) (*snapshot
 
 // many returns the snapshots of a query (with their sources), in query order.
 func (r *Snapshots) many(ctx context.Context, sql string, args ...any) ([]*snapshot.Snapshot, error) {
-	rows, err := r.pool.Query(ctx, sql, args...)
+	rows, err := r.db.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func (r *Snapshots) withSources(ctx context.Context, states []snapshot.State) ([
 	for i, st := range states {
 		ids[i] = st.ID
 	}
-	rows, err := r.pool.Query(ctx, `SELECT snapshot_id, kind, repository, ref, commit_sha, path, version
+	rows, err := r.db.Query(ctx, `SELECT snapshot_id, kind, repository, ref, commit_sha, path, version
 		FROM snapshot_sources WHERE snapshot_id = ANY($1) ORDER BY snapshot_id, ordinal`, ids)
 	if err != nil {
 		return nil, err
@@ -135,7 +135,7 @@ func (r *Snapshots) withSources(ctx context.Context, states []snapshot.State) ([
 // Enqueue stores a pending snapshot.
 func (r *Snapshots) Enqueue(ctx context.Context, s *snapshot.Snapshot) error {
 	st := s.State()
-	_, err := r.pool.Exec(ctx, `INSERT INTO snapshots (id, status, requested_at, idempotency_key) VALUES ($1, $2, $3, $4)`,
+	_, err := r.db.Exec(ctx, `INSERT INTO snapshots (id, status, requested_at, idempotency_key) VALUES ($1, $2, $3, $4)`,
 		st.ID, string(st.Status), st.RequestedAt, nullString(st.IdempotencyKey))
 	return err
 }
@@ -154,7 +154,7 @@ func (r *Snapshots) Active(ctx context.Context) (*snapshot.Snapshot, error) {
 // ClaimNext locks the oldest pending snapshot with FOR UPDATE SKIP LOCKED (so concurrent
 // replicas never claim the same one), applies start and persists it.
 func (r *Snapshots) ClaimNext(ctx context.Context, start func(*snapshot.Snapshot) error) (*snapshot.Snapshot, error) {
-	tx, err := r.pool.Begin(ctx)
+	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +182,7 @@ func (r *Snapshots) ClaimNext(ctx context.Context, start func(*snapshot.Snapshot
 // SaveFailed persists a failed snapshot.
 func (r *Snapshots) SaveFailed(ctx context.Context, s *snapshot.Snapshot) error {
 	st := s.State()
-	tag, err := r.pool.Exec(ctx, `UPDATE snapshots SET status = $2, completed_at = $3, failure_reason = $4
+	tag, err := r.db.Exec(ctx, `UPDATE snapshots SET status = $2, completed_at = $3, failure_reason = $4
 		WHERE id = $1 AND status IN ('pending', 'importing')`, st.ID, string(st.Status), nullTime(st.CompletedAt), st.FailureReason)
 	if err == nil && tag.RowsAffected() != 1 {
 		err = fmt.Errorf("snapshot %s is not pending or importing", st.ID)
@@ -222,7 +222,7 @@ func (r *Snapshots) StaleImporting(ctx context.Context, before time.Time) ([]*sn
 // Prune keeps the newest keep completed snapshots and removes older completed and failed ones
 // (their fleet models go with them, ON DELETE CASCADE).
 func (r *Snapshots) Prune(ctx context.Context, keep int) (int, error) {
-	tag, err := r.pool.Exec(ctx, `WITH kept AS (
+	tag, err := r.db.Exec(ctx, `WITH kept AS (
 			SELECT id, completed_at FROM snapshots WHERE status = 'completed' ORDER BY completed_at DESC, seq DESC LIMIT $1
 		), oldest AS (SELECT min(completed_at) AS t, count(*) AS n FROM kept)
 		DELETE FROM snapshots s USING oldest
