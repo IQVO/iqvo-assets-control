@@ -89,9 +89,29 @@ There are two sources:
 - **Declared.** `containers:` in the bundle's `application.yaml`. A declared container that matches a
   derived one adds the `declared` provenance; a difference between them is a `CONTAINER_DRIFT` finding.
 
-The chart is rendered **in-process** with the Helm SDK (`helm.sh/helm/v3` v3.22.1: `chart/loader`,
-`chartutil` values coalescing and `engine.Render` with the default capabilities and the
-`warehouse-systems` release namespace). There is no cluster client and no `helm` binary. A chart that
+The chart is rendered **in-process**, with no cluster client and no `helm` binary. It is loaded with the
+Helm SDK's own loader (`helm.sh/helm/v3` v3.22.1 `pkg/chart/loader`). It is rendered by a lean engine in
+`internal/adapters/outbound/helm` that keeps the SDK engine's semantics:
+
+- Go `text/template` with `missingkey=zero`.
+- sprig without `env` / `expandenv`.
+- Helm's `include`, `tpl`, `required`, `fail`, `lookup` (empty, as in `helm template`) and the
+  to/from YAML / JSON / TOML helpers.
+- `.Files`, the default `.Capabilities`, `.Template` and `.Release` (namespace `warehouse-systems`,
+  revision 1, install).
+- Values coalesced over the chart defaults, where a null removes a default, and checked against
+  `values.schema.json` (a remote `$ref` is never fetched).
+- Parents-first parse order, and partials never emitted.
+
+A chart with subcharts is refused, which becomes a finding (no fleet chart has one).
+
+Why not the SDK's `engine` and `chartutil` packages: they import `k8s.io/client-go` (for `lookup`) and
+every `k8s.io/api` group (for the default capabilities). Linking them took the api binary from 21.8 MB to
+48.9 MB stripped, with 169 `k8s.io` packages. The lean engine costs 2.7 MB (24.5 MB). An equivalence test
+renders charts with both engines and asserts byte-equal output. The SDK engine is linked into that test
+only. The test covers the fixture charts in CI, and all 50 fleet charts at their `develop` heads with
+warehouse-infra's values when `HELM_EQUIVALENCE_CHARTS` / `HELM_EQUIVALENCE_VALUES` point at a checkout;
+it was run against all 50 on 2026-11-29 with byte-equal output. A chart that
 cannot be fetched or rendered becomes a `CHART_RENDER_FAILED` finding on its system, and the import
 completes. `INTERFACE_UNSERVED` flags an interface no container serves, for a system whose containers are
 known.
@@ -139,11 +159,15 @@ Snapshots completed before the migration keep their per-interface services and s
 - Services drop from about 160 to one per system (44). The C4 System, Container and Component levels
   are all present, and a service page can answer "what runs this and on which interface".
 - Old ids keep working through 301 until 2027-06-01. Agents and links can migrate on their own schedule.
-- The Helm SDK adds about 169 `k8s.io/*` packages to the module graph but only about 0.2 MB to the api
-  binary. The MCP binary does not link it. Clearing govulncheck required `golang.org/x/net` v0.63.0 and
-  `golang.org/x/crypto` v0.59.0. The `vuln` and trivy gates stay green.
+- The renderer adds 2.7 MB to the api binary, and no `k8s.io` package except `sigs.k8s.io/yaml`. The MCP
+  binary does not link it. The full Helm SDK stays in `go.mod` for the loader and the equivalence test,
+  so `golang.org/x/net` v0.63.0 and `golang.org/x/crypto` v0.59.0 keep govulncheck and trivy green.
+- The lean engine has to follow Helm. A chart feature it does not mirror (subcharts, a `.Capabilities`
+  API version outside the default set) renders differently or fails with a `CHART_RENDER_FAILED` finding.
+  The equivalence test is the check, and it must be re-run when a chart adopts a new Helm feature.
 - Chart rendering costs one tree listing and a raw read per chart file and value file. It runs with the
   importer's concurrency, at the bundle's release tag, so the containers match the released version.
 - What a chart renders depends on the platform values at `PLATFORM_REF`. A values change shows up as a
   container diff on the next snapshot.
-- A future Helm v4 migration only touches `internal/adapters/outbound/helm`, behind `ports.ChartRenderer`.
+- A future Helm v4 migration, or a switch to the SDK engine if the size stops mattering, only touches
+  `internal/adapters/outbound/helm`, behind `ports.ChartRenderer`.
