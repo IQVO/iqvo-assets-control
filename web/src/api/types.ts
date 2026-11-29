@@ -573,6 +573,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/systems/{systemId}/specifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the specification documents of a system
+         * @description Every specification document the snapshot stored for the system (ADR 0008): its OpenAPI, AsyncAPI, MCP
+         *     server card, MCP primitives and A2A agent card. `source` says where a document comes from: `bundle` (declared
+         *     in the system's System Assets bundle) or `ecosystem` (the copy next to a service in the ecosystem's
+         *     EventCatalog). `sha256` is the digest of the bytes; `integrity` compares it with the bundle's SHA256SUMS
+         *     (`mismatch` and `unlisted` raise a SPECIFICATION_DIGEST_MISMATCH finding). `links.self` reads the document.
+         *     A strong ETag and `If-None-Match` answer 304; `Cache-Control` is `immutable` when `?snapshot=` names a
+         *     snapshot, `no-cache` otherwise.
+         */
+        get: operations["listSystemSpecifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/systems/{systemId}/specifications/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a specification document of a system
+         * @description One specification document, byte for byte as the source published it, or converted (ADR 0008). Content
+         *     negotiation on `Accept`: the stored media type (`application/vnd.oai.openapi`,
+         *     `application/vnd.aai.asyncapi+yaml`, `application/json` for the cards), `application/yaml` (a YAML document),
+         *     `application/json` (a YAML document converted to JSON) or `text/plain`; no acceptable one answers 406
+         *     `not-acceptable`. `source` picks the bundle (the default when the bundle declares the kind) or the ecosystem
+         *     copy; `path` picks one of several documents of a kind (as `links.self` of the list names it), else the
+         *     primary one. The strong ETag is the sha256 of the bytes (`"<sha256>+json"` for a converted answer);
+         *     `If-None-Match` answers 304; `Cache-Control` is `public, max-age=31536000, immutable` when `?snapshot=` names
+         *     a snapshot, `no-cache` otherwise. An unknown `kind` or `source` is 400 `invalid-parameter`; a system without
+         *     the document is 404 `specification-not-found`.
+         */
+        get: operations["getSystemSpecification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1063,6 +1118,52 @@ export interface components {
             path: string;
             note?: string;
         };
+        /** @enum {string} */
+        SpecificationKind: "openapi" | "asyncapi" | "mcp-server-card" | "mcp-primitives" | "a2a-agent-card";
+        /** @enum {string} */
+        SpecificationSource: "bundle" | "ecosystem";
+        /** @description One stored specification document of a system in the snapshot (ADR 0008). */
+        SpecificationDocumentRef: {
+            system: string;
+            /** @description The service the document describes. */
+            service?: string;
+            kind: components["schemas"]["SpecificationKind"];
+            source: components["schemas"]["SpecificationSource"];
+            /** @description The path in the source repository. */
+            path: string;
+            /** @description The document's version: the asset version, or info.version. */
+            version?: string;
+            /** @description The specification version, e.g. 3.0.3 or 2.6.0. */
+            specVersion?: string;
+            /** @example application/vnd.oai.openapi */
+            mediaType: string;
+            sha256: string;
+            /** @description Bytes. */
+            size: number;
+            /**
+             * @description Against the bundle's SHA256SUMS: `verified`, `mismatch` (another digest), `unlisted` (not in it) or
+             *     `unchecked` (an ecosystem copy, or a bundle without SHA256SUMS).
+             * @enum {string}
+             */
+            integrity: "verified" | "mismatch" | "unlisted" | "unchecked";
+            repository: string;
+            commit?: string;
+            links: {
+                /** @description The absolute path that reads the document. */
+                self: string;
+            };
+        };
+        /**
+         * @description A specification document (an OpenAPI or AsyncAPI document, an MCP server card or primitives, an A2A agent
+         *     card) as its source published it; as JSON, a YAML document is converted with its keys as strings.
+         */
+        SpecificationDocument: {
+            [key: string]: unknown;
+        };
+        SpecificationList: {
+            snapshot: components["schemas"]["SnapshotRef"];
+            items: components["schemas"]["SpecificationDocumentRef"][];
+        };
     };
     responses: {
         /** @description The request is malformed (`bad-request`, `invalid-parameter`, `idempotency-key-invalid`). */
@@ -1130,11 +1231,19 @@ export interface components {
         SnapshotId: string;
         /** @description Case-insensitive text match on ids, names and summaries. */
         Q: string;
+        /** @description The system id (the repository name). */
+        SpecSystemId: string;
+        /** @description ETags of representations the client holds; a match answers 304. */
+        IfNoneMatch: string;
         /** @description Optional idempotency key (1-128 printable ASCII characters). */
         IdempotencyKey: string;
     };
     requestBodies: never;
     headers: {
+        /** @description The strong entity tag of the representation. */
+        ETag: string;
+        /** @description `public, max-age=31536000, immutable` when `?snapshot=` names a snapshot, else `no-cache`. */
+        CacheControl: string;
         /** @description `true` when the answer is the stored answer of an earlier request with the same key. */
         IdempotencyReplayed: "true";
     };
@@ -1200,6 +1309,11 @@ export type SystemBundleReceipt = components['schemas']['SystemBundleReceipt'];
 export type Trigger = components['schemas']['Trigger'];
 export type Business = components['schemas']['Business'];
 export type Evidence = components['schemas']['Evidence'];
+export type SpecificationKind = components['schemas']['SpecificationKind'];
+export type SpecificationSource = components['schemas']['SpecificationSource'];
+export type SpecificationDocumentRef = components['schemas']['SpecificationDocumentRef'];
+export type SpecificationDocument = components['schemas']['SpecificationDocument'];
+export type SpecificationList = components['schemas']['SpecificationList'];
 export type ResponseBadRequest = components['responses']['BadRequest'];
 export type ResponseNotFound = components['responses']['NotFound'];
 export type ResponseConflict = components['responses']['Conflict'];
@@ -1209,7 +1323,11 @@ export type ResponseUnavailable = components['responses']['Unavailable'];
 export type ParameterSnapshot = components['parameters']['Snapshot'];
 export type ParameterSnapshotId = components['parameters']['SnapshotId'];
 export type ParameterQ = components['parameters']['Q'];
+export type ParameterSpecSystemId = components['parameters']['SpecSystemId'];
+export type ParameterIfNoneMatch = components['parameters']['IfNoneMatch'];
 export type ParameterIdempotencyKey = components['parameters']['IdempotencyKey'];
+export type HeaderETag = components['headers']['ETag'];
+export type HeaderCacheControl = components['headers']['CacheControl'];
 export type HeaderIdempotencyReplayed = components['headers']['IdempotencyReplayed'];
 export type $defs = Record<string, never>;
 export interface operations {
@@ -2042,6 +2160,115 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listSystemSpecifications: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description ETags of representations the client holds; a match answers 304. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SpecSystemId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The specification documents of the system. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecificationList"];
+                };
+            };
+            /** @description Not modified: `If-None-Match` matches the ETag. */
+            304: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getSystemSpecification: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Where the document comes from; default `bundle` when the bundle declares the kind, else `ecosystem`. */
+                source?: components["schemas"]["SpecificationSource"];
+                /** @description The exact path of the document, when the system has several of the kind (see `links.self`). */
+                path?: string;
+            };
+            header?: {
+                /** @description ETags of representations the client holds; a match answers 304. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SpecSystemId"];
+                /** @description The document kind. */
+                kind: components["schemas"]["SpecificationKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    /** @description `Accept`: the representation depends on it. */
+                    Vary?: string;
+                    /** @description RFC 9530 sha-256 of the bytes (answers that are not converted). */
+                    "Repr-Digest"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.oai.openapi": components["schemas"]["SpecificationDocument"];
+                    "application/vnd.aai.asyncapi+yaml": components["schemas"]["SpecificationDocument"];
+                    "application/yaml": components["schemas"]["SpecificationDocument"];
+                    "application/json": components["schemas"]["SpecificationDocument"];
+                    "text/plain": string;
+                };
+            };
+            /** @description Not modified: `If-None-Match` matches the ETag. */
+            304: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            /** @description No representation matches `Accept` (`not-acceptable`); `detail` lists the acceptable ones. */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["Internal"];
         };
     };

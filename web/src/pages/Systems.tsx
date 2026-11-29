@@ -4,6 +4,7 @@ import { useApi } from "../api/hooks";
 import type { ContextMap as CMap, DomainList, FlowList, System, SystemList } from "../api/types";
 import { ContextMap, RelationshipList } from "../components/ContextMap";
 import { ResourcePage } from "../components/ResourcePage";
+import { SpecTabs } from "../components/spec/SpecTabs";
 import { Async, DomainChip, Num, PageHeader, Pager, RefChips, RefLink, SLink, SortTh, usePaged, type SortState } from "../components/ui";
 import { repoUrl, SYSTEM_KIND_LABEL } from "../lib/format";
 
@@ -183,6 +184,7 @@ export default function SystemPage() {
             { label: "Findings", value: x.counts.findings ? <SLink to={`/findings?system=${encodeURIComponent(x.id)}`}>{x.counts.findings}</SLink> : "0" },
           ]}
         >
+          <SpecTabs system={x.id} active="overview" />
           <section className="section" aria-labelledby="ctx-title">
             <h2 className="section-title" id="ctx-title">
               System context

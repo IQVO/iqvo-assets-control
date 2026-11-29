@@ -83,6 +83,14 @@ func TestDigest(t *testing.T) {
 	}
 }
 
+func TestDecodeKeepsEveryFilesBytes(t *testing.T) {
+	b, _ := New("a", "1.2.3", valid(), t0, "")
+	lb, err := b.Decode(func(string, []byte) (landscape.Doc, error) { return landscape.Doc{}, nil })
+	if err != nil || len(lb.Raw) != len(b.Files) || string(lb.Raw["application.yaml"]) != b.Files["application.yaml"] {
+		t.Fatalf("every file keeps its bytes, SHA256SUMS included: %v %v", lb.Raw, err)
+	}
+}
+
 func TestDecode(t *testing.T) {
 	b, _ := New("a", "1.2.3", valid(), t0, "")
 	var decoded []string

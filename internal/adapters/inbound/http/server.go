@@ -112,6 +112,9 @@ func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
 	for pattern, fn := range h.collectionRoutes() {
 		routes[pattern] = fn
 	}
+	for pattern, fn := range h.specificationRoutes() {
+		routes[pattern] = fn
+	}
 	for pattern, fn := range routes {
 		h.mux.HandleFunc(pattern, fn)
 	}

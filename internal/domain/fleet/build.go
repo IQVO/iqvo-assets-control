@@ -37,6 +37,8 @@ type builder struct {
 	appKinds   map[string]string
 	// relMessages maps a landscape relation id to the message it is about ("" when none).
 	relMessages map[string]string
+	// specs are the specification documents of the systems (ADR 0008).
+	specs *specs
 }
 
 // Build projects a landscape (its Findings already evaluated) and the inputs it was built from
@@ -58,7 +60,9 @@ func Build(l *landscape.Landscape, in landscape.Inputs) Model {
 	b.relateCatalog()
 	b.relateLandscape()
 	b.buildFlows()
+	b.buildSpecifications()
 	m := b.model()
+	m.Specifications, m.Documents = b.specs.refs, b.specs.documents()
 	m.Findings = b.findings(&m)
 	m.backfill()
 	return m

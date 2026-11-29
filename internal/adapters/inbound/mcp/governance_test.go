@@ -21,7 +21,8 @@ var update = flag.Bool("update", false, "rewrite the MCP tool registry golden fi
 // wantTools is the curated, READ-ONLY tool set (plan section 6, EventCatalog brief section 3),
 // alphabetical like the SDK lists them.
 var wantTools = []string{"find_consumers", "find_producers", "get_flow", "get_impact", "get_message", "get_resources",
-	"get_service", "get_system", "list_channels", "list_domains", "list_findings", "list_systems", "search"}
+	"get_service", "get_specification", "get_system", "list_channels", "list_domains", "list_findings", "list_specifications",
+	"list_systems", "search"}
 
 func listTools(t *testing.T, session *sdk.ClientSession) []*sdk.Tool {
 	t.Helper()
@@ -83,7 +84,8 @@ func TestWriteVerbSensorFailsOnWriteNames(t *testing.T) {
 // TestOptionalInputsAreNotRequired: what a tool's schema requires is exactly its id-like argument.
 func TestOptionalInputsAreNotRequired(t *testing.T) {
 	want := map[string]string{"find_consumers": "message_id", "find_producers": "message_id", "get_flow": "id", "get_impact": "target",
-		"get_message": "id", "get_resources": "type,id", "get_service": "id", "get_system": "id", "search": "q"}
+		"get_message": "id", "get_resources": "type,id", "get_service": "id", "get_system": "id", "search": "q",
+		"get_specification": "system_id,kind", "list_specifications": "system_id"}
 	for _, tool := range listTools(t, connect(t, nil)) {
 		raw, _ := json.Marshal(tool.InputSchema)
 		var schema struct {

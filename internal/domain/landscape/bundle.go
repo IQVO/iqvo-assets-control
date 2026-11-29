@@ -10,6 +10,7 @@ const (
 	BundleApplicationFile  = "application.yaml"
 	BundleAssetsFile       = "system-assets.yaml"
 	BundleInteractionsFile = "interactions.yaml"
+	BundleSumsFile         = "SHA256SUMS"
 )
 
 // applyBundle overrides the catalog facts of app with its bundle's application.yaml (standard
@@ -146,6 +147,9 @@ func parseBusiness(d Doc) *Business {
 	}
 	return b
 }
+
+// PickBundles is the bundle of each application the landscape is built from (pickBundles).
+func PickBundles(bundles []Bundle) map[string]*Bundle { return pickBundles(bundles) }
 
 // pickBundles keeps one bundle per application: the highest version; on a tie the GitHub bundle
 // wins over a pushed one.

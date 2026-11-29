@@ -22,8 +22,10 @@ const (
 	systemURITemplate = systemURIPrefix + "{systemId}"
 )
 
-// registerResources adds the system resource template (a read; resources cannot write).
+// registerResources adds the system and specification resource templates (reads; resources
+// cannot write).
 func (d Deps) registerResources(server *mcp.Server) {
+	d.registerSpecificationResource(server)
 	server.AddResourceTemplate(&mcp.ResourceTemplate{
 		URITemplate: systemURITemplate,
 		Name:        "system",

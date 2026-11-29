@@ -1,0 +1,9 @@
+/* The system's specification tabs (ADR 0008): loaded with the system page, not with the viewers. */
+.spectabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); margin: 0.25rem 0 1.1rem; overflow-x: auto; scrollbar-width: thin; }
+.spectabs a { flex: none; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0.4rem 0.9rem; font-weight: 620; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.spectabs a:hover { color: var(--ink); }
+.spectabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--deep); }
+.spectabs__n { font-family: var(--f-mono); font-size: 0.7rem; font-weight: 500; padding: 0 0.4em; border-radius: 999px; background: color-mix(in srgb, var(--deep) 12%, var(--white)); color: var(--deep); }
+.spectabs__none { color: #6a7f8e; }
+.spectabs__none .spectabs__n { background: var(--paper); color: #6a7f8e; }
+

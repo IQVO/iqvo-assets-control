@@ -48,6 +48,16 @@ type SnapshotRepository interface {
 	Prune(ctx context.Context, keep int) (int, error)
 }
 
+// SpecificationReader reads the specification documents of a completed snapshot (ADR 0008). A
+// ModelReader that also implements it serves the specification reads of usecases.Reader.
+type SpecificationReader interface {
+	// ListSpecifications returns the specification references of one system in the snapshot, in
+	// the model's order (system, source, path).
+	ListSpecifications(ctx context.Context, snapshotID, systemID string) ([]fleet.SpecificationRef, error)
+	// ReadDocument returns the stored bytes with the sha256, found = false when none are stored.
+	ReadDocument(ctx context.Context, sha256 string) (doc fleet.SpecificationDocument, found bool, err error)
+}
+
 // ModelReader loads the fleet model (with findings) of a completed snapshot.
 type ModelReader interface {
 	Load(ctx context.Context, snapshotID string) (*fleet.Model, error)
