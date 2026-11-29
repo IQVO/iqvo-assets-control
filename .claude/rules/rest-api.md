@@ -26,11 +26,16 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
 - `GET /v1/flows`, `GET /v1/flows/{flowId}` -> `ListFlows`, `GetFlow`
 - `GET /v1/entities`, `GET /v1/entities/{entityId}` -> `ListEntities`, `GetEntity`
 - `GET /v1/owners`, `GET /v1/owners/{ownerId}` -> `ListOwners`, `GetOwner`
-- `GET /v1/resources/{type}/{resourceId}` -> `Resources` (`message` matches any message kind)
+- Sub-collections: `GET /v1/systems/{id}/{services,findings}`, `/v1/domains/{id}/systems`,
+  `/v1/owners/{id}/systems`, `/v1/channels/{id}/messages`, `/v1/messages/{id}/{versions,producers,consumers}`
+- Relationships and impact of one resource: `GET /v1/{collection}/{id}/relationships` -> `Resources`,
+  `GET /v1/{systems|services|messages|channels}/{id}/impact?depth` -> `Impact`,
+  `GET /v1/systems/{id}/context-map` -> `ContextMap`
+- DEPRECATED (ADR 0006; `Deprecation`, `Sunset: 2027-06-01`, `Link rel=successor-version`; bodies frozen):
+  `GET /v1/resources/{type}/{resourceId}`, `GET /v1/context-map?system`, `GET /v1/impact?target` (the
+  successors above). `GET /v1/context-map` without `system` (the fleet map) is not deprecated.
 - `GET /v1/graph?lens&focus&depth&detail&types&provenance&streams` -> `Graph`
-- `GET /v1/context-map?system` -> `ContextMap`
-- `GET /v1/impact?target=<type>:<id>&depth` -> `Impact` (system, service, event, command, query,
-  message, channel)
+- `GET /v1/context-map` -> `ContextMap` (the fleet map)
 - `GET /v1/findings?severity&code&system` -> `ListFindings`
 - `GET /v1/search?q` -> `Search` (best 50)
 
@@ -47,7 +52,11 @@ Every read takes `?snapshot=<id>|latest` (default `latest`) and answers the snap
   the type of a Resources or impact target), not-found, dependency-unavailable (503), internal-error.
 - Idempotency: POST takes an optional `Idempotency-Key` (1-128 printable ASCII); a replay answers the
   stored result with `Idempotency-Replayed: true`; the same key with a different request is 409.
-- Lists answer `{snapshot, items: [...]}` and are `x-pagination-exempt: view` (one snapshot is
-  bounded: about 50 systems, 160 services, 1,300 messages).
+- Lists answer `{snapshot, items: [...]}` and page opt-in: `?limit=1..500&cursor=` answers `nextCursor`,
+  `page {self, limit, next}` and `Link rel=next` (pinned to the snapshot); without `limit` the whole
+  collection (v1 compatibility, ADR 0006).
+- Caching: a strong ETag on every GET (If-None-Match -> 304); `Cache-Control: public, max-age=31536000,
+  immutable` for a pinned `?snapshot=<id>`, `no-cache` otherwise. Links are absolute and
+  X-Forwarded-Prefix-aware; POST /v1/snapshots answers `Location: /v1/snapshots/{id}` + `Retry-After: 10`.
 - Auth: none. Unauthenticated like every fleet REST/MCP endpoint (fleet revert 2026-09-11,
   `TestNoAuthMiddlewareReintroduced`).
