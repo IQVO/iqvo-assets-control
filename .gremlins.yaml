@@ -32,6 +32,13 @@ unleash:
     # a float type assertion (internal/report/report.go `assess`), so `efficacy: "95"` (a YAML
     # string) is read as 0 and the gate NEVER fails. Verified: a package at 95.24% efficacy exits 0
     # with "99" and exits 10 with 99. The values below stay 0 (dormant) until you replace them:
-    # efficacy = 0, mutant-coverage = 0.
-    efficacy: 0
-    mutant-coverage: 0
+    # Measured on internal/domain/landscape (make mutation, 2026-11-28): efficacy 100.00%,
+    # mutator coverage 100.00% (184 killed, 0 lived, 0 not covered, 1 timed out).
+    # Measured on internal/domain/fleet (make mutation MUTATION_FAST_PKG=./internal/domain/fleet,
+    # 2026-11-28, business-language flows): efficacy 100.00%, mutator coverage 100.00% (363 killed,
+    # 0 lived, 0 not covered, 4 timed out).
+    # Measured on ./internal/domain, the scheduled `mutation` job's scope (make mutation-full,
+    # 2026-11-28): efficacy 98.82%, mutator coverage 99.42% (504 killed, 6 lived and 3 not covered,
+    # all in internal/domain/bundle and internal/domain/finding). Both stay above 97/97.
+    efficacy: 97
+    mutant-coverage: 97

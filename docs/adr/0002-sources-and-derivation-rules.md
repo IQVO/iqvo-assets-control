@@ -1,0 +1,105 @@
+---
+id: 0002-sources-and-derivation-rules
+slug: /adr/0002-sources-and-derivation-rules
+title: "2. Sources and derivation rules"
+sidebar_label: "2. Sources and derivation"
+sidebar_position: 2
+description: "Which files an import reads, how domains, applications, assets, event types and the
+  three kinds of relation are derived from them, and which findings are computed."
+---
+
+# 0002. Sources and derivation rules
+
+## Status
+
+Accepted (2026-11-28)
+
+## Context
+
+The landscape must be reproducible from versioned files and comparable with the fleet's own
+sensors (the ecosystem orphan sensor in particular), or nobody will trust it. GitHub's REST API is
+rate limited (60 requests per hour without a token), so the importer has to be frugal and must
+record exactly which commit it read.
+
+## Decision
+
+Every source is read from GitHub over HTTPS and resolved to a commit SHA that is recorded in the
+snapshot. `GITHUB_TOKEN` is optional; without it a small run works and a full fleet run may hit the
+rate limit, in which case the import fails with that reason (it never completes half a landscape).
+
+### 1. Ecosystem (`ECOSYSTEM_REPOSITORY`, default `IQVO/ecosystem`, ref `ECOSYSTEM_REF`, default `develop`)
+
+One commit lookup plus one tarball download. From it:
+
+- `catalog.contexts.mjs` is EVALUATED with a pure-Go JavaScript engine (goja) after stripping the
+  `export` keywords; `SUBDOMAINS` and `CONTEXTS` are read back as JSON. The module is never
+  regex-parsed.
+- `specs/<ctx>/asyncapi.yaml` (AsyncAPI 2.6 and 3.0) and `specs/<ctx>/openapi*.yaml`.
+- `specs/no-consumer-reasons.yaml` (type -> reason allowlist).
+
+Event rules mirror `scripts/check-orphan-events.mjs` exactly:
+
+- The channel name is the AsyncAPI 3 `address` when it is a string, else the channel key.
+- CloudEvents types are read from STRUCTURAL positions only (`type` literal, `type.const`,
+  `type.enum` matching `^com\.(warehouse|retailnetwork)\.[a-z-]+\.[a-z-]+\.[a-zA-Z]+\.[A-Z][A-Za-z0-9]+$`),
+  never from `description`, `summary` or `title`, with local `$ref`s resolved once.
+- A channel's OWNER is the context whose `topics` list it. A type declared on an owned channel is
+  produced by the owner only when its context segment (4th dot segment; `work-planning` maps to
+  `wes-work-planning`) is the owner; a foreign type quoted on an owned channel is ignored.
+- A type declared on a channel the context does NOT own is a consumer declaration. When the type
+  is produced, it yields a `derived` subscription producer -> consumer; when no context produces it,
+  it yields a `DANGLING_SUBSCRIPTION` finding.
+- The no-consumer reason is, in priority order: the message's `x-no-consumer-reason`, the owned
+  channel's `x-no-consumer-reason`, the allowlist entry.
+- Only types with an `.events` channel take part in the orphan rules; `.analytics` channels are
+  recorded (stream `analytics`) but never produce orphan findings.
+
+### 2. Application set
+
+Ecosystem `CONTEXTS` (kind bounded-context) + `config/applications.yaml` (non-context applications,
+each verified against `gh repo list IQVO` and its README) + any repository whose ref carries a
+`system/` folder or a pushed bundle.
+
+### 3. System bundles
+
+For every non-archived repository of `GITHUB_ORG` the importer lists `system/` at the resolved
+commit and picks the highest SemVer folder; it reads `application.yaml`, `system-assets.yaml`,
+`interactions.yaml` and every asset document `system-assets.yaml` lists. A bundle OVERRIDES the
+catalog facts of its application (standard P-4: name, kind, domain, classification, tier, purpose,
+publishes, tags, owners) and REPLACES its catalog-derived assets. Its interactions and
+subscriptions become `declared` relations with their business facets.
+
+`POST /v1/system-bundles` accepts a pushed bundle (stored, used by the next import). A GitHub
+bundle of the same or a higher version wins over a pushed one.
+
+Event types and `derived` relations are always computed from the ecosystem copies, so the counts
+stay comparable with the orphan sensor; bundles add declared edges and business facets.
+
+### 4. Pinned contracts
+
+`contracts/pinned.json` at the resolved commit (`{pins:[{local, repo, path, ref}]}`). A pin whose
+`repo` is another application yields a `pinned` relation: an `openapi*` path is `rest` (pinning
+repo -> producer), an `asyncapi*` path is an event subscription (producer -> pinning repo).
+Self-pins and pins of non-applications are ignored.
+
+### 5. Findings (domain package `internal/domain/finding`, one table-driven rule each)
+
+| code | severity | rule |
+|---|---|---|
+| `ORPHAN_EVENT` | warning | an `.events` type with no consumer and no reason |
+| `ORPHAN_EVENT_REASONED` | info | an `.events` type with no consumer and a written reason |
+| `DANGLING_SUBSCRIPTION` | warning | a consumer declares a type nobody produces |
+| `CROSS_ORG_EVENT` | error | a `retailnetwork` application consumes a `warehouse.*` channel or vice versa |
+| `MISSING_BUNDLE` | info | an application has no `system/<version>/` bundle |
+| `UNDECLARED_DEPENDENCY` | info | a pinned REST dependency of an application WITH a bundle has no declared `rest` interaction to that provider |
+| `UNRESOLVED_INTERACTION` | warning | a declared relation targets an asset or operation that is not in the landscape |
+| `FORBIDDEN_SIBLING_CALL` | error | a rest/mcp/a2a relation FROM process-path-management or labor-performance (standard C-5) |
+
+## Consequences
+
+- ORPHAN counts are directly comparable with `node scripts/check-orphan-events.mjs --json`.
+- A repo without a token-friendly layout costs two API calls (commit + `system/` listing); file
+  contents come from `raw.githubusercontent.com` at the commit and do not count against the API
+  limit. Repeated imports send `If-None-Match` and a 304 is free.
+- Channel declarations themselves are not persisted: they only feed relations and findings at
+  import time.

@@ -1,0 +1,101 @@
+package usecases
+
+import (
+	"context"
+
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
+)
+
+// Latest is the snapshot selector of the newest completed snapshot.
+const Latest = "latest"
+
+// resolve returns the completed snapshot a read targets and its indexed model.
+func (s *Reader) resolve(ctx context.Context, selector string) (*snapshot.Snapshot, *fleet.Index, error) {
+	var snap *snapshot.Snapshot
+	var err error
+	if selector == "" || selector == Latest {
+		snap, err = s.snaps.LatestCompleted(ctx)
+	} else {
+		snap, err = s.snaps.Get(ctx, selector)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if snap == nil || snap.Status() != snapshot.Completed {
+		return nil, nil, ErrSnapshotNotFound
+	}
+	ix, err := s.cached(snap.ID(), func() (*fleet.Model, error) { return s.models.Load(ctx, snap.ID()) })
+	if err != nil {
+		return nil, nil, err
+	}
+	return snap, ix, nil
+}
+
+// ListSnapshots answers every retained snapshot, newest request first.
+func (s *Reader) ListSnapshots(ctx context.Context) ([]SnapshotView, error) {
+	all, err := s.snaps.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]SnapshotView, 0, len(all))
+	for _, snap := range all {
+		out = append(out, ViewOf(snap))
+	}
+	return out, nil
+}
+
+// GetSnapshot answers one snapshot of any status.
+func (s *Reader) GetSnapshot(ctx context.Context, id string) (SnapshotView, error) {
+	snap, err := s.snaps.Get(ctx, id)
+	if err != nil {
+		return SnapshotView{}, err
+	}
+	if snap == nil {
+		return SnapshotView{}, ErrSnapshotNotFound
+	}
+	return ViewOf(snap), nil
+}
+
+// Diff answers what changed from against (`previous` or a snapshot id) to the snapshot id.
+func (s *Reader) Diff(ctx context.Context, id, against string) (DiffView, error) {
+	to, err := s.completed(ctx, id)
+	if err != nil {
+		return DiffView{}, err
+	}
+	var from *snapshot.Snapshot
+	if against == "" || against == "previous" {
+		from, err = s.snaps.PreviousCompleted(ctx, id)
+		if err == nil && from == nil {
+			err = ErrSnapshotNotFound
+		}
+	} else {
+		from, err = s.completed(ctx, against)
+	}
+	if err != nil {
+		return DiffView{}, err
+	}
+	_, toIx, err := s.resolve(ctx, to.ID())
+	if err != nil {
+		return DiffView{}, err
+	}
+	_, fromIx, err := s.resolve(ctx, from.ID())
+	if err != nil {
+		return DiffView{}, err
+	}
+	return DiffView{From: refOf(from), To: refOf(to), Diff: fleet.DiffOf(fromIx.M, toIx.M)}, nil
+}
+
+func (s *Reader) completed(ctx context.Context, id string) (*snapshot.Snapshot, error) {
+	snap, err := s.snaps.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if snap == nil {
+		return nil, ErrSnapshotNotFound
+	}
+	if snap.Status() != snapshot.Completed {
+		return nil, ErrSnapshotNotCompleted
+	}
+	return snap, nil
+}

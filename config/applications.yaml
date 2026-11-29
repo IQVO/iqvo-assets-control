@@ -1,0 +1,72 @@
+# Non-context applications of the IQVO fleet (ADR 0002, section 2).
+#
+# Ecosystem CONTEXTS (catalog.contexts.mjs) are the bounded contexts; this file lists the other
+# applications and the domains the catalog does not define. Every entry was verified against
+# `gh repo list IQVO` and the repository README on 2026-11-28; never add one that was not.
+# A repository that publishes a system/<version>/ bundle overrides its entry here (P-4).
+apiVersion: iqvo-assets-control/applications/v1
+
+domains:
+  - id: operator-experience
+    name: Operator Experience
+    summary: The surfaces warehouse operators and their agents work through - the console, the floor client and the ops agent.
+  - id: platform
+    name: Platform
+    summary: The fleet's shared platform - the event catalog, the infrastructure, the landing page and the architecture registry.
+
+applications:
+  - id: warehouse-console
+    name: Warehouse Console
+    kind: experience
+    domain: operator-experience
+    purpose: React SPA shell for the warehouse-systems micro-frontend console - Module Federation host, routing, cross-service Order Lifecycle and Operations Overview screens.
+  - id: warehouse-floor-client
+    name: Warehouse Floor Client
+    kind: experience
+    domain: operator-experience
+    purpose: Scan-first PWA for RF guns and station screens - the first-party client for the warehouse floor-execution APIs (claim, complete, pack, stow, shift clock).
+  - id: warehouse-ops-agent
+    name: Warehouse Ops Agent
+    kind: agent
+    domain: operator-experience
+    purpose: Read-side, decision-support agent that answers operators through the bounded contexts' published MCP tools.
+  - id: storefront-bff
+    name: Storefront BFF
+    kind: experience
+    domain: storefront
+    purpose: The only storefront edge (REST only, no events) between storefront-web and the storefront and retail-network services.
+  - id: storefront-web
+    name: Storefront Web
+    kind: experience
+    domain: storefront
+    purpose: The React server-side-rendered storefront pages (search, product, cart, checkout, orders); talks only to storefront-bff.
+  - id: payment-provider-simulator
+    name: Payment Provider Simulator
+    kind: test-double
+    domain: storefront
+    purpose: Go stand-in for the external payment provider that customer-payments calls (tokenize, authorize, capture, void, refund, re-authorize).
+  - id: equipment-emulator
+    name: Equipment Emulator
+    kind: test-double
+    domain: wes
+    purpose: Stand-in for ISA-95 levels 1 and 0 of the WCS tier - simulated AMR robots (VDA 5050 over MQTT) and an AS/RS PLC (telegrams over MQTT).
+  - id: ecosystem
+    name: Ecosystem
+    kind: platform
+    domain: platform
+    purpose: EventCatalog of the fleet - every bounded context, its REST API and the CloudEvents it publishes and consumes on Kafka.
+  - id: warehouse-infra
+    name: Warehouse Infra
+    kind: platform
+    domain: platform
+    purpose: Kubernetes deployment of the fleet onto the k3s cluster - PostgreSQL, Kafka, Istio, observability, Kong and the Agent Router.
+  - id: landing-page
+    name: Landing Page
+    kind: experience
+    domain: platform
+    purpose: The public IQVO landing page - a static site served by nginx that explains the project.
+  - id: iqvo-assets-control
+    name: IQVO Assets Control
+    kind: platform
+    domain: platform
+    purpose: Design-time architecture registry and map of the fleet, built from the ecosystem catalog and the System Assets standard.

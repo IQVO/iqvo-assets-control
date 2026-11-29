@@ -1,0 +1,13 @@
+.git
+.gitignore
+Dockerfile
+.dockerignore
+*.md
+node_modules
+dist
+dist-mock
+coverage
+.env
+.env.*
+*.local
+.DS_Store

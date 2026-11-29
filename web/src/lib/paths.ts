@@ -1,0 +1,62 @@
+// Routes of the resource pages, mirroring EventCatalog's docs URLs
+// (/domains/<id>, /systems/<id>, /services/<id>, /events/<id>, ...).
+import type { Ref } from "../api/types";
+import { config } from "../config";
+
+const enc = encodeURIComponent;
+const BASE: Record<string, string> = {
+  domain: "/domains",
+  subdomain: "/domains",
+  system: "/systems",
+  service: "/services",
+  event: "/events",
+  command: "/commands",
+  query: "/queries",
+  channel: "/channels",
+  flow: "/flows",
+  entity: "/entities",
+  user: "/owners",
+  team: "/owners",
+};
+
+/** The resource page of a ref; undefined for actors (they have no page). */
+export function refPath(r: Pick<Ref, "type" | "id">): string | undefined {
+  const b = BASE[r.type];
+  return b ? `${b}/${enc(r.id)}` : undefined;
+}
+export const graphPath = (focus?: string, lens?: string, extra = "") => {
+  const sp = new URLSearchParams();
+  if (lens) sp.set("lens", lens);
+  if (focus) sp.set("focus", focus);
+  const s = sp.toString();
+  return `/graph${s ? `?${s}` : ""}${extra}`;
+};
+export const impactPath = (target: string) => `/impact?target=${enc(target)}`;
+
+/** The lens a resource's embedded graph uses (EventCatalog <ArchitectureGraph/>). */
+export function lensFor(type: string): string {
+  switch (type) {
+    case "domain":
+    case "subdomain":
+      return "domains";
+    case "service":
+      return "services";
+    case "event":
+    case "command":
+    case "query":
+    case "channel":
+      return "message-flow";
+    case "user":
+    case "team":
+      return "teams";
+    default:
+      return "systems";
+  }
+}
+
+/** A catalogUrl is relative to the origin of the ecosystem's EventCatalog site. */
+export function catalogHref(catalogUrl?: string): string | undefined {
+  if (!catalogUrl) return undefined;
+  if (/^https?:\/\//.test(catalogUrl)) return catalogUrl;
+  return `${config().catalogOrigin ?? ""}${catalogUrl}`;
+}

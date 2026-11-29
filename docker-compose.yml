@@ -1,0 +1,128 @@
+# iqvo-assets-control on Docker Compose: the whole application on one machine.
+#
+#   docker compose up -d --wait            # the released images (IAC_VERSION, default below)
+#   docker compose up -d --wait --build    # images built from this checkout instead
+#   open http://localhost:8088/assets-control/
+#
+# Services
+#   postgres  the application's database (postgres:17, a named volume; DSN iqvo/iqvo/iqvo_assets_control)
+#   api       cmd/api: REST v1 on :8080, runs the migrations at boot, and the import worker
+#             (first import at boot when no snapshot exists, then every IMPORT_INTERVAL)
+#   mcp       cmd/mcp: the read-only MCP server (Streamable HTTP at /mcp, card at
+#             /.well-known/mcp-server-card), published on localhost:8090
+#   web       the UI image (nginx-unprivileged, built with VITE_BASE=/assets-control/)
+#   edge      one nginx in front, standing in for the cluster's two gateways on ONE origin:
+#             /assets-control/ -> web (the web gateway), /api/iqvo-assets-control/ -> api (Kong,
+#             prefix stripped). Same origin, so the UI's CSP connect-src 'self' and the default
+#             /config.json ({"apiBaseUrl": "/api/iqvo-assets-control"}) work unchanged and the API
+#             needs no CORS. html/css/js still never pass through anything Kong-shaped.
+#
+# The importer reads public GitHub repositories (IQVO/ecosystem and every IQVO repo's
+# system/<version>/ bundle and contracts/pinned.json). Anonymous calls are limited to 60/hour,
+# which one import exceeds: export GITHUB_TOKEN (any token, no scopes needed for public repos),
+# e.g. `GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait`.
+#
+# Images: ghcr.io/iqvo/iqvo-assets-control (both binaries: /app/api, /app/mcp) and
+# ghcr.io/iqvo/iqvo-assets-control-web, tagged by the release job with the release version.
+
+name: iqvo-assets-control
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://iqvo:iqvo@postgres:5432/iqvo_assets_control?sslmode=disable
+  MIGRATIONS_DATABASE_URL: postgres://iqvo:iqvo@postgres:5432/iqvo_assets_control?sslmode=disable
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: iqvo
+      POSTGRES_PASSWORD: iqvo
+      POSTGRES_DB: iqvo_assets_control
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iqvo -d iqvo_assets_control"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.0}
+    build:
+      context: .
+    environment:
+      <<: *db-env
+      HTTP_ADDR: ":8080"
+      IMPORT_INTERVAL: ${IMPORT_INTERVAL:-1h}
+      ECOSYSTEM_REPOSITORY: ${ECOSYSTEM_REPOSITORY:-IQVO/ecosystem}
+      ECOSYSTEM_REF: ${ECOSYSTEM_REF:-develop}
+      GITHUB_ORG: ${GITHUB_ORG:-IQVO}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      SNAPSHOT_RETENTION: ${SNAPSHOT_RETENTION:-50}
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mcp:
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.0}
+    build:
+      context: .
+    entrypoint: ["./mcp"]
+    environment:
+      <<: *db-env
+      MCP_ADDR: ":8090"
+      # The card's version; the chart sets it to the chart's appVersion.
+      MCP_SERVER_VERSION: ${MCP_SERVER_VERSION:-0.1.0}
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      # The schema is the api's (it runs the migrations); the MCP server only reads it.
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    image: ghcr.io/iqvo/iqvo-assets-control-web:${IAC_VERSION:-v0.1.0}
+    build:
+      context: web
+      args:
+        VITE_BASE: /assets-control/
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  edge:
+    # Same digest as web/Dockerfile's runtime stage.
+    image: nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+    volumes:
+      - ./deploy/compose/edge.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${IAC_PORT:-8088}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres_data:

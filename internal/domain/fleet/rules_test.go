@@ -1,0 +1,179 @@
+package fleet
+
+import (
+	"testing"
+
+	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
+)
+
+// Small hand-made landscapes, one rule each: the shared fixture never meets these cases.
+
+const (
+	tMade  = "com.warehouse.wms.p.thing.ThingMade"
+	tQuiet = "com.warehouse.wms.p.thing.ThingQuiet"
+	tStray = "com.warehouse.wms.q.thing.ThingStray"
+)
+
+// producerLandscape: system p publishes no catalogue topic, produces ThingMade on topic.p and
+// ThingQuiet on no channel, and serves a REST asset with no document; ThingStray (no producer)
+// rides topic.q.
+func producerLandscape() landscape.Landscape {
+	return landscape.Landscape{
+		Domains: []landscape.Domain{{ID: "wms", Name: "WMS"}},
+		Applications: []landscape.Application{{ID: "p", Name: "P", Kind: landscape.KindBoundedContext, DomainID: "wms",
+			Assets: []landscape.Asset{{ID: "p/openapi", Kind: landscape.AssetOpenAPI,
+				Operations: []landscape.Operation{{ID: "listThings", Kind: "http", Method: "GET", Path: "/v1/things"}}}}}},
+		EventTypes: []landscape.EventType{
+			{Type: tMade, Name: "ThingMade", ProducerID: "p", Channels: []string{"topic.p"}},
+			{Type: tQuiet, Name: "ThingQuiet", ProducerID: "p"},
+			{Type: tStray, Name: "ThingStray", Channels: []string{"topic.q"}},
+		},
+	}
+}
+
+func channelOwner(m *Model, id string) string {
+	for _, c := range m.Channels {
+		if c.ID == id && c.Owner != nil {
+			return c.Owner.ID
+		}
+	}
+	return ""
+}
+
+func TestTheProducerOfAnEventTypeOwnsAChannelNoApplicationPublishes(t *testing.T) {
+	l := producerLandscape()
+	m := Build(&l, landscape.Inputs{})
+	same(t, "owners", []string{channelOwner(&m, "topic.p"), channelOwner(&m, "topic.q")}, []string{"p", ""})
+}
+
+func TestAnEventOnNoChannelIsSentWithoutOne(t *testing.T) {
+	l := producerLandscape()
+	m := Build(&l, landscape.Inputs{})
+	sends := map[string][]string{}
+	for _, r := range m.Relationships {
+		if r.Type != RelSends {
+			continue
+		}
+		ch := "-"
+		if r.Channel != nil {
+			ch = r.Channel.ID
+		}
+		sends[r.To.ID] = append(sends[r.To.ID], r.From.ID+" on "+ch)
+	}
+	same(t, "on its channel only", sends[tMade], []string{"p on topic.p"})
+	same(t, "without a channel", sends[tQuiet], []string{"p on -"})
+}
+
+func TestAnAssetWithoutADocumentProvesNoReceive(t *testing.T) {
+	l := producerLandscape()
+	m := Build(&l, landscape.Inputs{})
+	ix := NewIndex(&m)
+	if _, ok := ix.Message("p-api-listThings"); !ok {
+		t.Fatal("the operation is a message of the api service")
+	}
+	for _, r := range m.Relationships {
+		if r.Type == RelReceives && r.From.ID == "p-api-listThings" {
+			t.Fatalf("no document proves the receive: %+v", r)
+		}
+	}
+}
+
+func catalogOnlyInputs(entries ...landscape.CatalogEntry) landscape.Inputs {
+	return landscape.Inputs{Ecosystem: landscape.Ecosystem{Repository: "IQVO/ecosystem", Entries: entries}}
+}
+
+func TestTeamMembersAreSortedAndUsersHaveNone(t *testing.T) {
+	l := landscape.Landscape{}
+	m := Build(&l, catalogOnlyInputs(
+		entry(landscape.EntryUser, "users/zed.mdx", "", "", "", landscape.Doc{"id": "zed"}),
+		entry(landscape.EntryUser, "users/amy.mdx", "", "", "", landscape.Doc{"id": "amy"}),
+		entry(landscape.EntryTeam, "teams/crew.mdx", "", "", "", landscape.Doc{"id": "crew", "members": []any{"zed", "amy"}}),
+	))
+	ix := NewIndex(&m)
+	crew, _ := ix.Owner("crew")
+	same(t, "members", []string{crew.Members[0].ID, crew.Members[1].ID}, []string{"amy", "zed"})
+	amy, _ := ix.Owner("amy")
+	if amy.Members != nil {
+		t.Fatalf("a user has no members: %+v", amy.Members)
+	}
+}
+
+func parentOf(m *Model, id string) string {
+	for _, d := range m.Domains {
+		if d.ID == id && d.Parent != nil {
+			return d.Parent.ID
+		}
+	}
+	return ""
+}
+
+func TestSubdomainParents(t *testing.T) {
+	l := landscape.Landscape{}
+	m := Build(&l, catalogOnlyInputs(
+		// wms lists itself, a subdomain filed under wes and an unfiled one
+		entry(landscape.EntryDomain, "domains/wms/index.mdx", "", "", "", landscape.Doc{"id": "wms", "domains": []any{"wms", "storage", "picking"}}),
+		entry(landscape.EntryDomain, "domains/wes/index.mdx", "", "", "", landscape.Doc{"id": "wes"}),
+		entry(landscape.EntrySubdomain, "domains/wes/subdomains/storage/index.mdx", "wes", "", "", landscape.Doc{"id": "storage"}),
+		entry(landscape.EntrySubdomain, "subdomains/picking/index.mdx", "", "", "", landscape.Doc{"id": "picking"}),
+		entry(landscape.EntrySubdomain, "domains/self/subdomains/self/index.mdx", "self", "", "", landscape.Doc{"id": "self"}),
+	))
+	same(t, "parents", []string{parentOf(&m, "storage"), parentOf(&m, "picking"), parentOf(&m, "self"), parentOf(&m, "wms"),
+		parentOf(&m, "wes")}, []string{"wes", "wms", "", "", ""})
+	ix := NewIndex(&m)
+	wms, _ := ix.Domain("wms")
+	wes, _ := ix.Domain("wes")
+	same(t, "subdomains", [][]Ref{wms.Subdomains, wes.Subdomains}, [][]Ref{
+		{{Type: TypeSubdomain, ID: "picking", Name: "Picking"}}, {{Type: TypeSubdomain, ID: "storage", Name: "Storage"}}})
+	if _, ok := ix.Domain(""); ok {
+		t.Fatal("an unfiled subdomain names no parent domain")
+	}
+}
+
+func TestApplyCatalogKeepsTheFirstOfEquallyShortIDs(t *testing.T) {
+	b := &builder{systems: map[string]*System{}, owners: map[string]*Owner{}, messages: map[string]*Message{},
+		events: map[string][]*Message{}}
+	m := b.newMessage(tMade, TypeEvent, "ThingMade", "", "", nil)
+	b.applyCatalog(m, TypeEvent, "p-ThingMadeAA", landscape.Doc{}, nil)
+	b.applyCatalog(m, TypeEvent, "p-ThingMadeBB", landscape.Doc{}, nil)
+	same(t, "equal length", m.CatalogID, "p-ThingMadeAA")
+	b.applyCatalog(m, TypeEvent, "p-ThingMade", landscape.Doc{}, nil)
+	same(t, "shorter", []string{m.CatalogID, m.CatalogURL}, []string{"p-ThingMade", "/catalog/docs/events/p-ThingMade"})
+	b.applyCatalog(m, TypeEvent, "p-ThingMadeAnalytics", landscape.Doc{}, nil)
+	same(t, "longer", m.CatalogID, "p-ThingMade")
+}
+
+func TestCatalogProducerIsTheLongestSystemPrefix(t *testing.T) {
+	b := &builder{systems: map[string]*System{"alpha": {ID: "alpha"}, "alpha-beta": {ID: "alpha-beta"}}}
+	got := []string{}
+	for _, cid := range []string{"alpha-beta-Made", "alpha-Made", "alpha-beta", "gamma-Made", "alphaMade", "Made", "-alpha-x"} {
+		got = append(got, b.catalogProducer(cid))
+	}
+	same(t, "producers", got, []string{"alpha-beta", "alpha", "alpha", "", "", "", ""})
+}
+
+// searchModel: q "pick" matches a service by its exact name, a channel by its exact id, a system
+// by prefix and an event by containment; another event has no system.
+func searchModel() Model {
+	return Model{
+		Domains: []Domain{{ID: "d", Name: "D"}},
+		Systems: []System{{ID: "pick-face", Name: "Pick Face", Domain: Ref{Type: TypeDomain, ID: "d"}},
+			{ID: "s", Name: "S", Domain: Ref{Type: TypeDomain, ID: "d"}}},
+		Services: []Service{{ID: "svc-1", Name: "Pick", System: Ref{Type: TypeSystem, ID: "s"}}},
+		Channels: []Channel{{ID: "pick", Name: "Picks topic"}},
+		Messages: []Message{
+			{ID: "repick", Kind: TypeEvent, Name: "Repicked", System: Ref{Type: TypeSystem, ID: "s"}},
+			{ID: "orphan-repick", Kind: TypeEvent, Name: "Orphan"},
+		},
+	}
+}
+
+func TestSearchRanksExactThenPrefixThenContains(t *testing.T) {
+	m := searchModel()
+	ix := NewIndex(&m)
+	got := []string{}
+	for _, h := range ix.Search("Pick") {
+		got = append(got, h.Type+":"+h.ID+"@"+h.DomainID+"/"+h.SystemID)
+	}
+	same(t, "ranked", got, []string{"service:svc-1@d/s", "channel:pick@/", "system:pick-face@d/pick-face",
+		"event:orphan-repick@/", "event:repick@d/s"})
+}

@@ -1,0 +1,73 @@
+---
+id: product-master-api-registerProduct
+version: 1.0.0
+name: registerProduct
+summary: Register a product or change its description
+schemaPath: request-body.json
+badges:
+  - content: PUT
+    textColor: blue
+    backgroundColor: blue
+  - content: 'tag:Products'
+    textColor: blue
+    backgroundColor: blue
+operation:
+  method: PUT
+  path: '/products/{sku}'
+  statusCodes:
+    - '200'
+    - '201'
+    - '400'
+    - '409'
+    - '500'
+owners:
+  - claudioed
+sidebar:
+  badge: PUT
+---
+## Overview
+Registers the SKU as a product (201) or, when it is already
+registered, replaces its description (200). A product must be
+registered before it can be classified or dimensioned. Repeating the
+request with the same description returns 200 and changes nothing.
+
+
+
+
+
+## PUT `(/products/{sku})`
+
+### Parameters
+- **sku** (path) (required): The SKU (1..64 characters, no whitespace, control characters or `/`).
+
+
+
+### Request Body
+<SchemaViewer file="request-body.json" maxHeight="500" id="request-body" />
+
+
+### Responses
+
+#### <span className="text-green-500">200 OK</span>
+<SchemaViewer file="response-200.json" maxHeight="500" id="response-200" />
+
+#### <span className="text-green-500">201 Created</span>
+<SchemaViewer file="response-201.json" maxHeight="500" id="response-201" />
+
+#### <span className="text-orange-500">400 Bad Request</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-400.json" maxHeight="500" id="response-400" />
+
+#### <span className="text-orange-500">409 Conflict</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-409.json" maxHeight="500" id="response-409" />
+
+#### <span className="text-red-500">500 Internal Server Error</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-500.json" maxHeight="500" id="response-500" />
+
+
+
+## Architecture
+
+<NodeGraph />

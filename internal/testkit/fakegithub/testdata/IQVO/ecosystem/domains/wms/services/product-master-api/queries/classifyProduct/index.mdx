@@ -1,0 +1,81 @@
+---
+id: product-master-api-classifyProduct
+version: 1.0.0
+name: classifyProduct
+summary: Set or replace a product's handling classification
+schemaPath: request-body.json
+badges:
+  - content: PUT
+    textColor: blue
+    backgroundColor: blue
+  - content: 'tag:Classification'
+    textColor: blue
+    backgroundColor: blue
+operation:
+  method: PUT
+  path: '/products/{sku}/classification'
+  statusCodes:
+    - '200'
+    - '201'
+    - '400'
+    - '404'
+    - '409'
+    - '500'
+owners:
+  - claudioed
+sidebar:
+  badge: PUT
+---
+## Overview
+Sets (201) or replaces (200) the handling classification of a
+registered product. The request body is the same as inventory-storage's
+former `PUT /products/{sku}/classification` (ADR 0003). `handlingTags`
+is a non-empty, duplicate-free set from the closed enum;
+`temperatureClass` is required if and only if `TemperatureSensitive` is
+present; `dotHazardClass` is optional and only allowed with `Hazmat`.
+An identical classification returns 200 and changes nothing.
+
+
+
+
+
+## PUT `(/products/{sku}/classification)`
+
+### Parameters
+- **sku** (path) (required): The SKU (1..64 characters, no whitespace, control characters or `/`).
+
+
+
+### Request Body
+<SchemaViewer file="request-body.json" maxHeight="500" id="request-body" />
+
+
+### Responses
+
+#### <span className="text-green-500">200 OK</span>
+<SchemaViewer file="response-200.json" maxHeight="500" id="response-200" />
+
+#### <span className="text-green-500">201 Created</span>
+<SchemaViewer file="response-201.json" maxHeight="500" id="response-201" />
+
+#### <span className="text-orange-500">400 Bad Request</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-400.json" maxHeight="500" id="response-400" />
+
+#### <span className="text-orange-500">404 Not Found</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-404.json" maxHeight="500" id="response-404" />
+
+#### <span className="text-orange-500">409 Conflict</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-409.json" maxHeight="500" id="response-409" />
+
+#### <span className="text-red-500">500 Internal Server Error</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-500.json" maxHeight="500" id="response-500" />
+
+
+
+## Architecture
+
+<NodeGraph />

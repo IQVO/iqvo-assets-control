@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS pushed_bundles;
+DROP TABLE IF EXISTS findings;
+DROP TABLE IF EXISTS relation_evidence;
+DROP TABLE IF EXISTS relations;
+DROP TABLE IF EXISTS event_types;
+DROP TABLE IF EXISTS operations;
+DROP TABLE IF EXISTS assets;
+DROP TABLE IF EXISTS applications;
+DROP TABLE IF EXISTS domains;
+DROP TABLE IF EXISTS snapshot_sources;
+DROP TABLE IF EXISTS snapshots;
