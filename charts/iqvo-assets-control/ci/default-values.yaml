@@ -1,0 +1,2 @@
+database:
+  url: postgres://u@example.invalid:5432/iqvo_assets_control
