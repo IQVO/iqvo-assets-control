@@ -115,7 +115,11 @@ migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mc
 - **REST v1** (`apis/openapi.yaml`, OpenAPI 3.0.3): snapshots (list, request, get, diff), system-bundles (push),
   domains, systems, services, messages, channels, flows, entities, owners, resources, graph (lenses),
   context-map, impact, findings, search. RFC 9457 problems; `Idempotency-Key` on both POSTs. Kong serves it at
-  `/api/iqvo-assets-control`. The route -> use case table is `.claude/rules/rest-api.md`.
+  `/api/iqvo-assets-control`. The route -> use case table is `.claude/rules/rest-api.md`. Resource model
+  (ADR 0006): sub-resources under `/v1/{collection}/{id}` (relationships, impact, context-map and the
+  sub-collections), opt-in cursor pagination (`limit` + `cursor`), strict `400 invalid-parameter`, strong
+  ETags with immutable caching of pinned reads, absolute links; `/v1/impact`, `/v1/context-map` and
+  `/v1/resources/{type}/{id}` are deprecated (Sunset 2027-06-01) with a `successor-version` Link.
 - **MCP** (`cmd/mcp`, ADR 0005): read-only, authority L1, no auth, behind the Agent Router at
   `/api/mcp/iqvo-assets-control` (rewritten to `/mcp`).
 - **Web UI** (`web/`, React + Vite; sigma.js WebGL for the architecture graph, Cytoscape for flow diagrams): the EventCatalog-structured screens over the REST contract; its

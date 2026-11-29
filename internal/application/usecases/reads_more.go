@@ -100,6 +100,9 @@ func (s *Reader) GetOwner(ctx context.Context, sel, id string) (fleet.Owner, err
 
 // ListFindings answers the findings that match f.
 func (s *Reader) ListFindings(ctx context.Context, sel string, f FindingFilter) (List[fleet.Finding], error) {
+	if err := f.valid(); err != nil {
+		return List[fleet.Finding]{}, err
+	}
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return List[fleet.Finding]{}, err
@@ -116,6 +119,9 @@ func (s *Reader) ListFindings(ctx context.Context, sel string, f FindingFilter) 
 
 // Resources answers the Resources table of one resource (`message` resolves any message kind).
 func (s *Reader) Resources(ctx context.Context, sel, typ, id string) (ResourcesView, error) {
+	if err := oneOf("type", typ, ResourceTypes...); err != nil || typ == "" {
+		return ResourcesView{}, &InvalidParameterError{Name: "type", Reason: "must be one of " + strings.Join(ResourceTypes, ", ")}
+	}
 	snap, ix, err := s.resolve(ctx, sel)
 	if err != nil {
 		return ResourcesView{}, err
@@ -193,8 +199,8 @@ type GraphParams struct {
 func (s *Reader) Graph(ctx context.Context, sel string, p GraphParams) (GraphView, error) {
 	q := fleet.GraphQuery{Lens: p.Lens, Focus: p.Focus, Depth: p.Depth, Types: p.Types, Provenances: p.Provenances,
 		Streams: p.Streams}
-	if p.Depth < 0 || p.Depth > 3 {
-		return GraphView{}, &InvalidParameterError{Name: "depth", Reason: "must be between 1 and 3"}
+	if err := p.valid(); err != nil {
+		return GraphView{}, err
 	}
 	switch p.Detail {
 	case "":
