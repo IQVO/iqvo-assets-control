@@ -106,17 +106,74 @@ export function StatusTag({ s }: { s: Snapshot["status"] }) {
 }
 
 // ---------- states ----------
-export function Loading({ label = "Loading", rows = 4 }: { label?: string; rows?: number }) {
+export type SkeletonKind = "lines" | "table" | "page" | "cards" | "map";
+
+/** A placeholder shaped like what is coming (role=status, announced once). */
+export function Loading({ label = "Loading", rows = 4, kind = "lines" }: { label?: string; rows?: number; kind?: SkeletonKind }) {
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => <div key={i} className={`sk ${i % 3 === 1 ? "sk--w80" : i % 3 === 2 ? "sk--w60" : ""}`} />);
+  let body: ReactNode;
+  if (kind === "table") {
+    body = (
+      <div className="skt">
+        <div className="skt__head" />
+        {Array.from({ length: Math.max(rows, 8) }, (_, i) => (
+          <div key={i} className="skt__row">
+            <span className={`sk ${i % 2 ? "sk--w60" : "sk--w80"}`} />
+            <span className="sk sk--w60" />
+            <span className="sk sk--w40" />
+            <span className="sk sk--w20" />
+          </div>
+        ))}
+      </div>
+    );
+  } else if (kind === "page") {
+    body = (
+      <>
+        <div className="sk sk--sm sk--w20" />
+        <div className="sk sk--h" />
+        <div className="sk sk--w60" />
+        <div className="skstats">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="sk sk--stat" />
+          ))}
+        </div>
+        <div className="skpage">
+          <div className="loading">
+            <div className="sk sk--block sk--dark" />
+            {lines(rows)}
+          </div>
+          <div className="sk sk--side" />
+        </div>
+      </>
+    );
+  } else if (kind === "cards") {
+    body = (
+      <div className="skcards">
+        {Array.from({ length: Math.max(rows, 6) }, (_, i) => (
+          <div key={i} className="sk sk--card" />
+        ))}
+      </div>
+    );
+  } else if (kind === "map") {
+    body = <div className="sk sk--block sk--dark sk--map" />;
+  } else {
+    body = (
+      <>
+        <div className="sk sk--h" />
+        {lines(rows)}
+      </>
+    );
+  }
   return (
-    <div className="loading" role="status" aria-live="polite">
+    <div className={`loading loading--${kind}`} role="status" aria-live="polite">
       <span className="sr">{label}…</span>
-      <div className="sk sk--h" />
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={`sk ${i % 3 === 1 ? "sk--w80" : i % 3 === 2 ? "sk--w60" : ""}`} />
-      ))}
+      {body}
     </div>
   );
 }
+
+/** Keyboard key(s) as shown in the UI. */
+export const Kbd = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 
 export function RequestImportButton({ variant = "solid" }: { variant?: "solid" | "mint" | "ghost" }) {
   const [busy, setBusy] = useState(false);
@@ -193,19 +250,21 @@ export function ErrorState({ error, onRetry }: { error: ApiError; onRetry?: () =
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="state">
+    <div className="state state--soft">
+      <span className="state__glyph" aria-hidden="true" />
       <h2>{title}</h2>
       {children && <p>{children}</p>}
+      {action}
     </div>
   );
 }
 
 /** Renders loading / error / empty-landscape for an ApiState, else children(data). */
-export function Async<T>({ state, children, rows }: { state: ApiState<T>; children: (data: T) => ReactNode; rows?: number }) {
+export function Async<T>({ state, children, rows, skeleton }: { state: ApiState<T>; children: (data: T) => ReactNode; rows?: number; skeleton?: SkeletonKind }) {
   if (state.error) return <ErrorState error={state.error} onRetry={state.reload} />;
-  if (state.data === undefined) return <Loading rows={rows} />;
+  if (state.data === undefined) return <Loading rows={rows} kind={skeleton} />;
   return <>{children(state.data)}</>;
 }
 

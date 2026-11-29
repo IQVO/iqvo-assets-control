@@ -8,12 +8,19 @@
 // zoomed to fit the width but never below MIN_ZOOM; the canvas grows with the
 // diagram (up to a cap). What still does not fit is reached by dragging (pan)
 // or the zoom buttons; the mouse wheel scrolls the page, not the diagram.
+//
+// Line styles (owner rule): an event delivered to the step that handles it is
+// a DASHED mint line labelled "consumes event"; a step that calls a command or
+// a query is a SOLID blue line labelled "calls via REST"; the order of steps
+// inside one system is a thin solid line. Hovering or focusing a step lights
+// its lines: dashes flow on event lines, solid lines glow (no motion under
+// prefers-reduced-motion).
 import cytoscape, { type Core, type ElementDefinition } from "cytoscape";
 import dagre from "cytoscape-dagre";
 import { useEffect, useMemo, useRef } from "react";
 import type { Flow, FlowStep } from "../api/types";
-import { canvasHeight, DIAGRAM_PAD, fitZoom, MIN_ZOOM, NODE_W, pickDirection, stepHeight, type Group } from "../lib/flow";
-import { C, hexA, TYPE_COLOR } from "../lib/theme";
+import { canvasHeight, DIAGRAM_PAD, fitZoom, MIN_ZOOM, NODE_W, pickDirection, STEP_LINK_LABEL, stepHeight, stepLink, type Group } from "../lib/flow";
+import { C, hexA, TECH_COLOR, TYPE_COLOR } from "../lib/theme";
 import { IconFit, IconMinus, IconPlus } from "./Icons";
 
 let registered = false;
@@ -94,10 +101,15 @@ export function FlowDiagram({
         },
       });
     }
-    const ids = new Set(flow.steps.map((s) => s.id));
+    const byId = new Map(flow.steps.map((s) => [s.id, s]));
     for (const s of flow.steps)
-      for (const nx of s.next)
-        if (ids.has(nx.stepId)) els.push({ group: "edges", data: { id: `${s.id}>${nx.stepId}`, source: s.id, target: nx.stepId, label: nx.label && nx.label !== "triggers" ? nx.label : "" } });
+      for (const nx of s.next) {
+        const to = byId.get(nx.stepId);
+        if (!to) continue;
+        const link = stepLink(s, to);
+        const label = nx.label && nx.label !== "triggers" ? nx.label : STEP_LINK_LABEL[link];
+        els.push({ group: "edges", data: { id: `${s.id}>${nx.stepId}`, source: s.id, target: nx.stepId, label, link } });
+      }
     return els;
   }, [flow, groups, walked, current]);
 
@@ -131,7 +143,8 @@ export function FlowDiagram({
             "text-max-width": `${NODE_W - 22}px`,
           } as never,
         },
-        { selector: 'node[type = "command"]', style: { "border-color": C.amber } },
+        // commands: a light blue outline (amber is reserved for findings)
+        { selector: 'node[type = "command"]', style: { "border-color": "#9fcbef" } },
         { selector: "node[walked = 1]", style: { "background-color": "#1d4a6b" } },
         { selector: "node[current = 1]", style: { "border-color": C.mint, "border-width": 4, "underlay-color": C.mint, "underlay-padding": 7, "underlay-opacity": 0.35 } as never },
         {
@@ -159,29 +172,71 @@ export function FlowDiagram({
         {
           selector: "edge",
           style: {
-            width: 1.6,
+            width: 1.4,
             "line-color": C.mutedDark,
             "target-arrow-shape": "triangle",
             "target-arrow-color": C.mutedDark,
+            "arrow-scale": 1.1,
             "curve-style": "bezier",
             label: "data(label)",
-            "font-family": MONO,
+            "font-family": FONT,
             "font-size": 10,
-            color: C.mutedDark,
-            "text-background-color": C.ink2,
-            "text-background-opacity": 0.9,
-            "text-background-padding": "2px",
-            opacity: 0.75,
-          },
+            color: C.onDark,
+            "text-background-color": C.ink,
+            "text-background-opacity": 0.92,
+            "text-background-padding": "3px",
+            "text-background-shape": "roundrectangle",
+            "text-border-width": 1,
+            "text-border-opacity": 0.6,
+            "text-border-color": C.mutedDark,
+            opacity: 0.8,
+          } as never,
         },
-      ],
+        // asynchronous: dashed; synchronous: solid (owner rule)
+        { selector: 'edge[link = "event"]', style: { width: 1.8, "line-color": TECH_COLOR.event, "target-arrow-color": TECH_COLOR.event, "line-style": "dashed", "line-dash-pattern": [7, 5], "text-border-color": TECH_COLOR.event } as never },
+        { selector: 'edge[link = "rest"]', style: { width: 2, "line-color": TECH_COLOR.rest, "target-arrow-color": TECH_COLOR.rest, "line-style": "solid", "text-border-color": TECH_COLOR.rest } as never },
+        { selector: "edge.dim", style: { opacity: 0.18 } },
+        { selector: "edge.lit", style: { opacity: 1, width: 2.6, "z-index": 9 } as never },
+        { selector: 'edge.lit[link != "event"]', style: { "underlay-color": C.blueHi, "underlay-opacity": 0.28, "underlay-padding": 5 } as never },
+        { selector: "node.dim", style: { opacity: 0.45 } },      ],
     });
     cyRef.current = cy;
     cy.on("dbltap", 'node[kind = "step"]', (e) => cb.current?.(e.target.data("step") as FlowStep));
+    // hover a step: light its lines, flow the dashes of its event lines
+    let raf = 0;
+    const still = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    cy.on("mouseover", 'node[kind = "step"]', (e) => {
+      const lit = e.target.connectedEdges();
+      cy.batch(() => {
+        cy.edges().not(lit).addClass("dim");
+        cy.nodes('[kind = "step"]').not(lit.connectedNodes()).addClass("dim");
+        lit.addClass("lit");
+      });
+      const dashes = lit.filter('[link = "event"]');
+      if (still() || dashes.empty()) return;
+      const t0 = performance.now();
+      const tick = (t: number) => {
+        dashes.style("line-dash-offset", -((t - t0) / 40) % 24);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    });
+    cy.on("mouseout", 'node[kind = "step"]', () => {
+      stop();
+      cy.batch(() => {
+        cy.elements().removeClass("dim lit");
+        cy.edges().removeStyle("line-dash-offset");
+      });
+    });
     document.fonts?.ready.then(() => !cy.destroyed() && cy.style().update());
     const ro = new ResizeObserver(() => cy.resize());
     ro.observe(host.current!);
     return () => {
+      stop();
       ro.disconnect();
       cy.destroy();
       cyRef.current = null;
@@ -247,11 +302,11 @@ export function FlowDiagram({
   };
   return (
     <>
-      <div ref={host} className="canvas" role="img" aria-label={`Diagram of the ${flow.name} flow, ${flow.steps.length} steps; drag to pan. The steps are listed below.`} />
-      <p className="mini__foot" aria-hidden="true">
-        <span>Drag to pan · double-click a step to open it</span>
+      <div ref={host} className="fdiag__canvas" role="img" aria-label={`Diagram of the ${flow.name} flow, ${flow.steps.length} steps; drag to pan. The steps are listed below.`} />
+      <p className="fdiag__foot" aria-hidden="true">
+        <span>Drag to pan · hover a step to trace it · double-click to open it</span>
       </p>
-      <div className="zoom" role="group" aria-label="Zoom">
+      <div className="fdiag__zoom" role="group" aria-label="Zoom">
         <button type="button" className="iconbtn" onClick={() => zoomBy(1.25)}>
           <IconPlus label="Zoom in" />
         </button>

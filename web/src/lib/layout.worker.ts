@@ -1,13 +1,15 @@
-// Layout worker: positions computed off the main thread (see layout.ts).
-import { computePositions, type LayoutInput } from "./layout";
+// Layout worker: force (ForceAtlas2 + noverlap) and dagre layouts off the
+// main thread (see layout.ts). Answers with one transferable Float32Array.
+import { packPositions, runLayout, type LayoutRequest } from "./layout";
 
 const ctx = self as unknown as Worker;
 
-ctx.onmessage = (e: MessageEvent<{ id: number; input: LayoutInput }>) => {
-  try {
-    const pos = computePositions(e.data.input);
-    ctx.postMessage({ id: e.data.id, pos });
-  } catch (err) {
-    ctx.postMessage({ id: e.data.id, error: (err as Error).message });
-  }
+ctx.onmessage = (e: MessageEvent<{ id: number; req: LayoutRequest }>) => {
+  const { id, req } = e.data;
+  runLayout(req)
+    .then((pos) => {
+      const xy = packPositions(pos, req.input.nodes.map((n) => n.id));
+      ctx.postMessage({ id, xy }, [xy.buffer]);
+    })
+    .catch((err: Error) => ctx.postMessage({ id, error: err.message }));
 };

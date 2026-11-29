@@ -37,7 +37,7 @@ export function MessagesIndex({ kind }: { kind: MessageKind }) {
         )}
         <span className="filters__meta">{m.data ? `${m.data.items.length.toLocaleString("en")} ${typeLabel(kind, true).toLowerCase()}` : ""}</span>
       </div>
-      <Async state={m}>
+      <Async state={m} skeleton="table">
         {(list) =>
           list.items.length ? (
             <>
@@ -183,7 +183,7 @@ export default function MessagePage() {
   const m = useApi<Message>(`/v1/messages/${encodeURIComponent(id)}`, { version });
   const flowRefs = useMemo(() => m.data?.flows ?? [], [m.data]);
   return (
-    <Async state={m}>
+    <Async state={m} skeleton="page">
       {(x) => (
         <ResourcePage
           type={x.kind}
@@ -201,6 +201,13 @@ export default function MessagePage() {
           summary={x.summary}
           description={x.description}
           catalogUrl={x.catalogUrl}
+          stats={[
+            { label: "Producers", value: x.producers.length },
+            { label: "Consumers", value: x.consumers.length, attn: x.kind === "event" && !x.consumers.length && !x.noConsumerReason },
+            { label: "Channels", value: x.channels.length },
+            { label: "Triggers", value: x.triggers.length },
+            { label: "Flows", value: flowRefs.length },
+          ]}
           quick={[
             { label: "Kind", value: x.catalogKind && x.catalogKind !== x.kind ? `${x.kind} (the catalog files it as a ${x.catalogKind})` : x.kind },
             { label: "Catalog id", value: x.catalogId && x.catalogId !== x.id ? <span className="mono">{x.catalogId}</span> : undefined },
@@ -228,9 +235,11 @@ export default function MessagePage() {
                   {c.name}
                 </SLink>
               ))}
-              <svg viewBox="0 0 120 14" aria-hidden="true" className="flowarrow">
-                <path d="M0 7h112M106 1l8 6-8 6" />
+              <svg viewBox="0 0 120 14" aria-hidden="true" className={`flowarrow flowarrow--${x.kind === "event" ? "event" : "rest"}`}>
+                <path d="M0 7h110" className="flowarrow__line" />
+                <path d="M106 1l8 6-8 6z" className="flowarrow__head" />
               </svg>
+              <span className="flowkind">{x.kind === "event" ? "asynchronous · consumers subscribe" : "synchronous · a REST call"}</span>
             </div>
             <Column title="Consumers" refs={x.consumers} none={x.kind === "event" ? (x.noConsumerReason ? "No consumer, on purpose." : "No consumer: nobody subscribes.") : "Nobody calls it."} />
           </section>
