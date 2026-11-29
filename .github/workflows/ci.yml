@@ -627,6 +627,8 @@ jobs:
   # locally, never pushed; SARIF to the Security tab, and a blocking gate on CRITICAL/HIGH findings
   # that have a fix. Same job as the fleet siblings (material-flow-control), one matrix row per image.
   trivy-scan:
+    # Stable check names for branch protection: trivy-scan (api), trivy-scan (web).
+    name: trivy-scan (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     if: github.event_name == 'pull_request'
