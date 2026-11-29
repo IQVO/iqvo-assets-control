@@ -62,8 +62,8 @@ func TestTheBinaryImportsTheFixtureFleet(t *testing.T) {
 			ID     string `json:"id"`
 			Status string `json:"status"`
 			Stats  *struct {
-				Applications int `json:"applications"`
-				EventTypes   int `json:"eventTypes"`
+				Systems  int `json:"systems"`
+				Messages int `json:"messages"`
 			} `json:"stats"`
 		} `json:"items"`
 	}
@@ -73,14 +73,14 @@ func TestTheBinaryImportsTheFixtureFleet(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	if len(list.Items) != 1 || list.Items[0].Status != "completed" || list.Items[0].Stats.Applications < 40 || list.Items[0].Stats.EventTypes == 0 {
+	if len(list.Items) != 1 || list.Items[0].Status != "completed" || list.Items[0].Stats.Systems < 40 || list.Items[0].Stats.Messages == 0 {
 		t.Fatalf("snapshots = %+v", list)
 	}
 	if code := getJSON(t, base+"/readyz", nil); code != http.StatusOK {
 		t.Fatalf("readyz = %d", code)
 	}
 	var app map[string]any
-	if code := getJSON(t, base+"/v1/applications/warehouse-planning", &app); code != http.StatusOK ||
+	if code := getJSON(t, base+"/v1/systems/warehouse-planning", &app); code != http.StatusOK ||
 		fmt.Sprint(app["standard"]) != "map[bundleVersion:2.0.5 level:bundle]" {
 		t.Fatalf("warehouse-planning = %d %v", code, app["standard"])
 	}

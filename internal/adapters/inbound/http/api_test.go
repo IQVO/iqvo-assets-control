@@ -59,7 +59,7 @@ func newAPI(t *testing.T) *api {
 		t.Fatal(err)
 	}
 	store := memory.NewStore()
-	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Landscapes: store,
+	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
 		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})

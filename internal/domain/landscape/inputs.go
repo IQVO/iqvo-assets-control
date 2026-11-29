@@ -52,6 +52,10 @@ type Ecosystem struct {
 	OpenAPI map[string][]SpecFile
 	// NoConsumerReasons is specs/no-consumer-reasons.yaml (CloudEvents type -> reason).
 	NoConsumerReasons map[string]string
+	// Entries is the YAML front matter of every EventCatalog resource file of the ecosystem
+	// (domains, services, messages with their versioned/ copies, channels, users, teams, flows,
+	// entities); the Markdown bodies are never read.
+	Entries []CatalogEntry
 }
 
 // Org is the GitHub organisation of the ecosystem repository (`IQVO/ecosystem` -> `IQVO`).
@@ -60,6 +64,35 @@ func (e Ecosystem) Org() string {
 		return e.Repository[:i]
 	}
 	return "IQVO"
+}
+
+// Kinds of EventCatalog resource files.
+const (
+	EntryDomain    = "domain"
+	EntrySubdomain = "subdomain"
+	EntryService   = "service"
+	EntryEvent     = "event"
+	EntryQuery     = "query"
+	EntryCommand   = "command"
+	EntryChannel   = "channel"
+	EntryUser      = "user"
+	EntryTeam      = "team"
+	EntryFlow      = "flow"
+	EntryEntity    = "entity"
+)
+
+// CatalogEntry is the YAML front matter of one EventCatalog resource file of the ecosystem.
+type CatalogEntry struct {
+	Kind string
+	Path string
+	// DomainID is the domains/<d>/ folder the file sits under ("" when none); for a subdomain it
+	// is the parent domain.
+	DomainID string
+	// ServiceID is the services/<s>/ folder the file sits under ("" when none).
+	ServiceID string
+	// Versioned is the version folder of a versioned/<v>/ copy; "" for the current version.
+	Versioned string
+	Front     Doc
 }
 
 // RegisteredApplication is a non-context application of config/applications.yaml.

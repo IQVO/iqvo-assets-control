@@ -13,6 +13,7 @@ import (
 
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/memory"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
@@ -83,6 +84,19 @@ func ecosystem() landscape.Ecosystem {
 		OpenAPI: map[string][]landscape.SpecFile{"alpha": {{Path: "specs/alpha/openapi.yaml", Doc: landscape.Doc{"openapi": "3.0.3",
 			"paths": landscape.Doc{"/v1/items": landscape.Doc{"get": landscape.Doc{"operationId": "listItems"}}}}}}},
 		NoConsumerReasons: map[string]string{},
+		Entries: []landscape.CatalogEntry{
+			{Kind: landscape.EntryUser, Path: "users/ana.mdx", Front: landscape.Doc{"id": "ana", "name": "Ana"}},
+			{Kind: landscape.EntryTeam, Path: "teams/core.mdx", Front: landscape.Doc{"id": "core", "members": []any{"ana"}}},
+			{Kind: landscape.EntryService, Path: "domains/wms/services/alpha/index.mdx", DomainID: "wms", Front: landscape.Doc{"id": "alpha",
+				"version": "1.0.0", "owners": []any{"ana"}, "sends": []any{landscape.Doc{"id": "alpha-ItemCreated", "to": []any{landscape.Doc{"id": "alphaEvents"}}}}}},
+			{Kind: landscape.EntryEvent, Path: "domains/wms/services/alpha/events/alpha-ItemCreated/index.mdx", DomainID: "wms", ServiceID: "alpha",
+				Front: landscape.Doc{"id": "alpha-ItemCreated", "version": "1.0.0"}},
+			{Kind: landscape.EntryEvent, Path: "domains/wms/services/alpha/events/alpha-ItemCreated/versioned/0.9.0/index.mdx", DomainID: "wms",
+				ServiceID: "alpha", Versioned: "0.9.0", Front: landscape.Doc{"id": "alpha-ItemCreated", "version": "0.9.0"}},
+			{Kind: landscape.EntryChannel, Path: "channels/alphaEvents/index.mdx", Front: landscape.Doc{"id": "alphaEvents", "address": "warehouse.alpha.events"}},
+			{Kind: landscape.EntryFlow, Path: "flows/f1/index.mdx", Front: landscape.Doc{"id": "f1", "steps": []any{landscape.Doc{"id": "s1",
+				"message": landscape.Doc{"id": "alpha-ItemCreated"}}}}},
+		},
 	}
 }
 
@@ -124,11 +138,11 @@ type failingStore struct {
 	loadNil   bool
 }
 
-func (s *failingStore) SaveCompleted(ctx context.Context, sn *snapshot.Snapshot, l *landscape.Landscape) error {
+func (s *failingStore) SaveCompleted(ctx context.Context, sn *snapshot.Snapshot, m *fleet.Model) error {
 	if s.saveErr != nil {
 		return s.saveErr
 	}
-	return s.Store.SaveCompleted(ctx, sn, l)
+	return s.Store.SaveCompleted(ctx, sn, m)
 }
 
 func (s *failingStore) SaveFailed(ctx context.Context, sn *snapshot.Snapshot) error {
@@ -138,7 +152,7 @@ func (s *failingStore) SaveFailed(ctx context.Context, sn *snapshot.Snapshot) er
 	return s.Store.SaveFailed(ctx, sn)
 }
 
-func (s *failingStore) Load(ctx context.Context, id string) (*landscape.Landscape, error) {
+func (s *failingStore) Load(ctx context.Context, id string) (*fleet.Model, error) {
 	s.loads++
 	if s.loadNil {
 		return nil, nil
@@ -170,7 +184,7 @@ func newWorld() *world {
 	}
 	cfg := usecases.DefaultConfig()
 	cfg.Retention = 2
-	svc, err := usecases.New(cfg, usecases.Deps{Snapshots: w.store, Landscapes: w.store, Fetcher: w.fetch, Registry: w.reg,
+	svc, err := usecases.New(cfg, usecases.Deps{Snapshots: w.store, Models: w.store, Fetcher: w.fetch, Registry: w.reg,
 		Bundles: w.bundles, Decoder: jsonDecoder{}, Clock: w.clock, IDs: &ids{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {
 		panic(err)

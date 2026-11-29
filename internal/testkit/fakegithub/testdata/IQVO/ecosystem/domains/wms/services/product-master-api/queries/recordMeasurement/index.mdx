@@ -1,0 +1,75 @@
+---
+id: product-master-api-recordMeasurement
+version: 1.0.0
+name: recordMeasurement
+summary: Record a measurement of one unit
+schemaPath: request-body.json
+badges:
+  - content: PUT
+    textColor: blue
+    backgroundColor: blue
+  - content: 'tag:Physical profile'
+    textColor: blue
+    backgroundColor: blue
+operation:
+  method: PUT
+  path: '/products/{sku}/dimensions/measured'
+  statusCodes:
+    - '200'
+    - '400'
+    - '404'
+    - '409'
+    - '500'
+owners:
+  - claudioed
+sidebar:
+  badge: PUT
+---
+## Overview
+Records the latest measured unit dimensions and weight (a cubiscan
+reading or a manual measurement, ADR 0002). The measured values become
+the effective ones. A measurement older than the current one is
+rejected with 409 `stale-measurement`; `measuredAt` in the future is a
+400. Repeating the current measurement changes nothing.
+
+
+
+
+
+## PUT `(/products/{sku}/dimensions/measured)`
+
+### Parameters
+- **sku** (path) (required): The SKU (1..64 characters, no whitespace, control characters or `/`).
+
+
+
+### Request Body
+<SchemaViewer file="request-body.json" maxHeight="500" id="request-body" />
+
+
+### Responses
+
+#### <span className="text-green-500">200 OK</span>
+<SchemaViewer file="response-200.json" maxHeight="500" id="response-200" />
+
+#### <span className="text-orange-500">400 Bad Request</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-400.json" maxHeight="500" id="response-400" />
+
+#### <span className="text-orange-500">404 Not Found</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-404.json" maxHeight="500" id="response-404" />
+
+#### <span className="text-orange-500">409 Conflict</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-409.json" maxHeight="500" id="response-409" />
+
+#### <span className="text-red-500">500 Internal Server Error</span>
+RFC 7807 problem document used for every non-2xx response.
+<SchemaViewer file="response-500.json" maxHeight="500" id="response-500" />
+
+
+
+## Architecture
+
+<NodeGraph />

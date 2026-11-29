@@ -1,6 +1,6 @@
 // Package postgres is the PostgreSQL outbound adapter (ADR 0003): a pgx v5 pool, the embedded
 // golang-migrate migrations, the snapshot repository with its FOR UPDATE SKIP LOCKED import
-// queue, the one-transaction landscape writer, the landscape reader and the pushed bundle store.
+// queue, the one-transaction fleet model writer, the model reader and the pushed bundle store.
 package postgres
 
 import (

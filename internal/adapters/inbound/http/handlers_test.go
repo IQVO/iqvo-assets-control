@@ -68,28 +68,42 @@ func TestEveryReadAfterAnImport(t *testing.T) {
 	if snap["status"] != "completed" {
 		t.Fatalf("snapshot = %v", snap)
 	}
+	ev := url.PathEscape(created)
 	reads := []string{
 		"/v1/snapshots",
 		"/v1/domains", "/v1/domains/wms", "/v1/domains?snapshot=" + id,
-		"/v1/applications", "/v1/applications?domain=wms&kind=bounded-context&q=product", "/v1/applications/warehouse-planning",
-		"/v1/applications/product-master",
-		"/v1/events", "/v1/events?producer=product-master&stream=events", "/v1/events?consumer=slotting-optimization&domain=wms&q=Product",
-		"/v1/events/" + created,
-		"/v1/relations", "/v1/relations?from=slotting-optimization&provenance=pinned", "/v1/relations?technology=event&to=product-discovery",
-		"/v1/graph", "/v1/graph?granularity=domain", "/v1/graph?granularity=event&technology=rest,event&provenance=declared,derived,pinned&streams=events",
-		"/v1/graph?focus=product-master&depth=2&domain=wms,storefront",
-		"/v1/impact?target=application:product-master", "/v1/impact?target=" + url.QueryEscape("event:"+created) + "&depth=6",
-		"/v1/impact?target=" + url.QueryEscape("operation:product-master/openapi#getProduct"),
-		"/v1/findings", "/v1/findings?severity=warning&code=UNRESOLVED_INTERACTION&application=warehouse-planning",
+		"/v1/systems", "/v1/systems?domain=wms&scope=internal&q=product", "/v1/systems/warehouse-planning", "/v1/systems/product-master",
+		"/v1/services", "/v1/services?system=product-master&domain=wms&kind=api", "/v1/services/product-master-api",
+		"/v1/services/warehouse-planning-mcp",
+		"/v1/messages", "/v1/messages?kind=event&domain=wms&system=product-master&service=product-master&channel=warehouse.product-master.events&q=Product",
+		"/v1/messages?kind=query", "/v1/messages?kind=command", "/v1/messages/" + ev, "/v1/messages/product-master-ProductClassified?version=1.0.0",
+		"/v1/channels", "/v1/channels/warehouse.product-master.events",
+		"/v1/flows", "/v1/entities", "/v1/entities/product-master.product", "/v1/owners", "/v1/owners/claudioed",
+		"/v1/resources/system/product-master", "/v1/resources/message/" + ev, "/v1/resources/service/product-master-api",
+		"/v1/graph", "/v1/graph?lens=domains", "/v1/graph?lens=all&detail=all&types=system,channel&provenance=catalog,derived,pinned&streams=events",
+		"/v1/graph?lens=message-flow&focus=" + url.QueryEscape("event:"+created) + "&depth=2", "/v1/graph?lens=teams", "/v1/graph?lens=services&detail=3",
+		"/v1/context-map?system=product-master",
+		"/v1/impact?target=system:product-master", "/v1/impact?target=" + url.QueryEscape("event:"+created) + "&depth=6",
+		"/v1/impact?target=service:product-master-api", "/v1/impact?target=channel:warehouse.product-master.events",
+		"/v1/findings", "/v1/findings?severity=warning&code=UNRESOLVED_INTERACTION&system=warehouse-planning",
 		"/v1/search?q=product",
 	}
 	for _, path := range reads {
 		t.Run(path, func(t *testing.T) { a.with(t).call(http.MethodGet, path, nil, nil, http.StatusOK, nil) })
 	}
-	var app map[string]any
-	a.call(http.MethodGet, "/v1/applications/warehouse-planning", nil, nil, http.StatusOK, &app)
-	if app["standard"].(map[string]any)["level"] != "bundle" || len(app["assets"].([]any)) != 4 {
-		t.Fatalf("warehouse-planning = %v", app["standard"])
+	var sys map[string]any
+	a.call(http.MethodGet, "/v1/systems/warehouse-planning", nil, nil, http.StatusOK, &sys)
+	if sys["standard"].(map[string]any)["level"] != "bundle" || len(sys["services"].([]any)) < 3 {
+		t.Fatalf("warehouse-planning = %v", sys)
+	}
+	var msgs struct {
+		Items []map[string]any `json:"items"`
+	}
+	a.call(http.MethodGet, "/v1/messages?kind=command&service=product-master-api", nil, nil, http.StatusOK, &msgs)
+	for _, m := range msgs.Items {
+		if m["http"].(map[string]any)["method"] == "GET" {
+			t.Fatalf("a GET operation is a query: %v", m["id"])
+		}
 	}
 }
 
@@ -97,17 +111,27 @@ func TestProblems(t *testing.T) {
 	a := newAPI(t)
 	a.importNow()
 	cases := map[string]string{
-		"/v1/domains/nope":                          "domain-not-found",
-		"/v1/applications/nope":                     "application-not-found",
-		"/v1/events/com.warehouse.wms.x.y.Nope":     "event-type-not-found",
-		"/v1/graph?depth=x":                         "invalid-parameter",
-		"/v1/graph?granularity=galaxy":              "invalid-parameter",
-		"/v1/impact?target=application:nope":        "application-not-found",
-		"/v1/impact?target=domain:wms":              "invalid-parameter",
-		"/v1/impact?target=application:x&depth=abc": "invalid-parameter",
-		"/v1/search?q=":                             "invalid-parameter",
-		"/v1/snapshots/nope/diff":                   "snapshot-not-found",
-		"/v1/domains?snapshot=nope":                 "snapshot-not-found",
+		"/v1/domains/nope":                     "domain-not-found",
+		"/v1/systems/nope":                     "system-not-found",
+		"/v1/services/nope":                    "service-not-found",
+		"/v1/messages/nope":                    "message-not-found",
+		"/v1/channels/nope":                    "channel-not-found",
+		"/v1/flows/nope":                       "flow-not-found",
+		"/v1/entities/nope":                    "entity-not-found",
+		"/v1/owners/nope":                      "owner-not-found",
+		"/v1/resources/system/nope":            "system-not-found",
+		"/v1/context-map?system=nope":          "system-not-found",
+		"/v1/context-map":                      "invalid-parameter",
+		"/v1/graph?depth=x":                    "invalid-parameter",
+		"/v1/graph?lens=galaxy":                "invalid-parameter",
+		"/v1/graph?detail=9":                   "invalid-parameter",
+		"/v1/graph?focus=system:nope":          "focus-not-found",
+		"/v1/impact?target=system:nope":        "system-not-found",
+		"/v1/impact?target=flow:x":             "invalid-parameter",
+		"/v1/impact?target=system:x&depth=abc": "invalid-parameter",
+		"/v1/search?q=":                        "invalid-parameter",
+		"/v1/snapshots/nope/diff":              "snapshot-not-found",
+		"/v1/domains?snapshot=nope":            "snapshot-not-found",
 	}
 	for path, code := range cases {
 		t.Run(path, func(t *testing.T) {
@@ -188,7 +212,7 @@ func TestPushSystemBundle(t *testing.T) {
 	// the pushed 2.0.6 outranks the GitHub 2.0.5 at the next import
 	a.importNow()
 	var app map[string]any
-	a.call(http.MethodGet, "/v1/applications/warehouse-planning", nil, nil, http.StatusOK, &app)
+	a.call(http.MethodGet, "/v1/systems/warehouse-planning", nil, nil, http.StatusOK, &app)
 	if app["standard"].(map[string]any)["bundleVersion"] != "2.0.6" {
 		t.Fatalf("standard = %v", app["standard"])
 	}

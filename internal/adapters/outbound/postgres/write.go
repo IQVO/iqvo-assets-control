@@ -7,16 +7,34 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
 
-// SaveCompleted writes the completed snapshot, its sources, its whole landscape and its findings
-// in ONE transaction (COPY for every table). The snapshot must still be importing in the
-// database, so a snapshot failed as stale meanwhile is never resurrected.
-func (r *Snapshots) SaveCompleted(ctx context.Context, s *snapshot.Snapshot, l *landscape.Landscape) error {
+// Row types of the resources table.
+const (
+	rowDomain  = "domain"
+	rowSystem  = "system"
+	rowService = "service"
+	rowMessage = "message"
+	rowChannel = "channel"
+	rowFlow    = "flow"
+	rowEntity  = "entity"
+	rowOwner   = "owner"
+	rowActor   = "actor"
+)
+
+// SaveCompleted writes the completed snapshot, its sources and its whole fleet model (every
+// resource, relationship and finding) in ONE transaction (COPY for every table). The snapshot
+// must still be importing in the database, so a snapshot failed as stale meanwhile is never
+// resurrected.
+func (r *Snapshots) SaveCompleted(ctx context.Context, s *snapshot.Snapshot, m *fleet.Model) error {
 	st := s.State()
 	stats, err := json.Marshal(st.Stats)
+	if err != nil {
+		return err
+	}
+	tables, err := modelRows(st, m)
 	if err != nil {
 		return err
 	}
@@ -33,10 +51,6 @@ func (r *Snapshots) SaveCompleted(ctx context.Context, s *snapshot.Snapshot, l *
 	if tag.RowsAffected() != 1 {
 		return fmt.Errorf("snapshot %s is no longer importing", st.ID)
 	}
-	tables, err := landscapeRows(st, l)
-	if err != nil {
-		return err
-	}
 	for _, t := range tables {
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{t.name}, t.cols, pgx.CopyFromRows(t.rows)); err != nil {
 			return fmt.Errorf("write %s: %w", t.name, err)
@@ -51,120 +65,69 @@ type table struct {
 	rows [][]any
 }
 
-func landscapeRows(st snapshot.State, l *landscape.Landscape) ([]table, error) {
+// resourceRows marshals every item of a collection into a resources row.
+func resourceRows[T any](t *table, snapshotID, typ string, items []T, keys func(*T) (id, domain, system string)) error {
+	for i := range items {
+		doc, err := json.Marshal(items[i])
+		if err != nil {
+			return err
+		}
+		id, domain, system := keys(&items[i])
+		t.rows = append(t.rows, []any{snapshotID, typ, id, i, domain, system, json.RawMessage(doc)})
+	}
+	return nil
+}
+
+func modelRows(st snapshot.State, m *fleet.Model) ([]table, error) {
 	id := st.ID
 	sources := table{"snapshot_sources", []string{"snapshot_id", "ordinal", "kind", "repository", "ref", "commit_sha", "path", "version"}, nil}
 	for i, s := range st.Sources {
 		sources.rows = append(sources.rows, []any{id, i, s.Kind, s.Repository, s.Ref, s.Commit, s.Path, s.Version})
 	}
-	domains := table{"domains", []string{"snapshot_id", "id", "name", "summary", "description", "type_org"}, nil}
-	for _, d := range l.Domains {
-		domains.rows = append(domains.rows, []any{id, d.ID, d.Name, d.Summary, d.Description, d.TypeOrg})
+	res := table{"resources", []string{"snapshot_id", "type", "id", "ordinal", "domain_id", "system_id", "doc"}, nil}
+	errs := []error{
+		resourceRows(&res, id, rowDomain, m.Domains, func(x *fleet.Domain) (string, string, string) { return x.ID, x.ID, "" }),
+		resourceRows(&res, id, rowSystem, m.Systems, func(x *fleet.System) (string, string, string) { return x.ID, x.Domain.ID, x.ID }),
+		resourceRows(&res, id, rowService, m.Services, func(x *fleet.Service) (string, string, string) {
+			return x.ID, x.Domain.ID, x.System.ID
+		}),
+		resourceRows(&res, id, rowMessage, m.Messages, func(x *fleet.Message) (string, string, string) {
+			return x.ID, x.Domain.ID, x.System.ID
+		}),
+		resourceRows(&res, id, rowChannel, m.Channels, func(x *fleet.Channel) (string, string, string) { return x.ID, "", "" }),
+		resourceRows(&res, id, rowFlow, m.Flows, func(x *fleet.Flow) (string, string, string) { return x.ID, "", "" }),
+		resourceRows(&res, id, rowEntity, m.Entities, func(x *fleet.Entity) (string, string, string) {
+			return x.ID, x.Domain.ID, x.System.ID
+		}),
+		resourceRows(&res, id, rowOwner, m.Owners, func(x *fleet.Owner) (string, string, string) { return x.ID, "", "" }),
+		resourceRows(&res, id, rowActor, m.Actors, func(x *fleet.Actor) (string, string, string) { return x.ID, "", "" }),
 	}
-	apps, assets, ops := applicationRows(id, l)
-	events, err := eventRows(id, l)
-	if err != nil {
-		return nil, err
-	}
-	rels, evidence, err := relationRows(id, l)
-	if err != nil {
-		return nil, err
-	}
-	findings, err := findingRows(id, l)
-	if err != nil {
-		return nil, err
-	}
-	return []table{sources, domains, apps, assets, ops, events, rels, evidence, findings}, nil
-}
-
-func strs(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-	return s
-}
-
-func applicationRows(id string, l *landscape.Landscape) (table, table, table) {
-	apps := table{"applications", []string{"snapshot_id", "id", "name", "kind", "domain_id", "classification", "tier", "purpose",
-		"description", "repository", "tags", "owners", "publishes", "standard_level", "bundle_version"}, nil}
-	assets := table{"assets", []string{"snapshot_id", "id", "application_id", "ordinal", "kind", "version", "spec_version",
-		"exposure", "documents"}, nil}
-	ops := table{"operations", []string{"snapshot_id", "application_id", "asset_id", "ordinal", "id", "kind", "summary",
-		"method", "path", "channel", "event_types", "effect", "authority"}, nil}
-	for i := range l.Applications {
-		a := &l.Applications[i]
-		apps.rows = append(apps.rows, []any{id, a.ID, a.Name, a.Kind, a.DomainID, a.Classification, a.Tier, a.Purpose,
-			a.Description, a.Repository, strs(a.Tags), strs(a.Owners), strs(a.Publishes), a.Standard.Level, a.Standard.BundleVersion})
-		for j, as := range a.Assets {
-			assets.rows = append(assets.rows, []any{id, as.ID, a.ID, j, as.Kind, as.Version, as.SpecVersion, as.Exposure, strs(as.Documents)})
-			for k, op := range as.Operations {
-				ops.rows = append(ops.rows, []any{id, a.ID, as.ID, k, op.ID, op.Kind, op.Summary, op.Method, op.Path, op.Channel,
-					strs(op.EventTypes), op.Effect, op.Authority})
-			}
-		}
-	}
-	return apps, assets, ops
-}
-
-func jsonOrNil(v any, empty bool) (any, error) {
-	if empty {
-		return nil, nil
-	}
-	b, err := json.Marshal(v)
-	if err != nil {
-		return nil, err
-	}
-	return json.RawMessage(b), nil
-}
-
-func eventRows(id string, l *landscape.Landscape) (table, error) {
-	t := table{"event_types", []string{"snapshot_id", "type", "name", "entity", "domain_id", "producer_id", "channel", "channels",
-		"stream", "consumer_ids", "no_consumer_reason", "summary", "version", "description", "schema"}, nil}
-	for i := range l.EventTypes {
-		e := &l.EventTypes[i]
-		schema, err := jsonOrNil(e.Schema, e.Schema == nil)
+	for _, err := range errs {
 		if err != nil {
-			return t, fmt.Errorf("encode the schema of %s: %w", e.Type, err)
+			return nil, err
 		}
-		t.rows = append(t.rows, []any{id, e.Type, e.Name, e.Entity, e.DomainID, e.ProducerID, e.Channel, strs(e.Channels),
-			e.Stream, strs(e.ConsumerIDs), e.NoConsumerReason, e.Summary, e.Version, e.Description, schema})
 	}
-	return t, nil
-}
-
-func relationRows(id string, l *landscape.Landscape) (table, table, error) {
-	rels := table{"relations", []string{"snapshot_id", "id", "kind", "technology", "from_app", "to_app", "asset_id", "operation_id",
-		"method", "path", "channel", "event_types", "provenance", "business"}, nil}
-	ev := table{"relation_evidence", []string{"snapshot_id", "relation_id", "ordinal", "repository", "commit_sha", "path", "note"}, nil}
-	for _, r := range l.Relations {
-		business, err := jsonOrNil(r.Business, r.Business == nil)
+	rels := table{"relationships", []string{"snapshot_id", "id", "ordinal", "type", "from_key", "to_key", "doc"}, nil}
+	for i := range m.Relationships {
+		r := &m.Relationships[i]
+		doc, err := json.Marshal(r)
 		if err != nil {
-			return rels, ev, err
+			return nil, err
 		}
-		o := r.Operation
-		rels.rows = append(rels.rows, []any{id, r.ID, r.Kind, r.Technology, r.From, r.To, o.AssetID, o.OperationID, o.Method,
-			o.Path, o.Channel, strs(o.EventTypes), r.Provenance, business})
-		for i, e := range r.Evidence {
-			ev.rows = append(ev.rows, []any{id, r.ID, i, e.Repository, e.Commit, e.Path, e.Note})
-		}
+		rels.rows = append(rels.rows, []any{id, r.ID, i, r.Type, r.From.Key(), r.To.Key(), json.RawMessage(doc)})
 	}
-	return rels, ev, nil
-}
-
-func findingRows(id string, l *landscape.Landscape) (table, error) {
-	t := table{"findings", []string{"snapshot_id", "id", "ordinal", "code", "severity", "subject_type", "subject_id",
-		"application_id", "message", "evidence"}, nil}
-	for i, f := range l.Findings {
-		ev := f.Evidence
-		if ev == nil {
-			ev = []landscape.Evidence{}
-		}
-		b, err := json.Marshal(ev)
+	findings := table{"findings", []string{"snapshot_id", "id", "ordinal", "code", "severity", "system_id", "doc"}, nil}
+	for i := range m.Findings {
+		f := &m.Findings[i]
+		doc, err := json.Marshal(f)
 		if err != nil {
-			return t, err
+			return nil, err
 		}
-		t.rows = append(t.rows, []any{id, f.ID, i, f.Code, f.Severity, f.SubjectType, f.SubjectID, f.ApplicationID, f.Message,
-			json.RawMessage(b)})
+		sys := ""
+		if f.System != nil {
+			sys = f.System.ID
+		}
+		findings.rows = append(findings.rows, []any{id, f.ID, i, f.Code, f.Severity, sys, json.RawMessage(doc)})
 	}
-	return t, nil
+	return []table{sources, res, rels, findings}, nil
 }

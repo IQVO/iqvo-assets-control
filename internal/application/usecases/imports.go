@@ -8,6 +8,7 @@ import (
 
 	"github.com/IQVO/iqvo-assets-control/internal/domain/bundle"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/finding"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
@@ -102,13 +103,12 @@ func (s *Service) RunNextImport(ctx context.Context) (bool, error) {
 	}
 	ictx, cancel := context.WithTimeout(ctx, s.cfg.ImportTimeout)
 	defer cancel()
-	l, sources, err := s.collect(ictx)
+	m, sources, err := s.collect(ictx)
 	if err == nil {
-		l.Findings = finding.Evaluate(&l)
-		err = snap.Complete(s.d.Clock.Now(), sources, statsOf(&l))
+		err = snap.Complete(s.d.Clock.Now(), sources, statsOf(&m))
 	}
 	if err == nil {
-		err = s.d.Snapshots.SaveCompleted(ctx, snap, &l)
+		err = s.d.Snapshots.SaveCompleted(ctx, snap, &m)
 	}
 	if err != nil {
 		if snap.Status() == snapshot.Completed { // the write failed: record a failed attempt instead
@@ -122,8 +122,8 @@ func (s *Service) RunNextImport(ctx context.Context) (bool, error) {
 		return true, fmt.Errorf("import %s: %w", snap.ID(), err)
 	}
 	stats := snap.Stats()
-	s.d.Log.InfoContext(ctx, "import completed", "snapshot", snap.ID(), "applications", stats.Applications,
-		"eventTypes", stats.EventTypes, "relations", stats.Relations, "findings", stats.Findings)
+	s.d.Log.InfoContext(ctx, "import completed", "snapshot", snap.ID(), "systems", stats.Systems, "services", stats.Services,
+		"messages", stats.Messages, "relationships", stats.Relationships, "findings", stats.Findings)
 	if _, err := s.d.Snapshots.Prune(ctx, s.cfg.Retention); err != nil {
 		return true, fmt.Errorf("prune snapshots: %w", err)
 	}
@@ -138,23 +138,24 @@ func failedState(snap *snapshot.Snapshot) snapshot.State {
 	return st
 }
 
-// collect fetches every source and builds the landscape.
-func (s *Service) collect(ctx context.Context) (landscape.Landscape, []snapshot.Source, error) {
+// collect fetches every source, builds the landscape, evaluates its findings and projects it
+// into the fleet model.
+func (s *Service) collect(ctx context.Context) (fleet.Model, []snapshot.Source, error) {
 	eco, err := s.d.Fetcher.FetchEcosystem(ctx)
 	if err != nil {
-		return landscape.Landscape{}, nil, fmt.Errorf("fetch ecosystem: %w", err)
+		return fleet.Model{}, nil, fmt.Errorf("fetch ecosystem: %w", err)
 	}
 	registry, err := s.d.Registry.Registry(ctx)
 	if err != nil {
-		return landscape.Landscape{}, nil, fmt.Errorf("read application registry: %w", err)
+		return fleet.Model{}, nil, fmt.Errorf("read application registry: %w", err)
 	}
 	bundles, pins, err := s.d.Fetcher.FetchRepositories(ctx)
 	if err != nil {
-		return landscape.Landscape{}, nil, fmt.Errorf("fetch repositories: %w", err)
+		return fleet.Model{}, nil, fmt.Errorf("fetch repositories: %w", err)
 	}
 	pushed, err := s.d.Bundles.Latest(ctx)
 	if err != nil {
-		return landscape.Landscape{}, nil, fmt.Errorf("read pushed bundles: %w", err)
+		return fleet.Model{}, nil, fmt.Errorf("read pushed bundles: %w", err)
 	}
 	sources := []snapshot.Source{{Kind: snapshot.SourceEcosystem, Repository: eco.Repository, Ref: eco.Ref, Commit: eco.Commit}}
 	for _, b := range bundles {
@@ -164,7 +165,7 @@ func (s *Service) collect(ctx context.Context) (landscape.Landscape, []snapshot.
 	for _, p := range pushed {
 		decoded, err := p.Decode(s.d.Decoder.Decode)
 		if err != nil {
-			return landscape.Landscape{}, nil, fmt.Errorf("decode pushed bundle %s %s: %w", p.Application, p.Version, err)
+			return fleet.Model{}, nil, fmt.Errorf("decode pushed bundle %s %s: %w", p.Application, p.Version, err)
 		}
 		bundles = append(bundles, decoded)
 		sources = append(sources, snapshot.Source{Kind: snapshot.SourcePushedBundle, Repository: p.Application,
@@ -174,20 +175,16 @@ func (s *Service) collect(ctx context.Context) (landscape.Landscape, []snapshot.
 		sources = append(sources, snapshot.Source{Kind: snapshot.SourcePinnedContracts, Repository: p.Repository, Ref: p.Ref,
 			Commit: p.Commit, Path: landscape.PinnedFile})
 	}
-	l := landscape.Build(landscape.Inputs{Ecosystem: eco, Registry: registry, Bundles: bundles, Pins: pins})
-	return l, sources, nil
+	in := landscape.Inputs{Ecosystem: eco, Registry: registry, Bundles: bundles, Pins: pins}
+	l := landscape.Build(in)
+	l.Findings = finding.Evaluate(&l)
+	return fleet.Build(&l, in), sources, nil
 }
 
-func statsOf(l *landscape.Landscape) snapshot.Stats {
-	st := snapshot.Stats{Domains: len(l.Domains), Applications: len(l.Applications), EventTypes: len(l.EventTypes),
-		Relations: len(l.Relations), Findings: len(l.Findings)}
-	for i := range l.Applications {
-		st.Assets += len(l.Applications[i].Assets)
-		for _, a := range l.Applications[i].Assets {
-			st.Operations += len(a.Operations)
-		}
-	}
-	return st
+func statsOf(m *fleet.Model) snapshot.Stats {
+	return snapshot.Stats{Domains: len(m.Domains), Systems: len(m.Systems), Services: len(m.Services),
+		Messages: len(m.Messages), Channels: len(m.Channels), Flows: len(m.Flows), Entities: len(m.Entities),
+		Owners: len(m.Owners), Relationships: len(m.Relationships), Findings: len(m.Findings)}
 }
 
 // PushBundle validates and stores a pushed bundle. The same key answers the stored bundle

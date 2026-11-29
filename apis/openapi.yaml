@@ -12,21 +12,34 @@ info:
     name: MIT
     url: https://github.com/IQVO/iqvo-assets-control/blob/develop/LICENSE
   description: |
-    The design-time architecture registry of the IQVO fleet ("Kiali for design time", ADR 0001). Every fact is
-    imported from versioned files in git (the ecosystem catalog and its spec copies, each repo's
+    The design-time architecture registry of the IQVO fleet ("Kiali for design time", ADR 0001), modelled in
+    EventCatalog's primitives (ADR 0004): domains and subdomains, systems (one per application or repository),
+    services inside them, messages (events, commands, queries), channels, flows, entities, owners and actors,
+    and the relationships between them. On top of EventCatalog every relationship carries its provenances and
+    evidence, and the snapshot carries drift findings and answers impact and diff questions. Every fact is
+    imported from versioned files in git (the ecosystem catalog front matter and spec copies, each repo's
     `system/<version>/` System Assets bundle and `contracts/pinned.json`), never from the running cluster.
 
     **Snapshots.** An import produces an immutable snapshot. Every read accepts `?snapshot=<id>|latest`
     (default `latest` = the newest completed snapshot); when no snapshot is completed yet a read answers
-    `404 snapshot-not-found`. Snapshot-scoped lists answer `{ "snapshot": SnapshotRef, "items": [...] }`; they are
-    bounded views of one immutable snapshot (`x-pagination-exempt: view`).
+    `404 snapshot-not-found`. Lists answer `{ "snapshot": SnapshotRef, "items": [...] }`; they are bounded
+    views of one immutable snapshot (`x-pagination-exempt: view`).
 
-    **Relations** are directed in FLOW direction (rest/mcp/a2a: caller -> provider; event: producer -> consumer)
-    and carry one provenance: `declared` (a bundle's interactions.yaml), `derived` (ecosystem AsyncAPI channel
-    ownership and consumer declarations) or `pinned` (a consumer's contracts/pinned.json). The graph merges them.
+    **Relationships** are directed: `sends` (service -> message), `receives` (message -> service),
+    `transports` (channel -> message), `contains`, `owns`, `triggers` (message -> message) and `dependsOn`
+    (system -> system: a caller depends on its provider, a consumer on its producer). One fact found in
+    several sources is one relationship with several provenances: `catalog` (EventCatalog front matter),
+    `declared` (a System Assets bundle), `derived` (the ecosystem spec copies) and `pinned` (a consumer's
+    contracts/pinned.json).
 
-    **Graph node ids.** Application nodes use the application id; domain nodes are `domain:<domainId>`; event
-    nodes are `event:<CloudEvents type>`.
+    **Messages.** An event's id is its CloudEvents type (`catalogId` keeps the catalog's id). A REST operation
+    is a query (GET/HEAD/OPTIONS) or a command (any other method) whatever the catalog files it as
+    (`catalogKind` keeps the catalog's kind when it differs); an MCP tool or A2A skill is a query when it is
+    read-only and a command otherwise.
+
+    **Graph node ids** are `<type>:<id>` (e.g. `system:inventory-storage`,
+    `event:com.warehouse.wms.inventory-storage.reservation.StockReserved`). A `catalogUrl` is relative to the
+    origin of the ecosystem's EventCatalog site.
 
     Base path: the Service `iqvo-assets-control` on :8080, through Kong at `/api/iqvo-assets-control`. Bodies
     camelCase; errors RFC 9457 `application/problem+json` with a stable `code`. No authentication. Both POSTs
@@ -41,27 +54,37 @@ servers:
 
 tags:
   - name: health
-    description: Liveness and readiness probes.
+    description: 'Liveness and readiness probes.'
   - name: snapshots
-    description: Imports of the sources, their history and the diff between two of them.
+    description: 'Imports of the sources, their history and the diff between two of them.'
   - name: system-bundles
-    description: System Assets bundles pushed ahead of their GitHub folder.
+    description: 'System Assets bundles pushed ahead of their GitHub folder.'
   - name: domains
-    description: EventCatalog domains and subdomains.
-  - name: applications
-    description: Applications (one per repository) and what they expose and call.
-  - name: events
-    description: CloudEvents types, their producer and their consumers.
-  - name: relations
-    description: Directed relations between applications with provenance and evidence.
+    description: 'EventCatalog domains and subdomains.'
+  - name: systems
+    description: 'Systems: one per application, repository or bounded context, and external systems.'
+  - name: services
+    description: 'Services inside a system (api, events, mcp, a2a, web, worker).'
+  - name: messages
+    description: 'Events, commands and queries.'
+  - name: channels
+    description: 'Kafka topics and the messages they transport.'
+  - name: flows
+    description: 'Business workflows derived from bundles or authored in the catalog.'
+  - name: entities
+    description: 'Aggregates and entities named by CloudEvents types.'
+  - name: owners
+    description: 'Users and teams.'
+  - name: resources
+    description: 'Every relationship of one resource (the EventCatalog Resources page).'
   - name: graph
-    description: Graph projections of the landscape (domain, application and event granularity).
+    description: 'The architecture graph through a lens, and the system context map.'
   - name: impact
-    description: Who depends on an application, an event type or an operation.
+    description: 'Who depends on a system, service, message or channel.'
   - name: findings
-    description: Drift and consistency findings computed at import time.
+    description: 'Drift and consistency findings computed at import time.'
   - name: search
-    description: Free-text search over the landscape.
+    description: 'Free-text search over the snapshot.'
 
 paths:
   /healthz:
@@ -197,19 +220,18 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '500': {$ref: '#/components/responses/Internal'}
-
   /v1/domains:
     get:
       operationId: listDomains
-      summary: List domains
-      description: Every domain of the snapshot with its application and event type counts.
+      summary: "List domains"
+      description: "Every domain of the snapshot."
       tags: [domains]
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
       responses:
         '200':
-          description: The domains.
+          description: "List domains."
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DomainList'}
@@ -219,244 +241,453 @@ paths:
   /v1/domains/{domainId}:
     get:
       operationId: getDomain
-      summary: Get a domain
-      description: One domain with its applications and the relations crossing its boundary.
+      summary: "Get a domain"
+      description: "One domain of the snapshot."
       tags: [domains]
       parameters:
         - $ref: '#/components/parameters/Snapshot'
         - name: domainId
           in: path
           required: true
-          description: The domain id (e.g. `wms`).
+          description: "The domain or subdomain id (e.g. `wms`)."
           schema: {type: string}
       responses:
         '200':
-          description: The domain.
+          description: "Get a domain."
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/DomainDetail'}
+              schema: {$ref: '#/components/schemas/Domain'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-
-  /v1/applications:
+  /v1/systems:
     get:
-      operationId: listApplications
-      summary: List applications
-      description: Applications of the snapshot, filtered by domain, kind and free text.
-      tags: [applications]
+      operationId: listSystems
+      summary: "List systems"
+      description: "Every system of the snapshot, filtered."
+      tags: [systems]
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
         - name: domain
           in: query
-          description: Only applications of this domain id.
+          description: "Only systems of this domain id."
+          schema: {type: string}
+        - name: scope
+          in: query
+          description: "Only internal or external systems."
+          schema: {type: string, enum: [internal, external]}
+        - $ref: '#/components/parameters/Q'
+      responses:
+        '200':
+          description: "List systems."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}:
+    get:
+      operationId: getSystem
+      summary: "Get a system"
+      description: "One system of the snapshot."
+      tags: [systems]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: systemId
+          in: path
+          required: true
+          description: "The system id (the repository name)."
+          schema: {type: string}
+      responses:
+        '200':
+          description: "Get a system."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/System'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/services:
+    get:
+      operationId: listServices
+      summary: "List services"
+      description: "Every service of the snapshot, filtered."
+      tags: [services]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: system
+          in: query
+          description: "Only services of this system id."
+          schema: {type: string}
+        - name: domain
+          in: query
+          description: "Only services of this domain id."
           schema: {type: string}
         - name: kind
           in: query
-          description: Only applications of this kind.
-          schema: {$ref: '#/components/schemas/ApplicationKind'}
-        - $ref: '#/components/parameters/Q'
+          description: "Only services of this kind."
+          schema: {$ref: '#/components/schemas/ServiceKind'}
       responses:
         '200':
-          description: The applications.
+          description: "List services."
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/ApplicationList'}
+              schema: {$ref: '#/components/schemas/ServiceList'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-  /v1/applications/{applicationId}:
+  /v1/services/{serviceId}:
     get:
-      operationId: getApplication
-      summary: Get an application
-      description: One application with its assets, operations, relations, events and findings.
-      tags: [applications]
+      operationId: getService
+      summary: "Get a service"
+      description: "One service of the snapshot."
+      tags: [services]
       parameters:
         - $ref: '#/components/parameters/Snapshot'
-        - name: applicationId
+        - name: serviceId
           in: path
           required: true
-          description: The application id (== repository name).
+          description: "The service id (the catalog id, e.g. `inventory-storage-api`)."
           schema: {type: string}
       responses:
         '200':
-          description: The application.
+          description: "Get a service."
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/ApplicationDetail'}
+              schema: {$ref: '#/components/schemas/Service'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-
-  /v1/events:
+  /v1/messages:
     get:
-      operationId: listEvents
-      summary: List event types
-      description: CloudEvents types of the snapshot, filtered by domain, producer, consumer, stream and text.
-      tags: [events]
+      operationId: listMessages
+      summary: "List messages"
+      description: "Every message of the snapshot, filtered."
+      tags: [messages]
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
+        - name: kind
+          in: query
+          description: "Only events, commands or queries."
+          schema: {type: string, enum: [event, command, query]}
         - name: domain
           in: query
-          description: Only types of this domain id.
+          description: "Only messages of this domain id."
           schema: {type: string}
-        - name: producer
+        - name: system
           in: query
-          description: Only types this application produces.
+          description: "Only messages of this system id."
           schema: {type: string}
-        - name: consumer
+        - name: service
           in: query
-          description: Only types this application consumes.
+          description: "Only messages of this service id."
           schema: {type: string}
-        - name: stream
+        - name: channel
           in: query
-          description: Only types of this stream.
-          schema: {$ref: '#/components/schemas/Stream'}
+          description: "Only messages this channel id transports."
+          schema: {type: string}
         - $ref: '#/components/parameters/Q'
       responses:
         '200':
-          description: The event types.
+          description: "List messages."
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/EventList'}
+              schema: {$ref: '#/components/schemas/MessageList'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-  /v1/events/{eventType}:
+  /v1/messages/{messageId}:
     get:
-      operationId: getEvent
-      summary: Get an event type
-      description: One CloudEvents type with its payload schema and every subscription to it.
-      tags: [events]
+      operationId: getMessage
+      summary: "Get a message"
+      description: "One message of the snapshot."
+      tags: [messages]
       parameters:
         - $ref: '#/components/parameters/Snapshot'
-        - name: eventType
+        - name: messageId
           in: path
           required: true
-          description: The full CloudEvents type.
+          description: "The message id (URL-encoded): a CloudEvents type, a REST/MCP/A2A message id, or a catalog id."
+          schema: {type: string}
+        - name: version
+          in: query
+          description: "Only when the message carries this version."
           schema: {type: string}
       responses:
         '200':
-          description: The event type.
+          description: "Get a message."
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/EventDetail'}
+              schema: {$ref: '#/components/schemas/Message'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-
-  /v1/relations:
+  /v1/channels:
     get:
-      operationId: listRelations
-      summary: List relations
-      description: Relations of the snapshot, filtered by endpoint, technology and provenance.
-      tags: [relations]
+      operationId: listChannels
+      summary: "List channels"
+      description: "Every channel of the snapshot."
+      tags: [channels]
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
-        - name: from
-          in: query
-          description: Only relations starting at this application.
-          schema: {type: string}
-        - name: to
-          in: query
-          description: Only relations ending at this application.
-          schema: {type: string}
-        - name: technology
-          in: query
-          description: Only relations of this technology.
-          schema: {$ref: '#/components/schemas/Technology'}
-        - name: provenance
-          in: query
-          description: Only relations of this provenance.
-          schema: {$ref: '#/components/schemas/Provenance'}
       responses:
         '200':
-          description: The relations.
+          description: "List channels."
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RelationList'}
+              schema: {$ref: '#/components/schemas/ChannelList'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-
+  /v1/channels/{channelId}:
+    get:
+      operationId: getChannel
+      summary: "Get a channel"
+      description: "One channel of the snapshot."
+      tags: [channels]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: channelId
+          in: path
+          required: true
+          description: "The channel id or its address."
+          schema: {type: string}
+      responses:
+        '200':
+          description: "Get a channel."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Channel'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/flows:
+    get:
+      operationId: listFlows
+      summary: "List flows"
+      description: "Every flow of the snapshot."
+      tags: [flows]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+      responses:
+        '200':
+          description: "List flows."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FlowList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/flows/{flowId}:
+    get:
+      operationId: getFlow
+      summary: "Get a flow"
+      description: "One flow of the snapshot."
+      tags: [flows]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: flowId
+          in: path
+          required: true
+          description: "The flow id (the business process)."
+          schema: {type: string}
+      responses:
+        '200':
+          description: "Get a flow."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Flow'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/entities:
+    get:
+      operationId: listEntities
+      summary: "List entities"
+      description: "Every entity of the snapshot."
+      tags: [entities]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+      responses:
+        '200':
+          description: "List entities."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EntityList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/entities/{entityId}:
+    get:
+      operationId: getEntity
+      summary: "Get a entity"
+      description: "One entity of the snapshot."
+      tags: [entities]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: entityId
+          in: path
+          required: true
+          description: "The entity id (`<system>.<entity>`)."
+          schema: {type: string}
+      responses:
+        '200':
+          description: "Get a entity."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Entity'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/owners:
+    get:
+      operationId: listOwners
+      summary: "List owners"
+      description: "Every owner of the snapshot."
+      tags: [owners]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+      responses:
+        '200':
+          description: "List owners."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnerList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/owners/{ownerId}:
+    get:
+      operationId: getOwner
+      summary: "Get a owner"
+      description: "One owner of the snapshot."
+      tags: [owners]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: ownerId
+          in: path
+          required: true
+          description: "The user or team id."
+          schema: {type: string}
+      responses:
+        '200':
+          description: "Get a owner."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Owner'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/resources/{type}/{resourceId}:
+    get:
+      operationId: getResourceRelationships
+      summary: "Get the resources of a resource"
+      description: "Every relationship the resource takes part in, seen from it (the EventCatalog Resources page), plus the flows it appears in."
+      tags: [resources]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: type
+          in: path
+          required: true
+          description: "The resource type (`message` matches any message kind)."
+          schema: {type: string, enum: [domain, subdomain, system, service, message, event, command, query, channel, flow, entity, user, team, actor]}
+        - name: resourceId
+          in: path
+          required: true
+          description: "The resource id (URL-encoded)."
+          schema: {type: string}
+      responses:
+        '200':
+          description: "Get the resources of a resource."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
   /v1/graph:
     get:
       operationId: getGraph
-      summary: Get a graph projection
-      description: |
-        `domain` = one node per domain with aggregated edges; `application` = application nodes inside domain boxes
-        (`parent`); `event` = application nodes plus event-type nodes between producer and consumers. `rank` orders
-        the nodes of one type by inbound edges (1 = most depended on). `focus` + `depth` keep only the nodes within
-        `depth` hops of the focused application.
+      summary: "Get the architecture graph"
+      description: "The model through a lens (EventCatalog architecture graph). `detail` is how many layers out from the lens hubs; `focus` + `depth` is one resource's neighbourhood with a breadcrumb."
       tags: [graph]
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
-        - name: granularity
+        - name: lens
           in: query
-          description: The node granularity.
-          schema: {type: string, enum: [domain, application, event], default: application}
-        - name: technology
-          in: query
-          description: Comma-separated technologies to keep (default all).
-          style: form
-          explode: false
-          schema:
-            type: array
-            items: {$ref: '#/components/schemas/Technology'}
-        - name: domain
-          in: query
-          description: Comma-separated domain ids; keeps the relations touching one of them.
-          style: form
-          explode: false
-          schema:
-            type: array
-            items: {type: string}
+          description: "The lens."
+          schema: {type: string, enum: [all, domains, systems, services, teams, message-flow], default: systems}
         - name: focus
           in: query
-          description: The application id to focus on.
+          description: "A resource `<type>:<id>` to centre on."
           schema: {type: string}
         - name: depth
           in: query
-          description: Hops around the focus (with `focus` only).
-          schema: {type: integer, minimum: 1, maximum: 4, default: 1}
+          description: "Hops around the focus."
+          schema: {type: integer, minimum: 1, maximum: 3, default: 1}
+        - name: detail
+          in: query
+          description: "Layers shown: 1-4 or `all` (default per lens)."
+          schema: {type: string, enum: ['1', '2', '3', '4', all]}
+        - name: types
+          in: query
+          description: "Comma-separated resource types to show."
+          schema: {type: string}
         - name: provenance
           in: query
-          description: Comma-separated provenances to keep (default all).
-          style: form
-          explode: false
-          schema:
-            type: array
-            items: {$ref: '#/components/schemas/Provenance'}
+          description: "Comma-separated provenances of the relationships to draw."
+          schema: {type: string}
         - name: streams
           in: query
-          description: Comma-separated event streams to keep (default both).
-          style: form
-          explode: false
-          schema:
-            type: array
-            items: {$ref: '#/components/schemas/Stream'}
+          description: "Comma-separated streams (events, analytics) of the events and channels to show."
+          schema: {type: string}
       responses:
         '200':
-          description: The graph.
+          description: "Get the architecture graph."
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Graph'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-
+  /v1/context-map:
+    get:
+      operationId: getContextMap
+      summary: "Get a system context map"
+      description: "The system context diagram (C4 level 1): the system, its actors, the systems it depends on (upstream) and those that depend on it (downstream)."
+      tags: [graph]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: system
+          in: query
+          required: true
+          description: "The system id."
+          schema: {type: string}
+      responses:
+        '200':
+          description: "Get a system context map."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContextMap'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
   /v1/impact:
     get:
       operationId: getImpact
-      summary: Analyse the impact of a change
-      description: |
-        Who depends on the target, directly (distance 1) and transitively: a provider change hits its callers, a
-        producer change hits its consumers. `target` is `application:<id>`, `event:<type>` or
-        `operation:<assetId>#<operationId>`.
+      summary: "Get the impact of a change"
+      description: "The systems that depend on the target, directly (distance 1) and transitively: the consumers of an event, the callers of a command or query, the consumers of what a channel transports, the dependents of a system, and for a service every message it provides."
       tags: [impact]
       x-pagination-exempt: view
       parameters:
@@ -464,58 +695,56 @@ paths:
         - name: target
           in: query
           required: true
-          description: The changing element.
-          schema: {type: string, pattern: '^(application|event|operation):.+$'}
+          description: "`system:<id>`, `service:<id>`, `event:<type>`, `command:<id>`, `query:<id>`, `message:<id>` or `channel:<id>`."
+          schema: {type: string}
         - name: depth
           in: query
-          description: Maximum distance.
+          description: "Hops to follow."
           schema: {type: integer, minimum: 1, maximum: 6, default: 3}
       responses:
         '200':
-          description: The impact.
+          description: "Get the impact of a change."
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Impact'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-
   /v1/findings:
     get:
       operationId: listFindings
-      summary: List findings
-      description: Drift and consistency findings of the snapshot.
+      summary: "List findings"
+      description: "The findings of the snapshot, filtered."
       tags: [findings]
       x-pagination-exempt: view
       parameters:
         - $ref: '#/components/parameters/Snapshot'
         - name: severity
           in: query
-          description: Only findings of this severity.
+          description: "Only this severity."
           schema: {$ref: '#/components/schemas/Severity'}
         - name: code
           in: query
-          description: Only findings with this code (e.g. `ORPHAN_EVENT`).
+          description: "Only this finding code."
           schema: {type: string}
-        - name: application
+        - name: system
           in: query
-          description: Only findings about this application.
+          description: "Only findings about this system id."
           schema: {type: string}
       responses:
         '200':
-          description: The findings.
+          description: "List findings."
           content:
             application/json:
               schema: {$ref: '#/components/schemas/FindingList'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
-
   /v1/search:
     get:
       operationId: search
-      summary: Search the landscape
-      description: Case-insensitive match over domain, application, event type and operation ids and labels.
+      summary: "Search"
+      description: "Resources whose id or name contains `q` (case-insensitive); exact and prefix matches first."
       tags: [search]
       x-pagination-exempt: view
       parameters:
@@ -523,11 +752,11 @@ paths:
         - name: q
           in: query
           required: true
-          description: The text to look for.
-          schema: {type: string, minLength: 1}
+          description: "The text to search for."
+          schema: {type: string}
       responses:
         '200':
-          description: The hits.
+          description: "Search."
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SearchList'}
@@ -616,26 +845,602 @@ components:
       required: [status]
       properties:
         status: {type: string, example: ok}
-
-    ApplicationKind:
-      type: string
-      enum: [bounded-context, experience, agent, platform, test-double]
-    AssetKind:
-      type: string
-      enum: [openapi, asyncapi, mcp, a2a]
-    Technology:
-      type: string
-      enum: [rest, event, mcp, a2a]
     Provenance:
       type: string
-      enum: [declared, derived, pinned]
-    Stream:
-      type: string
-      enum: [events, analytics]
+      enum: [catalog, declared, derived, pinned]
     Severity:
       type: string
       enum: [info, warning, error]
+    Technology:
+      type: string
+      enum: [rest, event, mcp, a2a]
+    ResourceType:
+      type: string
+      enum: [domain, subdomain, system, service, event, command, query, channel, flow, entity, user, team, actor]
+    ServiceKind:
+      type: string
+      enum: [api, events, mcp, a2a, web, worker]
+    Ref:
+      type: object
+      description: A pointer to one resource.
+      required: [type, id, name]
+      properties:
+        type: {$ref: '#/components/schemas/ResourceType'}
+        id: {type: string}
+        version: {type: string}
+        name: {type: string}
+    RefList:
+      type: array
+      items: {$ref: '#/components/schemas/Ref'}
+    SnapshotStats:
+      type: object
+      required: [domains, systems, services, messages, channels, flows, entities, owners, relationships, findings]
+      properties:
+        domains: {type: integer}
+        systems: {type: integer}
+        services: {type: integer}
+        messages: {type: integer}
+        channels: {type: integer}
+        flows: {type: integer}
+        entities: {type: integer}
+        owners: {type: integer}
+        relationships: {type: integer}
+        findings: {type: integer}
 
+    Owner:
+      type: object
+      required: [type, id, name]
+      properties:
+        type: {type: string, enum: [user, team]}
+        id: {type: string}
+        name: {type: string}
+        role: {type: string}
+        email: {type: string}
+        slack: {type: string}
+        members: {$ref: '#/components/schemas/RefList'}
+    OwnerList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Owner'}
+    DomainCounts:
+      type: object
+      required: [systems, services, events, commands, queries, channels, flows, findings]
+      properties:
+        systems: {type: integer}
+        services: {type: integer}
+        events: {type: integer}
+        commands: {type: integer}
+        queries: {type: integer}
+        channels: {type: integer}
+        flows: {type: integer}
+        findings: {type: integer}
+    Domain:
+      type: object
+      description: A business boundary; a subdomain carries its `parent`.
+      required: [id, name, version, subdomains, owners, counts]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        version: {type: string}
+        summary: {type: string}
+        description: {type: string}
+        parent: {$ref: '#/components/schemas/Ref'}
+        subdomains: {$ref: '#/components/schemas/RefList'}
+        owners: {$ref: '#/components/schemas/RefList'}
+        counts: {$ref: '#/components/schemas/DomainCounts'}
+    DomainList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Domain'}
+
+    Actor:
+      type: object
+      required: [id, kind, name]
+      properties:
+        id: {type: string, example: 'human:capacity-planner'}
+        kind: {type: string, enum: [human, agent]}
+        name: {type: string}
+    SystemRelationship:
+      type: object
+      required: [system, label, technologies, provenance, relationshipIds]
+      properties:
+        system: {$ref: '#/components/schemas/Ref'}
+        label: {type: string, example: calls via REST}
+        technologies:
+          type: array
+          items: {$ref: '#/components/schemas/Technology'}
+        provenance:
+          type: array
+          items: {$ref: '#/components/schemas/Provenance'}
+        relationshipIds:
+          type: array
+          items: {type: string}
+    Standard:
+      type: object
+      required: [level]
+      properties:
+        level: {type: string, enum: [bundle, catalog]}
+        bundleVersion: {type: string}
+    System:
+      type: object
+      description: One application, repository or bounded context, or an external system an interaction names.
+      required: [id, name, scope, domain, standard, owners, actors, services, entities, dependsOn, dependedOnBy, counts]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        summary: {type: string}
+        description: {type: string}
+        scope: {type: string, enum: [internal, external]}
+        kind: {type: string, enum: [bounded-context, experience, agent, platform, test-double]}
+        domain: {$ref: '#/components/schemas/Ref'}
+        subdomain: {$ref: '#/components/schemas/Ref'}
+        classification: {type: string, enum: [Core, Supporting, Generic]}
+        tier: {type: string}
+        repository: {type: string}
+        standard: {$ref: '#/components/schemas/Standard'}
+        owners: {$ref: '#/components/schemas/RefList'}
+        actors:
+          type: array
+          items: {$ref: '#/components/schemas/Actor'}
+        services: {$ref: '#/components/schemas/RefList'}
+        entities: {$ref: '#/components/schemas/RefList'}
+        dependsOn:
+          type: array
+          items: {$ref: '#/components/schemas/SystemRelationship'}
+        dependedOnBy:
+          type: array
+          items: {$ref: '#/components/schemas/SystemRelationship'}
+        counts:
+          type: object
+          required: [sends, receives, findings]
+          properties:
+            sends: {type: integer}
+            receives: {type: integer}
+            findings: {type: integer}
+    SystemList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/System'}
+
+    Specification:
+      type: object
+      required: [type, path]
+      properties:
+        type: {type: string, enum: [openapi, asyncapi, mcp, a2a]}
+        path: {type: string}
+        version: {type: string}
+    MessagePointer:
+      type: object
+      required: [message, provenance]
+      properties:
+        message: {$ref: '#/components/schemas/Ref'}
+        channel: {$ref: '#/components/schemas/Ref'}
+        provenance:
+          type: array
+          items: {$ref: '#/components/schemas/Provenance'}
+    Service:
+      type: object
+      description: A deployable or implementation component inside a system.
+      required: [id, name, version, kind, system, domain, specifications, owners, sends, receives, badges]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        version: {type: string}
+        versions:
+          type: array
+          items: {type: string}
+        kind: {$ref: '#/components/schemas/ServiceKind'}
+        system: {$ref: '#/components/schemas/Ref'}
+        domain: {$ref: '#/components/schemas/Ref'}
+        summary: {type: string}
+        exposure: {type: string, enum: [kong, kafka, agent-router, web-gateway, internal]}
+        specifications:
+          type: array
+          items: {$ref: '#/components/schemas/Specification'}
+        owners: {$ref: '#/components/schemas/RefList'}
+        sends:
+          type: array
+          items: {$ref: '#/components/schemas/MessagePointer'}
+        receives:
+          type: array
+          items: {$ref: '#/components/schemas/MessagePointer'}
+        badges:
+          type: array
+          items: {type: string}
+        catalogUrl: {type: string}
+    ServiceList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Service'}
+
+    MessageKind:
+      type: string
+      enum: [event, command, query]
+    HTTPOperation:
+      type: object
+      required: [method, path, operationId]
+      properties:
+        method: {type: string}
+        path: {type: string}
+        operationId: {type: string}
+    Message:
+      type: object
+      description: An event, a command or a query. Lists omit `schema`.
+      required: [id, kind, name, version, versions, system, service, domain, channels, producers, consumers, triggers,
+        triggeredBy, flows, owners]
+      properties:
+        id: {type: string}
+        kind: {$ref: '#/components/schemas/MessageKind'}
+        catalogId: {type: string}
+        catalogKind: {$ref: '#/components/schemas/MessageKind'}
+        name: {type: string}
+        version: {type: string}
+        versions:
+          type: array
+          items: {type: string}
+        summary: {type: string}
+        description: {type: string}
+        system: {$ref: '#/components/schemas/Ref'}
+        service: {$ref: '#/components/schemas/Ref'}
+        domain: {$ref: '#/components/schemas/Ref'}
+        entity: {$ref: '#/components/schemas/Ref'}
+        channels: {$ref: '#/components/schemas/RefList'}
+        stream: {type: string, enum: [events, analytics]}
+        http: {$ref: '#/components/schemas/HTTPOperation'}
+        schema:
+          type: object
+          additionalProperties: true
+        noConsumerReason: {type: string}
+        producers: {$ref: '#/components/schemas/RefList'}
+        consumers: {$ref: '#/components/schemas/RefList'}
+        triggers: {$ref: '#/components/schemas/RefList'}
+        triggeredBy: {$ref: '#/components/schemas/RefList'}
+        flows: {$ref: '#/components/schemas/RefList'}
+        owners: {$ref: '#/components/schemas/RefList'}
+        catalogUrl: {type: string}
+    MessageList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Message'}
+
+    Channel:
+      type: object
+      description: A Kafka topic and the messages it transports. `owner` is the system that publishes on it, when known.
+      required: [id, name, address, protocol, stream, messages, producers, consumers]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        address: {type: string}
+        protocol: {type: string, enum: [kafka]}
+        stream: {type: string, enum: [events, analytics]}
+        owner: {$ref: '#/components/schemas/Ref'}
+        messages: {$ref: '#/components/schemas/RefList'}
+        producers: {$ref: '#/components/schemas/RefList'}
+        consumers: {$ref: '#/components/schemas/RefList'}
+    ChannelList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Channel'}
+
+    FlowStep:
+      type: object
+      description: >-
+        One step of a flow, titled in business language ("Exception Management publishes ExceptionOpened",
+        "Exception Management handles StockHeld (OpenOrTouchException)", "Receiving clerk calls close a receipt
+        on Inbound Receiving"). A derived flow has one step per fact; fan-in and fan-out are in next.
+        `system` is the system that performs the step (absent for a person's or an agent's step).
+      required: [id, title, next]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        useCase:
+          type: string
+          description: The use case(s) the step runs or that publish its message, comma-separated.
+        system: {$ref: '#/components/schemas/Ref'}
+        actor:
+          type: object
+          required: [kind, name]
+          properties:
+            kind: {type: string, enum: [human, agent, system]}
+            name: {type: string}
+        resource: {$ref: '#/components/schemas/Ref'}
+        next:
+          type: array
+          items:
+            type: object
+            required: [stepId]
+            properties:
+              stepId: {type: string}
+              label: {type: string}
+    Flow:
+      type: object
+      description: A business workflow, derived from the bundles' business processes or authored in the catalog.
+      required: [id, name, source, domains, systems, steps, resources, owners]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        summary: {type: string}
+        source: {type: string, enum: [catalog, derived]}
+        process: {type: string}
+        capability: {type: string}
+        domains: {$ref: '#/components/schemas/RefList'}
+        systems: {$ref: '#/components/schemas/RefList'}
+        steps:
+          type: array
+          items: {$ref: '#/components/schemas/FlowStep'}
+        resources: {$ref: '#/components/schemas/RefList'}
+        owners: {$ref: '#/components/schemas/RefList'}
+    FlowList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Flow'}
+
+    Entity:
+      type: object
+      required: [id, name, system, domain, messages]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        system: {$ref: '#/components/schemas/Ref'}
+        domain: {$ref: '#/components/schemas/Ref'}
+        messages: {$ref: '#/components/schemas/RefList'}
+    EntityList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Entity'}
+
+    RelationshipType:
+      type: string
+      enum: [sends, receives, transports, contains, owns, triggers, dependsOn]
+    Relationship:
+      type: object
+      required: [id, type, from, to, provenance, evidence]
+      properties:
+        id: {type: string}
+        type: {$ref: '#/components/schemas/RelationshipType'}
+        from: {$ref: '#/components/schemas/Ref'}
+        to: {$ref: '#/components/schemas/Ref'}
+        channel: {$ref: '#/components/schemas/Ref'}
+        technology: {$ref: '#/components/schemas/Technology'}
+        label: {type: string}
+        provenance:
+          type: array
+          items: {$ref: '#/components/schemas/Provenance'}
+        business: {$ref: '#/components/schemas/Business'}
+        evidence:
+          type: array
+          items: {$ref: '#/components/schemas/Evidence'}
+    ResourcesRow:
+      type: object
+      required: [resource, relationship, direction, provenance, relationshipId]
+      properties:
+        resource: {$ref: '#/components/schemas/Ref'}
+        relationship:
+          type: string
+          enum: [Produces, Consumes, Produces & consumes, Transports, Appears in, Triggers, Triggered by, Contains,
+            Contained in, Owns, Owned by, Depends on, Depended on by]
+        direction: {type: string, enum: [inbound, outbound]}
+        provenance:
+          type: array
+          items: {$ref: '#/components/schemas/Provenance'}
+        relationshipId: {type: string}
+    ResourcesTable:
+      type: object
+      required: [snapshot, resource, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        resource: {$ref: '#/components/schemas/Ref'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ResourcesRow'}
+
+    GraphNode:
+      type: object
+      required: [id, ref, metrics, findings]
+      properties:
+        id: {type: string, example: 'system:inventory-storage'}
+        ref: {$ref: '#/components/schemas/Ref'}
+        parent: {type: string}
+        domainId: {type: string}
+        systemId: {type: string}
+        metrics:
+          type: object
+          required: [inbound, outbound, rank]
+          properties:
+            inbound: {type: integer}
+            outbound: {type: integer}
+            rank: {type: integer}
+        findings: {type: integer}
+    GraphEdge:
+      type: object
+      required: [id, from, to, type, provenance, weight, relationshipIds]
+      properties:
+        id: {type: string}
+        from: {type: string}
+        to: {type: string}
+        type: {$ref: '#/components/schemas/RelationshipType'}
+        technology: {type: string}
+        provenance:
+          type: array
+          items: {$ref: '#/components/schemas/Provenance'}
+        weight: {type: integer}
+        relationshipIds:
+          type: array
+          items: {type: string}
+        label: {type: string}
+    Graph:
+      type: object
+      required: [snapshot, lens, nodes, edges]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        lens: {type: string, enum: [all, domains, systems, services, teams, message-flow]}
+        focus: {$ref: '#/components/schemas/Ref'}
+        breadcrumb: {$ref: '#/components/schemas/RefList'}
+        nodes:
+          type: array
+          items: {$ref: '#/components/schemas/GraphNode'}
+        edges:
+          type: array
+          items: {$ref: '#/components/schemas/GraphEdge'}
+    ContextMap:
+      type: object
+      required: [snapshot, system, actors, upstream, downstream]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        system: {$ref: '#/components/schemas/Ref'}
+        actors:
+          type: array
+          items: {$ref: '#/components/schemas/Actor'}
+        upstream:
+          type: array
+          items: {$ref: '#/components/schemas/SystemRelationship'}
+        downstream:
+          type: array
+          items: {$ref: '#/components/schemas/SystemRelationship'}
+
+    Affected:
+      type: object
+      required: [resource, distance, path, technologies, relationshipIds]
+      properties:
+        resource: {$ref: '#/components/schemas/Ref'}
+        distance: {type: integer}
+        path: {$ref: '#/components/schemas/RefList'}
+        technologies:
+          type: array
+          items: {type: string}
+        relationshipIds:
+          type: array
+          items: {type: string}
+    Impact:
+      type: object
+      required: [snapshot, target, affected, relationships]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        target: {$ref: '#/components/schemas/Ref'}
+        affected:
+          type: array
+          items: {$ref: '#/components/schemas/Affected'}
+        relationships:
+          type: array
+          items: {$ref: '#/components/schemas/Relationship'}
+
+    Finding:
+      type: object
+      required: [id, code, severity, subject, message, evidence]
+      properties:
+        id: {type: string}
+        code: {type: string, example: CATALOG_DRIFT}
+        severity: {$ref: '#/components/schemas/Severity'}
+        subject: {$ref: '#/components/schemas/Ref'}
+        system: {$ref: '#/components/schemas/Ref'}
+        message: {type: string}
+        evidence:
+          type: array
+          items: {$ref: '#/components/schemas/Evidence'}
+    FindingList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Finding'}
+
+    Changes:
+      type: object
+      required: [added, removed, changed]
+      properties:
+        added:
+          type: array
+          items: {type: string}
+        removed:
+          type: array
+          items: {type: string}
+        changed:
+          type: array
+          items: {type: string}
+    SnapshotDiff:
+      type: object
+      required: [from, to, domains, systems, services, messages, channels, flows, relationships, findings]
+      properties:
+        from: {$ref: '#/components/schemas/SnapshotRef'}
+        to: {$ref: '#/components/schemas/SnapshotRef'}
+        domains: {$ref: '#/components/schemas/Changes'}
+        systems: {$ref: '#/components/schemas/Changes'}
+        services: {$ref: '#/components/schemas/Changes'}
+        messages: {$ref: '#/components/schemas/Changes'}
+        channels: {$ref: '#/components/schemas/Changes'}
+        flows: {$ref: '#/components/schemas/Changes'}
+        relationships:
+          type: object
+          required: [added, removed]
+          properties:
+            added:
+              type: array
+              items: {$ref: '#/components/schemas/Relationship'}
+            removed:
+              type: array
+              items: {$ref: '#/components/schemas/Relationship'}
+        findings:
+          type: object
+          required: [opened, resolved]
+          properties:
+            opened:
+              type: array
+              items: {$ref: '#/components/schemas/Finding'}
+            resolved:
+              type: array
+              items: {$ref: '#/components/schemas/Finding'}
+
+    SearchHit:
+      type: object
+      required: [type, id, label, domainId]
+      properties:
+        type: {$ref: '#/components/schemas/ResourceType'}
+        id: {type: string}
+        label: {type: string}
+        domainId: {type: string}
+        systemId: {type: string}
+    SearchList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SearchHit'}
     Source:
       type: object
       required: [kind, repository]
@@ -655,17 +1460,6 @@ components:
         sources:
           type: array
           items: {$ref: '#/components/schemas/Source'}
-    SnapshotStats:
-      type: object
-      required: [domains, applications, assets, operations, eventTypes, relations, findings]
-      properties:
-        domains: {type: integer}
-        applications: {type: integer}
-        assets: {type: integer}
-        operations: {type: integer}
-        eventTypes: {type: integer}
-        relations: {type: integer}
-        findings: {type: integer}
     Snapshot:
       type: object
       required: [id, sources, status, requestedAt]
@@ -706,145 +1500,6 @@ components:
         version: {type: string}
         sha256: {type: string}
         receivedAt: {type: string, format: date-time}
-
-    Domain:
-      type: object
-      required: [id, name, summary, applicationCount, eventTypeCount]
-      properties:
-        id: {type: string}
-        name: {type: string}
-        summary: {type: string}
-        description: {type: string}
-        typeOrg: {type: string, enum: [warehouse, retailnetwork]}
-        applicationCount: {type: integer}
-        eventTypeCount: {type: integer}
-    DomainDetail:
-      allOf:
-        - $ref: '#/components/schemas/Domain'
-        - type: object
-          required: [applications, inbound, outbound]
-          properties:
-            applications:
-              type: array
-              items: {$ref: '#/components/schemas/ApplicationSummary'}
-            inbound: {type: integer, description: Relations from another domain into this one.}
-            outbound: {type: integer, description: Relations from this domain into another one.}
-    DomainList:
-      type: object
-      required: [snapshot, items]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        items:
-          type: array
-          items: {$ref: '#/components/schemas/Domain'}
-
-    StandardLevel:
-      type: object
-      required: [level]
-      properties:
-        level: {type: string, enum: [bundle, catalog]}
-        bundleVersion: {type: string}
-    ApplicationCounts:
-      type: object
-      required: [publishes, consumes, inbound, outbound, findings]
-      properties:
-        publishes: {type: integer}
-        consumes: {type: integer}
-        inbound: {type: integer}
-        outbound: {type: integer}
-        findings: {type: integer}
-    ApplicationSummary:
-      type: object
-      required: [id, name, kind, domainId, repository, tags, assetKinds, standard, counts]
-      properties:
-        id: {type: string}
-        name: {type: string}
-        kind: {$ref: '#/components/schemas/ApplicationKind'}
-        domainId: {type: string}
-        classification: {type: string, enum: [Core, Supporting, Generic]}
-        tier: {type: string}
-        purpose: {type: string}
-        repository: {type: string}
-        tags:
-          type: array
-          items: {type: string}
-        assetKinds:
-          type: array
-          items: {$ref: '#/components/schemas/AssetKind'}
-        standard: {$ref: '#/components/schemas/StandardLevel'}
-        counts: {$ref: '#/components/schemas/ApplicationCounts'}
-    ApplicationDetail:
-      allOf:
-        - $ref: '#/components/schemas/ApplicationSummary'
-        - type: object
-          required: [owners, publishes, assets, outbound, inbound, eventsPublished, eventsConsumed, findings]
-          properties:
-            description: {type: string}
-            owners:
-              type: array
-              items: {type: string}
-            publishes:
-              type: array
-              description: The channels the application owns.
-              items: {type: string}
-            assets:
-              type: array
-              items: {$ref: '#/components/schemas/Asset'}
-            outbound:
-              type: array
-              items: {$ref: '#/components/schemas/Relation'}
-            inbound:
-              type: array
-              items: {$ref: '#/components/schemas/Relation'}
-            eventsPublished:
-              type: array
-              items: {$ref: '#/components/schemas/EventSummary'}
-            eventsConsumed:
-              type: array
-              items: {$ref: '#/components/schemas/EventSummary'}
-            findings:
-              type: array
-              items: {$ref: '#/components/schemas/Finding'}
-    ApplicationList:
-      type: object
-      required: [snapshot, items]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        items:
-          type: array
-          items: {$ref: '#/components/schemas/ApplicationSummary'}
-
-    Operation:
-      type: object
-      required: [id, kind]
-      properties:
-        id: {type: string}
-        kind: {type: string, enum: [http, event-send, event-receive, mcp-tool, mcp-resource, mcp-prompt, a2a-skill]}
-        summary: {type: string}
-        method: {type: string}
-        path: {type: string}
-        channel: {type: string}
-        eventTypes:
-          type: array
-          items: {type: string}
-        effect: {type: string, enum: [read, write]}
-        authority: {type: string}
-    Asset:
-      type: object
-      required: [id, kind, documents, operations]
-      properties:
-        id: {type: string, example: inventory-storage/openapi}
-        kind: {$ref: '#/components/schemas/AssetKind'}
-        version: {type: string}
-        specVersion: {type: string}
-        exposure: {type: string}
-        documents:
-          type: array
-          items: {type: string}
-        operations:
-          type: array
-          items: {$ref: '#/components/schemas/Operation'}
-
     Trigger:
       type: object
       required: [kind, ref, actor]
@@ -877,254 +1532,3 @@ components:
         commit: {type: string}
         path: {type: string}
         note: {type: string}
-    RelationOperation:
-      type: object
-      required: [assetId]
-      properties:
-        assetId: {type: string}
-        operationId: {type: string}
-        method: {type: string}
-        path: {type: string}
-        channel: {type: string}
-        eventTypes:
-          type: array
-          items: {type: string}
-    Relation:
-      type: object
-      required: [id, kind, technology, from, to, operation, provenance, evidence]
-      properties:
-        id: {type: string}
-        kind: {type: string, enum: [interaction, subscription]}
-        technology: {$ref: '#/components/schemas/Technology'}
-        from: {type: string}
-        to: {type: string}
-        operation: {$ref: '#/components/schemas/RelationOperation'}
-        provenance: {$ref: '#/components/schemas/Provenance'}
-        business: {$ref: '#/components/schemas/Business'}
-        evidence:
-          type: array
-          items: {$ref: '#/components/schemas/Evidence'}
-    RelationList:
-      type: object
-      required: [snapshot, items]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        items:
-          type: array
-          items: {$ref: '#/components/schemas/Relation'}
-
-    EventSummary:
-      type: object
-      required: [type, name, entity, domainId, producerId, channel, stream, consumerIds]
-      properties:
-        type: {type: string}
-        name: {type: string}
-        entity: {type: string}
-        domainId: {type: string}
-        producerId: {type: string}
-        channel: {type: string}
-        stream: {$ref: '#/components/schemas/Stream'}
-        consumerIds:
-          type: array
-          items: {type: string}
-        noConsumerReason: {type: string}
-        summary: {type: string}
-    EventDetail:
-      allOf:
-        - $ref: '#/components/schemas/EventSummary'
-        - type: object
-          required: [subscriptions]
-          properties:
-            version: {type: string}
-            description: {type: string}
-            schema:
-              type: object
-              description: The message payload schema as declared by the producer.
-              additionalProperties: true
-            subscriptions:
-              type: array
-              items: {$ref: '#/components/schemas/Relation'}
-    EventList:
-      type: object
-      required: [snapshot, items]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        items:
-          type: array
-          items: {$ref: '#/components/schemas/EventSummary'}
-
-    GraphMetrics:
-      type: object
-      required: [inbound, outbound, rank]
-      properties:
-        inbound: {type: integer}
-        outbound: {type: integer}
-        rank: {type: integer}
-    GraphNode:
-      type: object
-      required: [id, type, label, metrics, findings]
-      properties:
-        id: {type: string}
-        type: {type: string, enum: [domain, application, event]}
-        label: {type: string}
-        parent: {type: string}
-        domainId: {type: string}
-        kind: {type: string}
-        classification: {type: string}
-        metrics: {$ref: '#/components/schemas/GraphMetrics'}
-        findings: {type: integer}
-    GraphEdge:
-      type: object
-      required: [id, from, to, technology, provenance, weight, relationIds]
-      properties:
-        id: {type: string}
-        from: {type: string}
-        to: {type: string}
-        technology: {$ref: '#/components/schemas/Technology'}
-        provenance:
-          type: array
-          items: {$ref: '#/components/schemas/Provenance'}
-        weight: {type: integer}
-        relationIds:
-          type: array
-          items: {type: string}
-        label: {type: string}
-    Graph:
-      type: object
-      required: [snapshot, nodes, edges]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        nodes:
-          type: array
-          items: {$ref: '#/components/schemas/GraphNode'}
-        edges:
-          type: array
-          items: {$ref: '#/components/schemas/GraphEdge'}
-
-    ImpactTarget:
-      type: object
-      required: [type, id]
-      properties:
-        type: {type: string, enum: [application, event, operation]}
-        id: {type: string}
-    Affected:
-      type: object
-      required: [applicationId, distance, path, technologies, relationIds]
-      properties:
-        applicationId: {type: string}
-        distance: {type: integer}
-        path:
-          type: array
-          items: {type: string}
-        technologies:
-          type: array
-          items: {type: string}
-        relationIds:
-          type: array
-          items: {type: string}
-    Impact:
-      type: object
-      required: [snapshot, target, affected, relations]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        target: {$ref: '#/components/schemas/ImpactTarget'}
-        affected:
-          type: array
-          items: {$ref: '#/components/schemas/Affected'}
-        relations:
-          type: array
-          items: {$ref: '#/components/schemas/Relation'}
-
-    Finding:
-      type: object
-      required: [id, code, severity, subjectType, subjectId, message, evidence]
-      properties:
-        id: {type: string}
-        code: {type: string}
-        severity: {$ref: '#/components/schemas/Severity'}
-        subjectType: {type: string, enum: [application, event, relation, channel]}
-        subjectId: {type: string}
-        applicationId: {type: string}
-        message: {type: string}
-        evidence:
-          type: array
-          items: {$ref: '#/components/schemas/Evidence'}
-    FindingList:
-      type: object
-      required: [snapshot, items]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        items:
-          type: array
-          items: {$ref: '#/components/schemas/Finding'}
-
-    ApplicationChanges:
-      type: object
-      required: [added, removed, changed]
-      properties:
-        added:
-          type: array
-          items: {type: string}
-        removed:
-          type: array
-          items: {type: string}
-        changed:
-          type: array
-          items: {type: string}
-    EventTypeChanges:
-      type: object
-      required: [added, removed]
-      properties:
-        added:
-          type: array
-          items: {type: string}
-        removed:
-          type: array
-          items: {type: string}
-    RelationChanges:
-      type: object
-      required: [added, removed]
-      properties:
-        added:
-          type: array
-          items: {$ref: '#/components/schemas/Relation'}
-        removed:
-          type: array
-          items: {$ref: '#/components/schemas/Relation'}
-    FindingChanges:
-      type: object
-      required: [opened, resolved]
-      properties:
-        opened:
-          type: array
-          items: {$ref: '#/components/schemas/Finding'}
-        resolved:
-          type: array
-          items: {$ref: '#/components/schemas/Finding'}
-    SnapshotDiff:
-      type: object
-      required: [from, to, applications, eventTypes, relations, findings]
-      properties:
-        from: {$ref: '#/components/schemas/SnapshotRef'}
-        to: {$ref: '#/components/schemas/SnapshotRef'}
-        applications: {$ref: '#/components/schemas/ApplicationChanges'}
-        eventTypes: {$ref: '#/components/schemas/EventTypeChanges'}
-        relations: {$ref: '#/components/schemas/RelationChanges'}
-        findings: {$ref: '#/components/schemas/FindingChanges'}
-
-    SearchHit:
-      type: object
-      required: [type, id, label, domainId]
-      properties:
-        type: {type: string, enum: [domain, application, event, operation]}
-        id: {type: string}
-        label: {type: string}
-        domainId: {type: string}
-    SearchList:
-      type: object
-      required: [snapshot, items]
-      properties:
-        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
-        items:
-          type: array
-          items: {$ref: '#/components/schemas/SearchHit'}

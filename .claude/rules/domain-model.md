@@ -1,48 +1,56 @@
 # Domain model: ubiquitous language, aggregates, events, use cases
 
 Decisions behind this model: docs/adr/0001 (bounded context), 0002 (sources and derivation rules),
-0003 (snapshot persistence and import queue).
+0003 (snapshot persistence and import queue), 0004 (the fleet in EventCatalog's primitives).
 
-## Ubiquitous Language (use these exact names)
+## Ubiquitous Language (EventCatalog's names, plus Snapshot, Provenance, Finding, Impact)
 
-- **Landscape**: the whole design-time architecture as of one Snapshot. Built only by
-  `landscape.Build` from the Inputs; immutable once its snapshot completed.
 - **Snapshot**: one import of every source. States `pending -> importing -> completed | failed`;
-  carries the Sources (repo, ref, resolved commit, path, bundle version) and the Stats. `latest` = the
-  newest completed snapshot.
+  carries the Sources (repo, ref, resolved commit, path, bundle version) and the Stats (domains,
+  systems, services, messages, channels, flows, entities, owners, relationships, findings). `latest`
+  = the newest completed snapshot.
 - **Source**: one fetched input: `ecosystem`, `system-bundle` (a repo's highest-SemVer `system/<v>/`),
   `pinned-contracts` (`contracts/pinned.json`) or `pushed-bundle` (POST /v1/system-bundles).
-- **Domain**: an EventCatalog subdomain (wms, wes, retail-network, storefront) or a registry domain
-  (operator-experience, platform); carries its CloudEvents type org (warehouse | retailnetwork).
-- **Application**: id == repo name; kind bounded-context | experience | agent | platform | test-double.
-  Standard level `bundle` (described by a System Assets bundle, version recorded) or `catalog`.
-  Classification is always one of Core, Supporting, Generic (`landscape.Classification`).
-- **Asset**: `<app>/<kind>` (openapi, openapi-<name>, asyncapi, mcp, a2a) with version, spec version and
-  exposure (kong | kafka | agent-router). A bundle replaces the catalogue's assets of its application.
-- **Operation**: something invocable on an asset: http, event-send, event-receive, mcp-tool,
-  mcp-resource, mcp-prompt, a2a-skill; effect read|write and authority L1..L4 where declared.
-- **EventType**: a CloudEvents `type`; its producer owns the channel it is declared on (AsyncAPI 3
-  `address ?? key`, the ecosystem orphan sensor's rule); stream events | analytics.
-- **Relation**: one directed edge, `from -> to` in FLOW direction (caller -> provider; producer ->
-  consumer); kind `interaction` or `subscription`; technology rest | event | mcp | a2a.
-- **Provenance**: `declared` (a bundle's interactions.yaml), `derived` (the ecosystem AsyncAPI copies),
-  `pinned` (a consumer's contracts/pinned.json). Relations of different provenance stay separate; the
-  graph merges them into one edge carrying every provenance.
-- **Evidence**: the repository, commit, path (and note) that prove a relation or a finding.
-- **Finding**: a drift fact (code, severity info|warning|error, subject, message, evidence) computed by
-  `finding.Evaluate` at the end of an import and stored with the snapshot.
-- **Impact**: who depends on a target (application, event type, operation), with distance and path:
-  request edges are walked backwards (a provider change hits its callers), event edges forwards.
+- **Landscape** (`internal/domain/landscape`): the derivation layer (ADR 0002): applications, assets,
+  operations, CloudEvents types and relations, built by `landscape.Build` from the Inputs. It feeds
+  the fleet model and is not served.
+- **Fleet model** (`internal/domain/fleet`, `fleet.Build`): what every read answers from.
+  - **Domain**: a business boundary (wms, wes, retail-network, storefront, operator-experience,
+    platform); a **subdomain** is a Domain with a `parent`.
+  - **System**: one application / repository / bounded context (id = repo name), scope `internal`, or
+    `external` (outside the fleet, named by an interaction). Classification, tier, standard level
+    (`bundle` with its version, or `catalog`), owners, actors, services, entities, dependsOn.
+  - **Service**: a component inside a system: `api` (REST), `events`, `mcp`, `a2a`, `web`, `worker`.
+    The catalog pair `<ctx>` / `<ctx>-api` = system `<ctx>` with services `<ctx>` and `<ctx>-api`.
+  - **Message**: `event` (id = CloudEvents type, `catalogId` = the catalog's id), `command` or
+    `query`. REST by HTTP method (GET/HEAD/OPTIONS = query), MCP/A2A by effect (read = query);
+    `catalogKind` when the catalog files it otherwise.
+  - **Channel**: a Kafka topic (address, stream events | analytics, owner system) and the messages it
+    transports.
+  - **Flow**: a business workflow of steps (actor, resource, next with labels), `derived` from the
+    bundles' `business.process` or authored in the catalog.
+  - **Entity**: `<system>.<entity>` from the CloudEvents type's entity segment.
+  - **Owner**: a user or team of the catalog. **Actor**: `human:<role>` or `agent:<name>` from the
+    bundles' triggers.
+  - **Relationship**: `sends`, `receives`, `transports`, `contains`, `owns`, `triggers`, `dependsOn`
+    (system -> system per technology). ONE relationship per fact, with every **Provenance** that
+    proves it (`catalog`, `declared`, `derived`, `pinned`) and the **Evidence** (repository, commit,
+    path, note) of each.
+- **Finding**: a drift fact (code, severity info|warning|error, subject Ref, system, message,
+  evidence) computed at the end of an import and stored with the snapshot.
+- **Impact**: the systems that depend on a target (system, service, event, command, query, channel),
+  with distance, path, technologies and the relationships that reach them.
+- **Lens**: a projection of the architecture graph: `all`, `domains`, `systems` (default),
+  `services`, `teams`, `message-flow`; `detail` = how many layers out from the lens hubs.
 
 ## Aggregates
 
 - **Snapshot** (`internal/domain/snapshot`): the only aggregate. It guards its lifecycle (a completed
   or failed snapshot never changes state again), requires sources and stats to complete and a reason to
   fail, and normalises every instant to UTC microseconds (PostgreSQL precision).
-- **Landscape** (`internal/domain/landscape`) is a value built in one pass and persisted with its
-  snapshot; it is never edited, so it needs no aggregate boundary of its own. Its pure services:
-  `Build` (derivation), `Graph` (projection: granularity, filters, focus, depth, rank), `Impact`,
-  `Diff`.
+- **Fleet model** is a value built in one pass and persisted with its snapshot; it is never edited,
+  so it needs no aggregate boundary of its own. Its pure services over a `fleet.Index`: `Graph`,
+  `Resources`, `ContextMapOf`, `ImpactOf`, `Search`, and `DiffOf` between two models.
 - **Pushed bundle** (`internal/domain/bundle`): a validated, immutable `(application, version)` bundle
   with its sha256; one version is never replaced.
 
@@ -50,23 +58,26 @@ Decisions behind this model: docs/adr/0001 (bounded context), 0002 (sources and 
 
 None. The service publishes and consumes no events in v1 (ADR 0001, no Kafka).
 
-## Finding rules (`internal/domain/finding`, table-driven)
+## Finding rules
 
-ORPHAN_EVENT, ORPHAN_EVENT_REASONED, DANGLING_SUBSCRIPTION, CROSS_ORG_EVENT, MISSING_BUNDLE,
-UNDECLARED_DEPENDENCY, UNRESOLVED_INTERACTION, FORBIDDEN_SIBLING_CALL. Each rule's trigger and
-severity: ADR 0002.
+- Landscape (`internal/domain/finding`, table-driven, ADR 0002): ORPHAN_EVENT, ORPHAN_EVENT_REASONED,
+  DANGLING_SUBSCRIPTION, CROSS_ORG_EVENT, MISSING_BUNDLE, UNDECLARED_DEPENDENCY,
+  UNRESOLVED_INTERACTION, FORBIDDEN_SIBLING_CALL.
+- Fleet (`internal/domain/fleet/findings.go`, ADR 0004): CATALOG_KIND_MISMATCH (once per service),
+  CATALOG_DRIFT (once per catalogued system with contracts), UNOWNED_RESOURCE.
 
 ## Key use cases (internal/application/usecases)
 
 - `RequestImport` / `ScheduleImport`: queue a snapshot (idempotent on Idempotency-Key; one active
   import at a time; the periodic one when IMPORT_INTERVAL elapsed). Port: SnapshotRepository.
 - `RunNextImport`: claim the oldest pending snapshot (FOR UPDATE SKIP LOCKED), fetch every source
-  (SourceFetcher, BundleStore, ApplicationRegistry), build the landscape, evaluate the findings and
-  persist all of it in ONE transaction (`SaveCompleted`); prune beyond retention. A fetch error fails the
-  snapshot and keeps the previous one as `latest`.
+  (SourceFetcher, BundleStore, ApplicationRegistry), build the landscape, evaluate its findings,
+  project the fleet model and persist all of it in ONE transaction (`SaveCompleted`); prune beyond
+  retention. A fetch error fails the snapshot and keeps the previous one as `latest`.
 - `FailStale`: fail imports a crashed replica left `importing` for longer than StaleAfter (30m).
 - `PushBundle`: validate and store a System Assets bundle (BundleStore), idempotent on its key.
-- Reads, all over one named snapshot through LandscapeReader (cached per snapshot id):
-  `ListSnapshots`, `GetSnapshot`, `Diff`, `ListDomains`, `GetDomain`, `ListApplications`,
-  `GetApplication`, `ListEvents`, `GetEvent`, `ListRelations`, `Graph`, `Impact`, `ListFindings`,
-  `Search`.
+- Reads, all over one named snapshot through ModelReader (indexed and cached per snapshot id):
+  `ListSnapshots`, `GetSnapshot`, `Diff`, `ListDomains`/`GetDomain`, `ListSystems`/`GetSystem`,
+  `ListServices`/`GetService`, `ListMessages`/`GetMessage`, `ListChannels`/`GetChannel`,
+  `ListFlows`/`GetFlow`, `ListEntities`/`GetEntity`, `ListOwners`/`GetOwner`, `Resources`,
+  `Graph`, `ContextMap`, `Impact`, `ListFindings`, `Search`.

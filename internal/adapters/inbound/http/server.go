@@ -95,24 +95,22 @@ func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
 	}
 	h := &Handler{svc: svc, ping: ping, log: log, mux: http.NewServeMux()}
 	routes := map[string]http.HandlerFunc{
-		"GET /healthz":                         h.health,
-		"GET /readyz":                          h.ready,
-		"GET /v1/snapshots":                    h.listSnapshots,
-		"POST /v1/snapshots":                   h.requestSnapshot,
-		"GET /v1/snapshots/{snapshotId}":       h.getSnapshot,
-		"GET /v1/snapshots/{snapshotId}/diff":  h.diffSnapshot,
-		"POST /v1/system-bundles":              h.pushBundle,
-		"GET /v1/domains":                      h.listDomains,
-		"GET /v1/domains/{domainId}":           h.getDomain,
-		"GET /v1/applications":                 h.listApplications,
-		"GET /v1/applications/{applicationId}": h.getApplication,
-		"GET /v1/events":                       h.listEvents,
-		"GET /v1/events/{eventType}":           h.getEvent,
-		"GET /v1/relations":                    h.listRelations,
-		"GET /v1/graph":                        h.graph,
-		"GET /v1/impact":                       h.impact,
-		"GET /v1/findings":                     h.listFindings,
-		"GET /v1/search":                       h.search,
+		"GET /healthz":                          h.health,
+		"GET /readyz":                           h.ready,
+		"GET /v1/snapshots":                     h.listSnapshots,
+		"POST /v1/snapshots":                    h.requestSnapshot,
+		"GET /v1/snapshots/{snapshotId}":        h.getSnapshot,
+		"GET /v1/snapshots/{snapshotId}/diff":   h.diffSnapshot,
+		"POST /v1/system-bundles":               h.pushBundle,
+		"GET /v1/resources/{type}/{resourceId}": h.read(h.resources),
+		"GET /v1/graph":                         h.read(h.graph),
+		"GET /v1/context-map":                   h.read(h.contextMap),
+		"GET /v1/impact":                        h.read(h.impact),
+		"GET /v1/findings":                      h.read(h.listFindings),
+		"GET /v1/search":                        h.read(h.search),
+	}
+	for pattern, fn := range h.collectionRoutes() {
+		routes[pattern] = fn
 	}
 	for pattern, fn := range routes {
 		h.mux.HandleFunc(pattern, fn)

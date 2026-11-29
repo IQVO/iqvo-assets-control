@@ -220,7 +220,7 @@ func (r *Snapshots) StaleImporting(ctx context.Context, before time.Time) ([]*sn
 }
 
 // Prune keeps the newest keep completed snapshots and removes older completed and failed ones
-// (their landscapes go with them, ON DELETE CASCADE).
+// (their fleet models go with them, ON DELETE CASCADE).
 func (r *Snapshots) Prune(ctx context.Context, keep int) (int, error) {
 	tag, err := r.pool.Exec(ctx, `WITH kept AS (
 			SELECT id, completed_at FROM snapshots WHERE status = 'completed' ORDER BY completed_at DESC, seq DESC LIMIT $1

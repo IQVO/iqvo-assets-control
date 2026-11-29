@@ -48,13 +48,16 @@ type Source struct {
 
 // Stats counts what a completed snapshot holds.
 type Stats struct {
-	Domains      int `json:"domains"`
-	Applications int `json:"applications"`
-	Assets       int `json:"assets"`
-	Operations   int `json:"operations"`
-	EventTypes   int `json:"eventTypes"`
-	Relations    int `json:"relations"`
-	Findings     int `json:"findings"`
+	Domains       int `json:"domains"`
+	Systems       int `json:"systems"`
+	Services      int `json:"services"`
+	Messages      int `json:"messages"`
+	Channels      int `json:"channels"`
+	Flows         int `json:"flows"`
+	Entities      int `json:"entities"`
+	Owners        int `json:"owners"`
+	Relationships int `json:"relationships"`
+	Findings      int `json:"findings"`
 }
 
 // Snapshot is the aggregate root.

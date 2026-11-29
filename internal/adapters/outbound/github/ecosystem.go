@@ -29,8 +29,9 @@ var (
 var ErrNoCatalog = errors.New("the ecosystem tarball has no catalog.contexts.mjs")
 
 // ReadEcosystem reads an ecosystem repository tarball (GitHub's tar.gz with one top-level folder)
-// into the decoded inputs of an import: the evaluated catalog, every spec copy and the
-// no-consumer allowlist.
+// into the decoded inputs of an import: the evaluated catalog, every spec copy, the no-consumer
+// allowlist and the front matter of every EventCatalog resource file (read as a stream; the
+// Markdown bodies and the schema files next to them are skipped).
 func ReadEcosystem(r io.Reader, repository, ref, commit string) (landscape.Ecosystem, error) {
 	eco := landscape.Ecosystem{Repository: repository, Ref: ref, Commit: commit,
 		AsyncAPI: map[string]landscape.SpecFile{}, OpenAPI: map[string][]landscape.SpecFile{},
@@ -53,20 +54,12 @@ func ReadEcosystem(r io.Reader, repository, ref, commit string) (landscape.Ecosy
 		if h.Typeflag != tar.TypeReg {
 			continue
 		}
-		name := stripTop(h.Name)
-		if !wanted(name) {
-			continue
-		}
-		body, err := io.ReadAll(io.LimitReader(tr, maxFileBytes))
+		body, err := readMember(&eco, stripTop(h.Name), tr)
 		if err != nil {
-			return eco, fmt.Errorf("read %s: %w", name, err)
-		}
-		if name == "catalog.contexts.mjs" {
-			catalog = body
-			continue
-		}
-		if err := addSpec(&eco, name, body); err != nil {
 			return eco, err
+		}
+		if body != nil {
+			catalog = body
 		}
 	}
 	if catalog == nil {
@@ -78,6 +71,30 @@ func ReadEcosystem(r io.Reader, repository, ref, commit string) (landscape.Ecosy
 	}
 	eco.Catalog, err = EvaluateCatalog(catalog)
 	return eco, err
+}
+
+// readMember reads one regular file of the tarball into eco: the front matter of a catalog
+// resource file (streamed: the body is never read), a spec copy or the no-consumer allowlist; it
+// answers the content of catalog.contexts.mjs (nil for any other file).
+func readMember(eco *landscape.Ecosystem, name string, r io.Reader) ([]byte, error) {
+	if entry, ok := ClassifyCatalogPath(name); ok {
+		entry, ok, err := readEntry(entry, r)
+		if ok {
+			eco.Entries = append(eco.Entries, entry)
+		}
+		return nil, err
+	}
+	if !wanted(name) {
+		return nil, nil
+	}
+	body, err := io.ReadAll(io.LimitReader(r, maxFileBytes))
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", name, err)
+	}
+	if name == "catalog.contexts.mjs" {
+		return body, nil
+	}
+	return nil, addSpec(eco, name, body)
 }
 
 func stripTop(name string) string {

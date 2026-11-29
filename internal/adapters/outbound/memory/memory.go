@@ -9,22 +9,23 @@ import (
 	"time"
 
 	"github.com/IQVO/iqvo-assets-control/internal/domain/bundle"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 )
 
 // Store implements ports.SnapshotRepository and ports.LandscapeReader.
 type Store struct {
-	mu         sync.Mutex
-	snapshots  map[string]snapshot.State
-	landscapes map[string]landscape.Landscape
-	seq        map[string]int
-	next       int
+	mu        sync.Mutex
+	snapshots map[string]snapshot.State
+	models    map[string]fleet.Model
+	seq       map[string]int
+	next      int
 }
 
 // NewStore returns an empty store.
 func NewStore() *Store {
-	return &Store{snapshots: map[string]snapshot.State{}, landscapes: map[string]landscape.Landscape{}, seq: map[string]int{}}
+	return &Store{snapshots: map[string]snapshot.State{}, models: map[string]fleet.Model{}, seq: map[string]int{}}
 }
 
 func (s *Store) put(st snapshot.State) {
@@ -97,14 +98,12 @@ func (s *Store) ClaimNext(_ context.Context, start func(*snapshot.Snapshot) erro
 	return nil, nil
 }
 
-// SaveCompleted stores the completed snapshot and its landscape.
-func (s *Store) SaveCompleted(_ context.Context, sn *snapshot.Snapshot, l *landscape.Landscape) error {
+// SaveCompleted stores the completed snapshot and its fleet model.
+func (s *Store) SaveCompleted(_ context.Context, sn *snapshot.Snapshot, m *fleet.Model) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.put(sn.State())
-	cp := *l
-	cp.Declarations = nil // not persisted (ADR 0002)
-	s.landscapes[sn.ID()] = cp
+	s.models[sn.ID()] = *m
 	return nil
 }
 
@@ -199,22 +198,22 @@ func (s *Store) Prune(_ context.Context, keep int) (int, error) {
 		oldFailed := st.Status == snapshot.Failed && st.CompletedAt.Before(oldestKept)
 		if old || oldFailed {
 			delete(s.snapshots, id)
-			delete(s.landscapes, id)
+			delete(s.models, id)
 			removed++
 		}
 	}
 	return removed, nil
 }
 
-// Load returns the landscape of a completed snapshot.
-func (s *Store) Load(_ context.Context, id string) (*landscape.Landscape, error) {
+// Load returns the fleet model of a completed snapshot.
+func (s *Store) Load(_ context.Context, id string) (*fleet.Model, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	l, ok := s.landscapes[id]
+	m, ok := s.models[id]
 	if !ok {
 		return nil, nil
 	}
-	return &l, nil
+	return &m, nil
 }
 
 // Bundles implements ports.BundleStore.
