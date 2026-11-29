@@ -28,6 +28,10 @@ var lensLayers = map[string][][]string{
 		TypeUser, TypeTeam}},
 }
 
+// DetailContainers is the detail of a lens's default layers plus the containers of its services
+// (ADR 0009): each service node holds its containers, linked by `runs` edges.
+const DetailContainers = -2
+
 // defaultDetail is the detail a lens opens with.
 var defaultDetail = map[string]int{LensDomains: 1, LensSystems: 2, LensServices: 2, LensMessageFlow: 0, LensTeams: 2, LensAll: 0}
 
@@ -93,7 +97,7 @@ type Graph struct {
 func includedTypes(q GraphQuery) map[string]bool {
 	layers := lensLayers[q.Lens]
 	n := q.Detail
-	if n == 0 {
+	if n == 0 || n == DetailContainers {
 		n = defaultDetail[q.Lens]
 	}
 	if n <= 0 {
@@ -106,6 +110,9 @@ func includedTypes(q GraphQuery) map[string]bool {
 				out[t] = true
 			}
 		}
+	}
+	if q.Detail == DetailContainers && (len(q.Types) == 0 || slices.Contains(q.Types, TypeContainer)) {
+		out[TypeContainer] = true
 	}
 	return out
 }

@@ -164,6 +164,8 @@ type Inputs struct {
 	Registry  Registry
 	Bundles   []Bundle
 	Pins      []PinSet
+	// Deployments are the rendered charts of the applications (ADR 0009).
+	Deployments []Deployment
 }
 
 // stableID derives a short deterministic id from its parts, so the same fact gets the same id in
