@@ -220,7 +220,11 @@ warehouse-infra's values set them; the `database.url` literal is for a throwaway
 as a non-root user with a read-only root filesystem, no privilege escalation and no capabilities; the
 termination grace period is 45 s (HTTP drains for 20 s, then the worker's current pass; the chart
 refuses less than 30). The images are `ghcr.io/iqvo/iqvo-assets-control` (one image, both binaries) and
-`ghcr.io/iqvo/iqvo-assets-control-web`, tagged with the release by warehouse-infra.
+`ghcr.io/iqvo/iqvo-assets-control-web`; CI tags both `latest`, `<short sha>` and, per release, `v<version>`
+(the release notes name them). Never render the chart with the default `image.tag` (empty = the chart's
+`appVersion`, `0.1.0`): `ghcr.io/iqvo/iqvo-assets-control:0.1.0` is the Helm chart itself, which the
+`release` job pushes to `oci://ghcr.io/iqvo` under the same name; set a `v<version>` or short-SHA tag, as
+warehouse-infra's image pins do.
 
 | Route | Gateway | Path | To |
 |---|---|---|---|
@@ -277,9 +281,10 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
   configuration and the mock's projections; oxlint and `tsc`; `check:types` (the generated types equal
   `apis/openapi.yaml`) and `verify:base` (the build works under the `/assets-control/` prefix). The CI
   job `web` runs all of them.
-- CI jobs (`.github/workflows/ci.yml`, 21): lint, guide-lint, complexity, file-length, test, bdd,
+- CI jobs (`.github/workflows/ci.yml`, 22): lint, guide-lint, complexity, file-length, test, bdd,
   integration, mutation-fast, mutation (scheduled), drift, api-lint, web, pinned-contracts, vuln,
-  helm-lint, chart-tests, arch-test, spec-breaking, docker-publish, docker-publish-web, release.
+  helm-lint, chart-tests, arch-test, spec-breaking, trivy-scan (pull requests: builds both images
+  locally and scans them), docker-publish, docker-publish-web, release (the last three on `main`).
   Required on develop: lint, test, bdd, integration, mutation-fast, vuln, api-lint, arch-test,
   file-length.
 
