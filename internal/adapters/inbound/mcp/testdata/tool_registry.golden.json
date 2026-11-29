@@ -1439,6 +1439,30 @@
               "array"
             ]
           },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
           "resource": {
             "additionalProperties": false,
             "properties": {
@@ -2448,6 +2472,30 @@
               "array"
             ]
           },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
           "snapshot": {
             "additionalProperties": false,
             "properties": {
@@ -2690,6 +2738,30 @@
               "array"
             ]
           },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
           "snapshot": {
             "additionalProperties": false,
             "properties": {
@@ -2892,6 +2964,30 @@
             "type": [
               "null",
               "array"
+            ]
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
             ]
           },
           "snapshot": {
@@ -3383,6 +3479,30 @@
               "array"
             ]
           },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
           "snapshot": {
             "additionalProperties": false,
             "properties": {
@@ -3504,6 +3624,30 @@
             "type": [
               "null",
               "array"
+            ]
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
             ]
           },
           "snapshot": {
