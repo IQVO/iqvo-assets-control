@@ -1,106 +1,137 @@
-# SPEC.md — warehouse-harness-template
+# SPEC.md — iqvo-assets-control
 
-(The agent entry point is now `CLAUDE.md`, with `AGENTS.md` a symlink to it;
-this file stays as the longer design note.)
+The agent entry point is `CLAUDE.md` (`AGENTS.md` is a symlink to it). This file is the longer description of
+what iqvo-assets-control is and does, as built on `develop`. The wire contracts are `apis/openapi.yaml` (REST) and
+`apis/mcp/server-card.json` (the MCP server card); the decisions are `docs/adr/0001`-`0005`. When this file and a
+contract or an ADR disagree, the contract or ADR wins and this file is fixed. The repository has no documentation
+site of its own; the fleet documentation is warehouse-docs (<https://iqvo.github.io/warehouse-docs/>).
 
-This repo is `harness-template: v2` for the warehouse-systems fleet's Go
-bounded-context services. It is a TEMPLATE, not a runnable service: no
-domain code of its own (the one exception is the shared, opt-in
-`internal/domain/shared/gs1` package, see HARNESS.md), no `cmd/`, no `apis/openapi.yaml`.
+## Role
 
-## What's here
+iqvo-assets-control is the design-time architecture registry and map of the IQVO `warehouse-systems` fleet: a
+"Kiali for design time". Kiali draws the mesh from live traffic; this draws the fleet from its CONTRACTS. It is a
+platform application (`application.kind: platform`, EventCatalog domain `platform`, a Generic subdomain; ADR 0001) with two binaries, `cmd/api`
+(REST API + import worker) and `cmd/mcp` (read-only MCP server, ADR 0005), and a static web UI (`web/`).
 
-- `Makefile`, `.github/workflows/ci.yml`, `lefthook.yml`, `.golangci.yml`,
-  `.gremlins.yaml` — the canonical local+CI quality gate, with
-  `{{SERVICE}}` / `{{SERVICE_REPO}}` / `{{RICHEST_AGGREGATE}}` placeholders.
-- `internal/architecture/architecture_test.go` + `fitness_test.go` — arch-go
-  fitness tests. These COMPILE AND PASS as-is against this empty tree
-  (there's nothing to violate yet) — `go test ./internal/architecture/...
-  -v` is the fastest way to confirm you haven't broken the template.
-- `.claude/rules/*.md` — skeleton guide files (domain model, REST API,
-  integration events) with `<!-- fill in -->` placeholders, not fabricated
-  content.
-- `.claude/skills/how-to-*.md`, `.claude/commands/*.md` — reusable how-tos
-  and review sensors, ported from `inventory-storage` (the fleet's richest
-  reference harness) with a template note asking the instantiator to adapt
-  every example to their own real code.
-- `scripts/coverage-quality.py` — the drift job's "high line-coverage but
-  a surviving mutant" detector, verbatim from inventory-storage (this
-  script's logic is package-path-agnostic).
-- `scripts/new-service.sh` — instantiation script. See its header comment.
-- `HARNESS.md` — the manifest: every sensor's purpose/cost/lifecycle
-  position, and the real incident behind every fitness test.
-- `internal/domain/shared/gs1/` — GTIN / SSCC value objects, mod-10 and GS1-128 scan parser (stdlib only).
-  Byte-identical in every service that adopts it (`migrate_v3.py --with-gs1`); edit it HERE only, then update
-  `sourceDigest` in `checksum_test.go`. Not part of a default scaffold (`WITH_GS1=1` keeps it).
-- `templates/cloudevents/*.go.tmpl` — the fleet reference CloudEvents 1.0
-  helper + tests, generated into Kafka services by `new-service.sh`.
-- `templates/idempotency/replay_classes_test.go.tmpl` (driver-free, verbatim) +
-  `replay_classes_wiring_test.go.tmpl` (the repo's closures) + `docs/idempotency-replay-classes.md` — the
-  reference test and adoption steps for the fleet's idempotency replay classes (FINAL, OUTCOME,
-  RETRYABLE; rule in `.claude/rules/fleet/idempotency-and-outbox.md`), including the in-flight duplicate
-  case. Copy-and-adapt, not generated.
-- `templates/architecture/agent_readonly_fitness_test.go.tmpl` + `agent_readonly_methods_fitness_test.go.tmpl`
-  (verbatim) + `agent_readonly_config_test.go.tmpl` (the repo's surfaces and allowlists) — the hardened sensor
-  for read-only MCP/A2A surfaces (import-path qualifiers, alias/dot refusal, write and raw-SQL methods, driver
-  ban, bite fixtures). Copy-and-adapt per repo, not generated and not managed.
+It **owns** the immutable **Snapshots** of the fleet (one per import, kept with their history and diff), the
+derivation rules that turn published contracts into the fleet model, the finding rules that show where the design
+drifts from itself, and the impact and search queries over one snapshot.
 
-## Events: CloudEvents 1.0 is MANDATORY
+It **does not own** any contract it reads (it is a Conformist to the ecosystem catalog and to every repository's
+System Assets bundle and `contracts/pinned.json`), it does not observe the running cluster, and it publishes and
+consumes no events (no Kafka in v1, ADR 0001).
 
-Every Kafka message any service instantiated from this template produces or
-consumes (integration `warehouse.<ctx>.events` AND analytics
-`warehouse.<ctx>.analytics`) is a CloudEvents 1.0 event in structured
-content mode. This is a hard fleet rule, not a preference, and the template
-must only ever generate that:
+## The model (ADR 0004, EventCatalog's primitives)
 
-- No flat envelope (`event_id`/`event_type`/`occurred_at`), no dual-write,
-  no dual-read, no envelope toggle env var (`EVENT_ENVELOPE_MODE` is gone).
-  Never add a template option, placeholder or skeleton that offers one;
-  `TestNoEventEnvelopeToggleOrFlatEnvelope` fails CI if generated code does.
-- Build/validate/(un)marshal with `github.com/cloudevents/sdk-go/v2/event`
-  via `internal/adapters/kafka/cloudevents/` (generated from
-  `templates/cloudevents/`); transport stays kafka-go.
-- Kafka header `content-type: application/cloudevents+json; charset=UTF-8`.
-- Required attributes: `specversion=1.0`, `id` (UUID, stable across outbox
-  redelivery), `source=/warehouse/<repo>`, `type`, `subject` (aggregate
-  id), `time` (occurred-at, UTC), `datacontenttype=application/json`,
-  `dataschema=urn:warehouse:<repo>:<events|analytics>:<EventName>:v<N>`.
-- `type` = `com.warehouse.<subdomain>.<bounded-context>.<entity>.<EventName>`;
-  for a generated service the prefix is the `<event-subdomain>`/`<event-context>` passed to `new-service.sh`.
-  Breaking payload change => new `.v2` type + new dataschema version, never mutate.
-- Consumers dispatch on the FULL `type`, ignore unknown types, dedupe on
-  `id`, and DLQ/skip (never crash, never parse a legacy shape) anything that
-  fails CloudEvents validation.
-- When editing `templates/cloudevents/`, re-prove it the way the PR that
-  added it did: instantiate into a scratch copy with
-  `new-service.sh demo agg wes demo-ctx`, `go get
-  github.com/cloudevents/sdk-go/v2 github.com/segmentio/kafka-go`, `go test
-  ./internal/...`.
+Two layers. `internal/domain/landscape` derives the facts of ADR 0002 (catalog and spec copies, bundles, pins)
+and `internal/domain/finding` holds the landscape's rules. `internal/domain/fleet` projects one landscape plus the
+catalog's YAML front matter into the **fleet model** every read answers from:
 
-Full standard and the fleet's cross-service type catalogue: warehouse-docs
-`docs/strategic-design/event-standard-cloudevents.md`.
+- **Domain**: an EventCatalog domain or subdomain (wms, wes, retail-network, storefront, operator-experience,
+  platform); a subdomain is a Domain with a `parent`.
+- **System**: one application / repository / bounded context (id = repo name), scope `internal` or `external`,
+  with its classification, tier, standard level (`bundle` or `catalog`), owners, actors, services and entities.
+- **Service**: a component inside a system: `api`, `events`, `mcp`, `a2a`, `web`, `worker`. The catalog pair
+  `<ctx>` / `<ctx>-api` is system `<ctx>` with services `<ctx>` (events) and `<ctx>-api` (api).
+- **Message**: `event` (id = the CloudEvents type, `catalogId` = the catalog's id), `command` or `query`. A REST
+  operation is a query when its method is GET, HEAD or OPTIONS and a command otherwise; an MCP tool or A2A skill
+  is a query when read-only. `catalogKind` keeps the catalog's kind when it differs.
+- **Channel**: a Kafka topic (address, stream `events` | `analytics`, owner system) and the messages it transports.
+- **Flow**: a business workflow of steps, derived from the bundles: interactions and subscriptions grouped by
+  `business.process`, chained by their triggers.
+- **Entity**: `<system>.<entity>` from the CloudEvents type's entity segment. **Owner**: a user or team of the
+  catalog. **Actor**: a `human:<role>` or `agent:<name>` trigger of a bundle.
+- **Relationship** (directed): `sends` (service -> message, optionally on a channel), `receives` (message ->
+  service), `transports` (channel -> message), `contains`, `owns`, `triggers` (message -> message) and
+  `dependsOn` (system -> system, one per technology). One fact found in several sources is ONE relationship whose
+  `provenance` lists every source (`catalog`, `declared`, `derived`, `pinned`, in that order) and whose
+  `evidence` lists every file.
 
-## Working in THIS repo (the template itself, not an instantiated copy)
+On top of EventCatalog: **Snapshot** (history and diff), **Provenance** and **Evidence** on every relationship,
+**Finding** (drift) and **Impact**. Graph lenses (`all`, `domains`, `systems`, `services`, `teams`,
+`message-flow`), the Resources table, the context map, impact, diff and search are pure functions over an
+`Index` of one model.
 
-- Before changing any sensor's config (`.golangci.yml`, `.gremlins.yaml`
-  thresholds, CI job shape), check whether the change should also flow
-  back into the 9 already-instantiated repos, or whether it's template-v2
-  material. This repo has no `harness-audit` conformance checker yet
-  (Task 6.2 of the harness-coverage-expansion plan) to catch that drift
-  automatically — until it exists, changes here need a manual fan-out
-  decision.
-- `go build ./... && go vet ./... && gofmt -l .` should stay clean at all
-  times — this repo has zero domain code, so there's no excuse for either
-  to ever fail.
-- `go test ./internal/architecture/... -v` should PASS on every commit —
-  if it starts failing against this repo's own (nonexistent) domain code,
-  something in the fitness tests' assumptions broke.
+## Guarantees
 
-## When bumping the template version
+1. A completed snapshot never changes; every read names a snapshot (`?snapshot=`, default `latest` = the newest
+   completed one) and answers the snapshot it read.
+2. An import writes the whole fleet model and its findings in ONE transaction (`SaveCompleted`); a reader never
+   sees half an import, and a failed import leaves the previous snapshot as `latest`.
+3. Every source is resolved to a commit SHA recorded in the snapshot; the map is reproducible from versioned files.
+4. Sources are read by evaluating or decoding them, never by regex: `catalog.contexts.mjs` with goja, YAML and
+   JSON with decoders, catalog Markdown by its front matter only.
+5. Event derivation mirrors the ecosystem's orphan sensor `scripts/check-orphan-events.mjs`, so ORPHAN counts are
+   comparable with `node scripts/check-orphan-events.mjs --json`.
+6. `cmd/mcp` is read-only: every tool is authority L1, calls the same use case as the REST route beside it, and
+   runs on a pool whose every statement is READ ONLY.
 
-Increment `harness-template: v<N>` (referenced in `HARNESS.md`'s
-Versioning section and meant to be recorded in every instantiated repo's
-own AGENTS.md) whenever a change here isn't purely additive/optional —
-e.g. tightening a threshold, adding a new blocking CI job, changing a
-placeholder's name. Purely-additive changes (a new advisory sensor, a new
-`.claude/skills/` guide) don't need a version bump.
+## Findings
+
+Landscape (`internal/domain/finding`, ADR 0002): `ORPHAN_EVENT` (warning), `ORPHAN_EVENT_REASONED` (info),
+`DANGLING_SUBSCRIPTION` (warning), `CROSS_ORG_EVENT` (error), `MISSING_BUNDLE` (info),
+`UNDECLARED_DEPENDENCY` (info), `UNRESOLVED_INTERACTION` (warning), `FORBIDDEN_SIBLING_CALL` (error).
+Fleet (`internal/domain/fleet/findings.go`, ADR 0004): `CATALOG_KIND_MISMATCH` (info, once per service),
+`CATALOG_DRIFT` (warning, once per catalogued system with contracts), `UNOWNED_RESOURCE` (info).
+
+## Process
+
+`cmd/api`: load the configuration (refuses to boot without `DATABASE_URL`), run the migrations, open the pool,
+serve REST on `HTTP_ADDR`, and run the import worker until SIGINT/SIGTERM. The worker wakes every
+`IMPORT_POLL_INTERVAL`: it fails imports left `importing` for longer than 30 minutes, queues the periodic import
+when no import is active and the newest completed snapshot is older than `IMPORT_INTERVAL` (at boot when none
+exists; a failed import is retried after a 15-minute backoff), then runs every queued import (claim with
+`FOR UPDATE SKIP LOCKED`, so several replicas are safe; one import at a time; a 15-minute timeout per import).
+SIGTERM drains HTTP for at most 20 s, then waits for the worker's current pass. `/healthz` is liveness,
+`/readyz` pings the pool.
+
+`cmd/mcp`: load the configuration (refuses to boot without `MCP_SERVER_VERSION` or `DATABASE_URL`), run the
+migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mcp` and `/` with `/healthz` and
+`GET /.well-known/mcp-server-card`. Thirteen tools, one resource template
+(`iqvo-assets-control://systems/{systemId}`) and one prompt (`assess_change_impact`); the table is in `README.md`.
+
+| Variable (`cmd/api`) | Default | Meaning |
+| --- | --- | --- |
+| `DATABASE_URL` | required | PostgreSQL DSN; the binary never falls back to an in-memory store |
+| `MIGRATIONS_DATABASE_URL` | `DATABASE_URL` | the role that runs `migrations/` at boot |
+| `HTTP_ADDR` | `:8080` | REST listen address |
+| `IMPORT_INTERVAL` | `1h` | periodic import; `0` = only on request, even the first one |
+| `IMPORT_POLL_INTERVAL` | `5s` | how often the worker looks for queued imports |
+| `SNAPSHOT_RETENTION` | `50` | completed snapshots kept |
+| `ECOSYSTEM_REPOSITORY` / `ECOSYSTEM_REF` | `IQVO/ecosystem` / `develop` | the catalog repository and its ref |
+| `GITHUB_ORG` | `IQVO` | the organisation scanned for bundles and pins |
+| `GITHUB_TOKEN` | none | optional; raises the GitHub API rate limit |
+| `GITHUB_API_URL` / `GITHUB_RAW_URL` | GitHub | overridden only by tests |
+
+| Variable (`cmd/mcp`) | Default | Meaning |
+| --- | --- | --- |
+| `MCP_ADDR` | `:8090` | MCP listen address |
+| `MCP_SERVER_VERSION` | required | `serverInfo.version` and the server card's version |
+| `DATABASE_URL` | required | PostgreSQL, read through a READ ONLY pool |
+| `MIGRATIONS_DATABASE_URL` | `DATABASE_URL` | the role that runs `migrations/` at boot |
+
+## Surfaces
+
+- **REST v1** (`apis/openapi.yaml`, OpenAPI 3.0.3): snapshots (list, request, get, diff), system-bundles (push),
+  domains, systems, services, messages, channels, flows, entities, owners, resources, graph (lenses),
+  context-map, impact, findings, search. RFC 9457 problems; `Idempotency-Key` on both POSTs. Kong serves it at
+  `/api/iqvo-assets-control`. The route -> use case table is `.claude/rules/rest-api.md`.
+- **MCP** (`cmd/mcp`, ADR 0005): read-only, authority L1, no auth, behind the Agent Router at
+  `/api/mcp/iqvo-assets-control` (rewritten to `/mcp`).
+- **Web UI** (`web/`, React + Vite + Cytoscape): the EventCatalog-structured screens over the REST contract; its
+  types are generated from `apis/openapi.yaml`. nginx, served by the web gateway at `/assets-control/`, never
+  through Kong. `web/README.md`.
+
+## Packaging
+
+One Go image builds every `cmd/*` (api and mcp); the web image is built from `web/Dockerfile`. The chart
+`charts/iqvo-assets-control/` renders the api, an optional mcp Deployment and an optional web Deployment (both
+default off) with their Gateway API routes (Kong for the api, the Agent Router for mcp, none for the UI).
+`docker-compose.yml` runs the whole application on one machine. Operations: `docs/operations/runbook.md`.
+The packaging record for the first release is `docs/before-first-release.md`.
+
+## Disclaimer
+
+This project is a domain-driven design study. It is not associated with, endorsed by or affiliated with any company,
+and it uses no company's code, data, logos or trademarks. All names, figures and examples are illustrative or
+synthetic.

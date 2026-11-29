@@ -12,7 +12,11 @@ description: "PostgreSQL only: snapshot-scoped normalized tables written in one 
 
 ## Status
 
-Accepted (2026-11-28)
+Accepted (2026-11-28). Amended the same day by ADR 0004: the **Schema** bullet below is superseded.
+Migration `0002_fleet_model` dropped the landscape tables it names and created `resources`,
+`relationships` and `findings` (the fleet model, every row scoped by `snapshot_id`); `snapshots`,
+`snapshot_sources` and `pushed_bundles`, the one-transaction rule, the queue, the claim and the
+retention below are unchanged.
 
 ## Context
 
@@ -31,9 +35,10 @@ job runner) for imports (rejected: ADR 0001 keeps Kafka out of v1 and the queue 
   `findings`), every key prefixed by `snapshot_id`, every child `ON DELETE CASCADE`. JSONB only for
   opaque payloads: event payload schema, business facets, finding evidence, stats. Pushed bundles
   live in `pushed_bundles` (application, version, sha256, files).
-- **One transaction per import.** The landscape and its findings are written with `COPY` inside the
+- **One transaction per import.** The fleet model and its findings are written with `COPY` inside the
   same transaction that moves the snapshot to `completed`; readers only ever select completed
-  snapshots, so a crash leaves nothing visible.
+  snapshots, so a crash leaves nothing visible. (Written "the landscape" when this ADR was first
+  accepted; ADR 0004 renamed what the import writes, not how.)
 - **Queue.** An import request is a `snapshots` row in `pending`. The worker goroutine inside
   `cmd/api` claims the oldest pending row with `SELECT ... FOR UPDATE SKIP LOCKED`, applies the
   aggregate's `Start` transition and commits (`importing`), so any number of replicas is safe.

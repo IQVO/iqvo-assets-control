@@ -95,6 +95,10 @@ Self-pins and pins of non-applications are ignored.
 | `UNRESOLVED_INTERACTION` | warning | a declared relation targets an asset or operation that is not in the landscape |
 | `FORBIDDEN_SIBLING_CALL` | error | a rest/mcp/a2a relation FROM process-path-management or labor-performance (standard C-5) |
 
+These are the landscape's rules. The fleet model adds three of its own over the landscape and the
+catalog's front matter: `CATALOG_KIND_MISMATCH`, `CATALOG_DRIFT` and `UNOWNED_RESOURCE`
+(`internal/domain/fleet/findings.go`); ADR 0004 defines them.
+
 ## Consequences
 
 - ORPHAN counts are directly comparable with `node scripts/check-orphan-events.mjs --json`.
