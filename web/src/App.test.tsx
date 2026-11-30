@@ -112,17 +112,72 @@ describe("catalog screens", () => {
     await waitFor(() => expect(within(table).queryAllByText("Depended on by")).toHaveLength(0));
     await userEvent.click(screen.getByRole("button", { name: /^Services/ }));
     await waitFor(() => expect(within(table).queryAllByText("Depends on")).toHaveLength(0));
-    expect(within(table).getAllByText("Contains").length).toBe(4);
-    await userEvent.type(screen.getByPlaceholderText("Filter…"), "mcp");
+    expect(within(table).getAllByText("Contains").length).toBe(1); // one service per bounded context (ADR 0009)
+    await userEvent.type(screen.getByPlaceholderText("Filter…"), "inventory");
     await waitFor(() => expect(within(table).getAllByText("Contains").length).toBe(1));
   });
 
-  it("services: list and a service page with what it sends and receives", async () => {
-    renderRoute("/services?kind=api");
-    expect(await screen.findByRole("link", { name: "Inventory Storage API" })).toBeInTheDocument();
+  it("system page: the containers its services run", async () => {
+    renderRoute("/systems/facility-layout");
+    expect(await screen.findByRole("heading", { level: 1, name: "Facility Layout" })).toBeInTheDocument();
+    const counts = screen.getByRole("list", { name: "Key counts" });
+    await waitFor(() => expect(within(counts).getByText("Containers").previousSibling).toHaveTextContent(/^[1-9]/));
+    const grid = await screen.findByRole("list", { name: "Containers" });
+    expect(within(grid).getByRole("link", { name: "facility-layout-projector" })).toHaveAttribute("href", "/containers/facility-layout-projector");
+  });
+
+  it("services: one per bounded context, filtered by interface", async () => {
+    renderRoute("/services?interface=mcp");
+    expect((await screen.findAllByRole("link", { name: "Inventory Storage" })).map((a) => a.getAttribute("href"))).toContain("/services/inventory-storage");
+    expect(screen.queryByRole("link", { name: "Inventory Storage API" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Warehouse Console" })).not.toBeInTheDocument(); // no MCP interface
+  });
+
+  it("service page: interfaces with exposure and spec pages, containers, messages by interface", async () => {
     renderRoute("/services/inventory-storage");
-    expect(await screen.findByRole("heading", { level: 1, name: "Inventory Storage (events)" })).toBeInTheDocument();
-    expect(await screen.findByRole("table", { name: "Messages it sends" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Inventory Storage" })).toBeInTheDocument();
+    const ifaces = await screen.findByRole("table", { name: "Interfaces" });
+    const rest = within(ifaces).getByText("inventory-storage-api").closest("tr")!;
+    expect(within(rest).getByText("REST")).toBeInTheDocument();
+    expect(within(rest).getByText("Kong")).toBeInTheDocument();
+    expect(within(rest).getByRole("link", { name: /OpenAPI/ })).toHaveAttribute("href", "/systems/inventory-storage/openapi");
+    const mcp = within(ifaces).getByText("inventory-storage-mcp").closest("tr")!;
+    expect(within(mcp).getByText("Agent Router")).toBeInTheDocument();
+    expect(within(mcp).getByRole("link", { name: /^MCP/ })).toHaveAttribute("href", "/systems/inventory-storage/mcp");
+    expect(within(mcp).getByRole("link", { name: "inventory-storage-agents" })).toHaveAttribute("href", "/containers/inventory-storage-agents");
+    const grid = screen.getByRole("list", { name: "Containers" });
+    expect(within(grid).getAllByRole("listitem").length).toBeGreaterThanOrEqual(4);
+    expect(within(grid).getAllByText(/Database/).length).toBe(2); // its db and its analytics db
+    const recv = await screen.findByRole("table", { name: "Messages it receives" });
+    expect(within(recv).getByRole("columnheader", { name: "Interface" })).toBeInTheDocument();
+  });
+
+  it("an old per-interface service URL redirects to the bounded context's service", async () => {
+    const { router } = renderRoute("/services/facility-layout-api?tab=resources");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/services/facility-layout"));
+    expect(router.state.location.search).toBe("?tab=resources");
+    expect(await screen.findByRole("heading", { level: 1, name: "Facility Layout" })).toBeInTheDocument();
+  });
+
+  it("containers: index filtered by kind and a container page", async () => {
+    renderRoute("/containers?kind=database");
+    expect(await screen.findByRole("link", { name: "inventory-storage-db" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "inventory-storage-projector" })).not.toBeInTheDocument();
+    renderRoute("/containers/inventory-storage-agents");
+    expect(await screen.findByRole("heading", { level: 1, name: "inventory-storage-agents" })).toBeInTheDocument();
+    const quick = screen.getByRole("complementary", { name: "Quick reference" });
+    expect(within(quick).getAllByRole("link", { name: "Inventory Storage" }).map((a) => a.getAttribute("href"))).toEqual(["/services/inventory-storage", "/systems/inventory-storage"]);
+    expect(within(quick).getByRole("link", { name: /and its containers/ })).toHaveAttribute("href", expect.stringContaining("cx=inventory-storage"));
+    const served = await screen.findByRole("table", { name: "Interfaces" });
+    expect(within(served).getByText("inventory-storage-mcp")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Other containers of Inventory Storage/ })).toBeInTheDocument();
+  });
+
+  it("a service's Resources tab lists the containers it runs", async () => {
+    renderRoute("/services/inventory-storage?tab=resources");
+    const table = await screen.findByRole("table", { name: /Resources connected to Inventory Storage/ });
+    await userEvent.click(screen.getByRole("button", { name: /^Containers/ }));
+    await waitFor(() => expect(within(table).getAllByText("Runs").length).toBeGreaterThanOrEqual(4));
   });
 
   it("events: list and the message page (producers, channel, consumers, schema)", async () => {
@@ -132,7 +187,7 @@ describe("catalog screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "NodeRegistered" })).toBeInTheDocument();
     const flow = screen.getByRole("region", { name: "Producers, channels and consumers" });
     expect(within(flow).getByText("Producers")).toBeInTheDocument();
-    expect(within(flow).getByRole("link", { name: /Customer Returns \(events\)/ })).toBeInTheDocument();
+    expect(within(flow).getAllByRole("link", { name: /Customer Returns/ }).length).toBeGreaterThan(0);
     expect(screen.getByText("Payload schema")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Flows it appears in/ })).toBeInTheDocument();
   });
@@ -206,7 +261,7 @@ describe("analysis screens", () => {
     renderRoute("/snapshots");
     expect(await screen.findByRole("heading", { name: "What changed" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /Relationships/ })).toBeInTheDocument();
-    const fx = (await import("./mocks/fixtures.json")).default as unknown as { diff: { flows: { changed: string[] } } };
-    expect(screen.getAllByText(fx.diff.flows.changed[0]).length).toBeGreaterThan(0);
+    const fx = (await import("./mocks/fixtures.json")).default as unknown as { diff: { services: { changed: string[] } } };
+    expect(screen.getAllByText(fx.diff.services.changed[0]).length).toBeGreaterThan(0);
   });
 });

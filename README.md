@@ -33,6 +33,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | REST resource model: sub-resources, pagination, caching, deprecation | [ADR 0006](docs/adr/0006-rest-resource-model.md) |
 | The MCP server | [ADR 0005](docs/adr/0005-read-only-mcp-server.md), [ADR 0007](docs/adr/0007-mcp-read-parity-and-snapshot-refresh.md), [MCP server](#mcp-server) |
 | Specification documents per system (storage, REST, MCP, viewer pages, CSP nonce) | [ADR 0008](docs/adr/0008-specification-documents.md) |
+| One service per bounded context, its interfaces, and its containers rendered from Helm charts | [ADR 0009](docs/adr/0009-services-and-containers.md) |
 | The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
 | Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
 | Packaging record that gates the first release | [docs/before-first-release.md](docs/before-first-release.md) |
@@ -80,6 +81,7 @@ over HTTPS only:
 | the same tarball | the YAML front matter of `domains/**/index.mdx`, services, events/queries/commands (with `versioned/`), `channels/`, `users/`, `teams/`, `flows/` | services, catalog ids and versions, owners, channels, catalog flows, `catalog` relationships |
 | every `IQVO/<repo>` | highest-SemVer `system/<version>/` bundle | the system's services and messages, derived flows, actors, `declared` relationships |
 | every `IQVO/<repo>` | `contracts/pinned.json` | `pinned` relationships |
+| every `IQVO/<repo>` with `charts/<repo>/` (at the bundle's release tag) + `PLATFORM_REPOSITORY` `helm-values/` at `PLATFORM_REF` | the chart rendered in-process with `_platform.yaml`, `<repo>.yaml`, `kind-resources/<repo>.yaml` | the service's containers, `derived` (ADR 0009) |
 | `POST /v1/system-bundles` | a pushed bundle | outranks the GitHub bundle of the same application when newer |
 
 The CloudEvents type rule mirrors the ecosystem orphan sensor: in
@@ -95,7 +97,7 @@ producing context, and a type is produced by the owner of the channel it is decl
 (`deploy/compose/edge.conf`).
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.3)
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.4)
 GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
@@ -137,6 +139,8 @@ docker stop iac-pg
 | `SNAPSHOT_RETENTION` | `50` | completed snapshots kept |
 | `ECOSYSTEM_REPOSITORY` | `IQVO/ecosystem` | the catalog repository |
 | `ECOSYSTEM_REF` | `develop` | its branch |
+| `PLATFORM_REPOSITORY` | `<GITHUB_ORG>/warehouse-infra` | the platform repository whose `helm-values/` the charts render with (ADR 0009) |
+| `PLATFORM_REF` | `develop` | its branch |
 | `GITHUB_ORG` | `IQVO` | the organisation scanned for bundles and pins |
 | `GITHUB_TOKEN` | (none) | optional; raises the GitHub rate limit (60/h unauthenticated is too few for a full import) |
 | `GITHUB_API_URL`, `GITHUB_RAW_URL` | GitHub | overridden only by tests |
@@ -178,13 +182,15 @@ names another, and calls the same use case as the REST route beside it; lists pa
 | `search` | `q`, `snapshot?` | `Search` (`GET /v1/search`) |
 | `list_resources` | `collection`, filters (`domain?`, `system?`, `service?`, `channel?`, `scope?`, `kind?`, `severity?`, `code?`, `q?`), `limit?`, `cursor?`, `snapshot?` | `List*` / `ListSnapshots` (`GET /v1/{collection}`) |
 | `get_resource` | `collection`, `id`, `version?`, `snapshot?` | `Get*` / `GetSnapshot` (`GET /v1/{collection}/{id}`) |
-| `list_related` | `collection`, `id`, `relation`, filters, `limit?`, `cursor?`, `snapshot?` | `Relationships`, `SystemServices`, `SystemFindings`, `DomainSystems`, `OwnerSystems`, `ChannelMessages`, `MessageVersions` / `Producers` / `Consumers` (`GET /v1/{collection}/{id}/{relation}`) |
+| `list_related` | `collection`, `id`, `relation`, filters, `limit?`, `cursor?`, `snapshot?` | `Relationships`, `SystemServices`, `SystemFindings`, `DomainSystems`, `OwnerSystems`, `ChannelMessages`, `ServiceContainers`, `ServiceInterfaces`, `MessageVersions` / `Producers` / `Consumers` (`GET /v1/{collection}/{id}/{relation}`) |
 | `get_context_map` | `system_id`, `snapshot?` | `ContextMap` (`GET /v1/systems/{id}/context-map`) |
 | `get_graph_summary` | `lens?`, `focus?`, `depth?`, `detail?`, `types?`, `provenance?`, `streams?`, `top?`, `snapshot?` | `Graph` (`GET /v1/graph`), summarised |
 | `diff_snapshots` | `snapshot_id`, `against?` | `Diff` (`GET /v1/snapshots/{id}/diff`) |
 | `request_snapshot_refresh` (L3, write) | `idempotency_key`, `initiated_by?` | `SnapshotRequester.RequestImportInitiatedBy` (`POST /v1/snapshots`) |
 | `list_specifications` | `system_id`, `snapshot?` | `ListSpecifications` (`GET /v1/systems/{id}/specifications`) |
 | `get_specification` | `system_id`, `kind`, `source?`, `path?`, `snapshot?` | `GetSpecification` (`GET /v1/systems/{id}/specifications/{kind}`; JSON text, capped at 128 KiB) |
+| `list_containers` | `system?`, `service?`, `kind?`, `snapshot?` | `ListContainers` (`GET /v1/containers`, ADR 0009) |
+| `get_container` | `id`, `snapshot?` | `GetContainer` (`GET /v1/containers/{id}`) |
 
 Resource templates `iqvo-assets-control://systems/{systemId}` and `iqvo-assets-control://systems/{systemId}/specifications/{kind}`; prompt `assess_change_impact(target)`.
 Errors use the REST codes (`system-not-found`, `snapshot-not-found`, `invalid-parameter`, ...). The
@@ -222,6 +228,11 @@ context-map, impact, findings, search; every read takes `?snapshot=` (default `l
 Each system's specification documents (OpenAPI, AsyncAPI, MCP server card and primitives, A2A agent card;
 stored per snapshot, content-addressed, checked against the bundle's SHA256SUMS) are
 `GET /v1/systems/{id}/specifications` and `.../specifications/{kind}` ([ADR 0008](docs/adr/0008-specification-documents.md)).
+A service is one bounded context with its interfaces (`GET /v1/services/{id}/interfaces`: rest, events, mcp,
+a2a) and its containers (`GET /v1/containers`, `/v1/containers/{id}`, `/v1/services/{id}/containers`), derived
+from each application's Helm chart rendered in-process with warehouse-infra's values; a former per-interface
+service id (`<ctx>-api`, `-mcp`, `-a2a`) answers `301` to its service until the Sunset, 2027-06-01
+([ADR 0009](docs/adr/0009-services-and-containers.md)).
 Errors are RFC 9457 problem+json; POSTs honour `Idempotency-Key`. Unauthenticated, like every fleet
 endpoint. The full route -> use case table: [.claude/rules/rest-api.md](.claude/rules/rest-api.md).
 
@@ -306,7 +317,7 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
 
 ## Architecture Decision Records
 
-7 ADRs in [docs/adr](docs/adr):
+9 ADRs in [docs/adr](docs/adr):
 
 1. [0001 iqvo-assets-control: a design-time architecture registry](docs/adr/0001-iqvo-assets-control-bounded-context.md)
 2. [0002 Sources and derivation rules](docs/adr/0002-sources-and-derivation-rules.md)
@@ -316,6 +327,7 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
 6. [0006 The REST resource model](docs/adr/0006-rest-resource-model.md)
 7. [0007 MCP read parity and the snapshot refresh](docs/adr/0007-mcp-read-parity-and-snapshot-refresh.md)
 8. [0008 Specification documents per system](docs/adr/0008-specification-documents.md)
+9. [0009 Services and containers](docs/adr/0009-services-and-containers.md)
 
 ## License
 

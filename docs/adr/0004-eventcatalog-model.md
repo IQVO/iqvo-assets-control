@@ -41,7 +41,9 @@ released, so the v1 API is reshaped in place, without a compatibility layer.
   Relationship. Graph (lenses), Resources, ContextMap, Impact, Diff and Search answer over an
   `Index` of one model. Pure Go, no I/O.
 - **Services fold into systems.** The catalog pair `<ctx>` / `<ctx>-api` is system `<ctx>` with
-  services `<ctx>` (events) and `<ctx>-api` (api); a bundle asset adds `<ctx>-mcp`, `<ctx>-a2a`. A
+  services `<ctx>` (events) and `<ctx>-api` (api); a bundle asset adds `<ctx>-mcp`, `<ctx>-a2a`
+  (superseded by [ADR 0009](0009-services-and-containers.md): these are now the interfaces of ONE service
+  per bounded context, and what runs it are its containers). A
   catalog service no application backs becomes an internal system of its own. Catalog ids are kept,
   and `catalogUrl` deep-links into the catalog site (`/catalog/docs/<collection>/<id>/<version>`).
 - **Messages.** An event's id is its CloudEvents type (`catalogId` keeps the catalog's id; the

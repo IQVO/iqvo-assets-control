@@ -14,6 +14,10 @@ const problem = (status: number, code: string, title: string, detail?: string) =
 type Ctx = { url: URL; params: Record<string, string | readonly string[] | undefined> };
 
 export function createHandlers(fx: Fixtures, opts: { base?: string; scenario?: () => MockScenario } = {}) {
+  // ADR 0009: a per-interface service id of v1 (`<ctx>-api`) -> the service whose interface it is
+  const legacy = new Map(fx.services.flatMap((s) => (s.interfaces ?? []).filter((i) => i.id !== s.id).map((i) => [i.id, s.id] as const)));
+  const IFACE_OF_KIND: Record<string, string> = { api: "rest", events: "events", mcp: "mcp", a2a: "a2a", web: "web", worker: "worker" };
+  const kindIs = (s: Fixtures["services"][number], k?: string) => !k || s.kind === k || !!s.interfaces?.some((i) => i.kind === (IFACE_OF_KIND[k] ?? k));
   const base = (opts.base ?? "/api/iqvo-assets-control").replace(/\/$/, "");
   const scenario = opts.scenario ?? (() => "normal");
   let land: Landscape | undefined;
@@ -105,9 +109,31 @@ export function createHandlers(fx: Fixtures, opts: { base?: string; scenario?: (
     ),
     http.get(
       `${base}/v1/services`,
-      route((c) => list(c, fx.services.filter((s) => (!q(c, "system") || s.system.id === q(c, "system")) && (!q(c, "domain") || s.domain.id === q(c, "domain")) && (!q(c, "kind") || s.kind === q(c, "kind"))))),
+      route((c) => list(c, fx.services.filter((s) => (!q(c, "system") || s.system.id === q(c, "system")) && (!q(c, "domain") || s.domain.id === q(c, "domain")) && kindIs(s, q(c, "kind"))))),
     ),
-    http.get(`${base}/v1/services/:id`, route((c) => one(fx.services, "service", c))),
+    // a per-interface id of v1 (`<ctx>-api`) answers what a client gets after following the API's
+    // 301 to the service (Deprecation + Sunset, ADR 0006)
+    http.get(
+      `${base}/v1/services/:id`,
+      route((c) => {
+        const to = legacy.get(p(c, "id"));
+        if (!to) return one(fx.services, "service", c);
+        return HttpResponse.json(fx.services.find((s) => s.id === to) as object, { headers: { Deprecation: "true", Sunset: "Tue, 01 Jun 2027 00:00:00 GMT", Link: `<${base}/v1/services/${to}>; rel="successor-version"` } });
+      }),
+    ),
+    http.get(
+      `${base}/v1/services/:id/interfaces`,
+      route((c) => {
+        const s = one(fx.services, "service", c);
+        return { ...list(c, s.interfaces ?? []), service: { type: "service", id: s.id, name: s.name, version: s.version } };
+      }),
+    ),
+    http.get(`${base}/v1/services/:id/containers`, route((c) => list(c, fx.containers.filter((x) => x.service.id === one(fx.services, "service", c).id)))),
+    http.get(
+      `${base}/v1/containers`,
+      route((c) => list(c, fx.containers.filter((x) => (!q(c, "system") || x.system.id === q(c, "system")) && (!q(c, "service") || x.service.id === q(c, "service")) && (!q(c, "kind") || x.kind === q(c, "kind"))))),
+    ),
+    http.get(`${base}/v1/containers/:id`, route((c) => one(fx.containers, "container", c))),
     http.get(
       `${base}/v1/messages`,
       route((c) =>

@@ -289,6 +289,8 @@ func catalogEntries() []landscape.CatalogEntry {
 func fixtureInputs() landscape.Inputs {
 	in := landscapeInputs()
 	in.Ecosystem.Entries = catalogEntries()
+	in.Deployments = deployments()
+	in.Bundles[0].Files[landscape.BundleApplicationFile]["containers"] = betaDeclaredContainers()
 	return in
 }
 

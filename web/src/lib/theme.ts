@@ -41,6 +41,7 @@ export const TYPE_COLOR: Record<string, { fill: string; border: string }> = {
   user: { fill: C.muted, border: C.mutedDark },
   team: { fill: C.muted, border: C.mutedDark },
   actor: { fill: C.ink3, border: C.mutedDark },
+  container: { fill: "#2f7fb8", border: "#9fcbef" },
 };
 
 /** Edge colour: what travels on it. */

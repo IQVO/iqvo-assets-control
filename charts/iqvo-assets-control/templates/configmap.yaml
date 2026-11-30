@@ -12,6 +12,8 @@ data:
   ECOSYSTEM_REPOSITORY: {{ .Values.config.ecosystemRepository | quote }}
   ECOSYSTEM_REF: {{ .Values.config.ecosystemRef | quote }}
   GITHUB_ORG: {{ .Values.config.githubOrg | quote }}
+  PLATFORM_REPOSITORY: {{ .Values.config.platformRepository | quote }}
+  PLATFORM_REF: {{ .Values.config.platformRef | quote }}
   {{- if ne (toString .Values.config.githubApiUrl) "" }}
   GITHUB_API_URL: {{ .Values.config.githubApiUrl | quote }}
   {{- end }}

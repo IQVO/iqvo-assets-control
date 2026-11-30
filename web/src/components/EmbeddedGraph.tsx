@@ -1,15 +1,22 @@
 // EventCatalog's <ArchitectureGraph/> embed: the architecture graph focused
 // on the page's resource (depth 1), with a link to the full view.
+import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import type { ContainerList } from "../api/containers";
 import { useApi } from "../api/hooks";
 import type { Graph } from "../api/types";
-import { graphPath, refPath } from "../lib/paths";
+import { withContainers } from "../lib/graphContainers";
+import { containersGraphPath, graphPath, refPath } from "../lib/paths";
 import { Boundary } from "./Boundary";
 import { GraphCanvas } from "./GraphCanvas";
 import { ErrorState, SLink, withSnapshot } from "./ui";
 
 export default function EmbeddedGraph({ focus, lens, name, detail = "2" }: { focus: string; lens: string; name: string; detail?: string }) {
   const g = useApi<Graph>("/v1/graph", { lens, focus, depth: 1, detail: lens === "message-flow" ? undefined : detail });
+  // a service's embed shows the containers it runs (ADR 0009)
+  const sid = lens === "services" && focus.startsWith("service:") ? focus.slice(8) : undefined;
+  const cs = useApi<ContainerList>(sid ? "/v1/containers" : null, { service: sid });
+  const graph = useMemo(() => (g.data && sid ? withContainers(g.data, cs.data?.items, [sid]) : g.data), [g.data, cs.data, sid]);
   const navigate = useNavigate();
   const [sp] = useSearchParams();
   return (
@@ -18,11 +25,11 @@ export default function EmbeddedGraph({ focus, lens, name, detail = "2" }: { foc
         <div className="goverlay">
           <ErrorState error={g.error} />
         </div>
-      ) : g.data ? (
+      ) : graph ? (
         <Boundary fallback={(e) => <p className="mini__fail">The graph could not be drawn ({e.message}).</p>}>
           <GraphCanvas
             compact
-            graph={g.data}
+            graph={graph}
             lens={lens}
             focus={focus}
             max={160}
@@ -40,8 +47,8 @@ export default function EmbeddedGraph({ focus, lens, name, detail = "2" }: { foc
         </div>
       )}
       <div className="mini__foot">
-        <span>{g.data ? `${g.data.nodes.length} resources around ${name}` : ""}</span>
-        <SLink to={graphPath(focus, lens)}>Open in the architecture graph →</SLink>
+        <span>{graph ? `${graph.nodes.length} resources around ${name}` : ""}</span>
+        <SLink to={sid && graph !== g.data ? containersGraphPath(sid) : graphPath(focus, lens)}>Open in the architecture graph →</SLink>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ const BASE: Record<string, string> = {
   subdomain: "/domains",
   system: "/systems",
   service: "/services",
+  container: "/containers",
   event: "/events",
   command: "/commands",
   query: "/queries",
@@ -31,6 +32,8 @@ export const graphPath = (focus?: string, lens?: string, extra = "") => {
   const s = sp.toString();
   return `/graph${s ? `?${s}` : ""}${extra}`;
 };
+/** The services lens focused on a service with its containers expanded (ADR 0009). */
+export const containersGraphPath = (serviceId: string) => graphPath(`service:${serviceId}`, "services", `&cx=${enc(serviceId)}`);
 export const impactPath = (target: string) => `/impact?target=${enc(target)}`;
 
 /** The lens a resource's embedded graph uses (EventCatalog <ArchitectureGraph/>). */
@@ -40,6 +43,7 @@ export function lensFor(type: string): string {
     case "subdomain":
       return "domains";
     case "service":
+    case "container":
       return "services";
     case "event":
     case "command":

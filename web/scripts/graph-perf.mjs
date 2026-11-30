@@ -33,6 +33,9 @@ const ROUTES = [
   ["systems-all", "/graph?detail=all"],
   ["domains-all", "/graph?lens=domains&detail=all"],
   ["services-all", "/graph?lens=services&detail=all"],
+  // ADR 0009: every service expanded into its C4 containers
+  ["services-containers", "/graph?lens=services&cx=all"],
+  ["services-all-containers", "/graph?lens=services&detail=all&cx=all"],
   ["message-flow", "/graph?lens=message-flow"],
   ["teams-all", "/graph?lens=teams&detail=all"],
   ["all", "/graph?lens=all"],

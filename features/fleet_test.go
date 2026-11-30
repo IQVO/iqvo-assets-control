@@ -19,6 +19,7 @@ import (
 	"github.com/IQVO/iqvo-assets-control/config"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/appconfig"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/github"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/helm"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/memory"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
@@ -49,8 +50,9 @@ func (w *world) fleet() error {
 	}
 	store := memory.NewStore()
 	w.store = store
+	gh := github.New(github.Config{APIBaseURL: w.fake.URL, RawBaseURL: w.fake.RawURL()})
 	w.svc, err = usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
-		Fetcher: github.New(github.Config{APIBaseURL: w.fake.URL, RawBaseURL: w.fake.RawURL()}), Registry: reg,
+		Fetcher: gh, Charts: gh, Renderer: helm.Renderer{}, Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	return err
@@ -187,6 +189,44 @@ func (w *world) catalogPage(id, url string) error {
 	s, err := w.svc.GetService(ctx, "", id)
 	if err == nil && s.CatalogURL != url {
 		err = fmt.Errorf("catalogUrl = %s", s.CatalogURL)
+	}
+	return err
+}
+
+func (w *world) interfaces(id, want string) error {
+	l, err := w.svc.ServiceInterfaces(ctx, "", id)
+	if err != nil {
+		return err
+	}
+	got := []string{}
+	for _, i := range l.Items {
+		got = append(got, i.ID+":"+i.Kind)
+	}
+	if strings.Join(got, ",") != want {
+		return fmt.Errorf("interfaces of %s = %v", id, got)
+	}
+	return nil
+}
+
+func (w *world) containers(id, want string) error {
+	l, err := w.svc.ServiceContainers(ctx, "", id, usecases.ContainerFilter{})
+	if err != nil {
+		return err
+	}
+	got := []string{}
+	for _, c := range l.Items {
+		got = append(got, c.ID+":"+c.Kind)
+	}
+	if strings.Join(got, ",") != want {
+		return fmt.Errorf("containers of %s = %v", id, got)
+	}
+	return nil
+}
+
+func (w *world) serves(id, want string) error {
+	c, err := w.svc.GetContainer(ctx, "", id)
+	if err == nil && strings.Join(c.Serves, ",") != want {
+		err = fmt.Errorf("%s serves %v", id, c.Serves)
 	}
 	return err
 }
@@ -546,6 +586,9 @@ func steps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^system "([^"]*)" contains the services "([^"]*)"$`, w.contains)
 	sc.Step(`^service "([^"]*)" is of kind "([^"]*)" and service "([^"]*)" of kind "([^"]*)"$`, w.serviceKinds)
 	sc.Step(`^service "([^"]*)" links to the catalog page "([^"]*)"$`, w.catalogPage)
+	sc.Step(`^service "([^"]*)" has the interfaces "([^"]*)"$`, w.interfaces)
+	sc.Step(`^service "([^"]*)" runs the containers "([^"]*)"$`, w.containers)
+	sc.Step(`^container "([^"]*)" serves "([^"]*)"$`, w.serves)
 	sc.Step(`^every message of service "([^"]*)" with method "([^"]*)" is a "([^"]*)"$`, w.byMethod)
 	sc.Step(`^message "([^"]*)" is a "([^"]*)" the catalog files as a "([^"]*)"$`, w.filedAs)
 	sc.Step(`^there is exactly (\d+) "([^"]*)" finding, about "([^"]*)"$`, w.exactlyOne)

@@ -8,7 +8,7 @@ import type { CameraState } from "sigma/types";
 import type { GraphNode } from "../api/types";
 import { FlowEdgeProgram } from "./edgeProgram";
 import { lineOf, type EdgeKind, type ViewEdge, type ViewNode } from "./graphModel";
-import { EDGE_STYLE, hullColor, NODE_SIZE, nodeStyle } from "./graphTheme";
+import { containerStyle, EDGE_STYLE, hullColor, NODE_SIZE, nodeStyle } from "./graphTheme";
 import type { Positions } from "./layout";
 import { C } from "./theme";
 
@@ -156,7 +156,8 @@ export function drawHover(ctx: CanvasRenderingContext2D, d: { x: number; y: numb
 // ---------------------------------------------------------------- model -> attributes
 
 export function nodeAttrs(n: ViewNode, o: { mode: GraphMode; focus?: string; maxIn: number; compact: boolean; big: boolean; labelAll: boolean }): Omit<NodeAttrs, "x" | "y"> {
-  const st = nodeStyle(n.type);
+  const ck = n.type === "container" ? (n.node as { containerKind?: string }).containerKind : undefined;
+  const st = n.type === "container" ? containerStyle(ck) : nodeStyle(n.type);
   const isFocus = n.id === o.focus;
   const topo = o.mode === "topology" ? 1 + 1.4 * Math.sqrt(n.inbound / o.maxIn) : 1;
   const hubBoost = n.hub && !isFocus && n.type !== "domain" ? 1.18 : 1;
@@ -175,7 +176,7 @@ export function nodeAttrs(n: ViewNode, o: { mode: GraphMode; focus?: string; max
     // small graphs label every hub (the layout kept room); big ones let sigma's label grid pick the biggest per cell
     forceLabel: !n.rest && (o.labelAll ? n.hub : isFocus || n.type === "domain"),
     zIndex: n.rest ? 0 : isFocus ? 3 : n.hub ? 2 : 1,
-    rtype: n.type,
+    rtype: n.type === "container" ? `container-${ck ?? "application"}` : n.type,
     domain: n.domainId,
     rest: !!n.rest,
     hub: n.hub,
@@ -189,8 +190,8 @@ export function edgeAttrs(e: ViewEdge, o: { big: boolean; mode: GraphMode; label
   const st = EDGE_STYLE[e.kind];
   const line = lineOf(e.provenance);
   const strength = line === "declared" ? 1 : line === "catalog" ? 0.85 : 0.6;
-  const alpha = (o.big ? 0.75 : 0.95) * strength * (e.kind === "owns" ? (o.big ? 0.3 : 0.55) : 1);
-  const size = (o.big ? 0.75 : 1) * (0.9 + Math.min(1.8, Math.log2(e.weight + 1) * 0.45) + (line === "declared" ? 0.35 : 0)) * (e.kind === "owns" ? 0.7 : 1);
+  const alpha = (o.big ? 0.75 : 0.95) * strength * (e.kind === "owns" ? (o.big ? 0.3 : 0.55) : e.kind === "runs" ? 0.8 : 1);
+  const size = (o.big ? 0.75 : 1) * (0.9 + Math.min(1.8, Math.log2(e.weight + 1) * 0.45) + (line === "declared" ? 0.35 : 0)) * (e.kind === "owns" || e.kind === "runs" ? 0.7 : 1);
   return {
     size,
     color: withAlpha(st.color, alpha),
