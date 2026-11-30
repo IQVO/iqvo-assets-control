@@ -9,7 +9,7 @@ require (
 	github.com/cucumber/godog v0.16.0
 	github.com/dop251/goja v0.0.0-20261127213540-516d13cfa287
 	github.com/getkin/kin-openapi v0.153.0
-	github.com/gobwas/glob v0.2.3
+	github.com/gobwas/glob v1.1.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
