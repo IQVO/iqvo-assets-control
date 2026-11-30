@@ -19,13 +19,13 @@ type pageArgs struct {
 }
 
 type listResourcesInput struct {
-	Collection string `json:"collection" jsonschema:"the collection: domains, systems, services, messages, channels, flows, entities, owners, findings or snapshots"`
+	Collection string `json:"collection" jsonschema:"the collection: domains, systems, services, containers, messages, channels, flows, entities, owners, findings or snapshots"`
 	Domain     string `json:"domain,omitempty" jsonschema:"optional filter (systems, services, messages): a domain or subdomain id"`
-	System     string `json:"system,omitempty" jsonschema:"optional filter (services, messages, findings): a system id"`
-	Service    string `json:"service,omitempty" jsonschema:"optional filter (messages): a service id"`
+	System     string `json:"system,omitempty" jsonschema:"optional filter (services, containers, messages, findings): a system id"`
+	Service    string `json:"service,omitempty" jsonschema:"optional filter (containers, messages): a service id"`
 	Channel    string `json:"channel,omitempty" jsonschema:"optional filter (messages): a channel id"`
 	Scope      string `json:"scope,omitempty" jsonschema:"optional filter (systems): internal or external"`
-	Kind       string `json:"kind,omitempty" jsonschema:"optional filter: a service kind (services: api, events, mcp, a2a, web, worker) or a message kind (messages: event, command, query)"`
+	Kind       string `json:"kind,omitempty" jsonschema:"optional filter: a service kind (services: context, api, events, mcp, a2a, web, worker), a container kind (containers: application, worker, frontend, agent, database, cache) or a message kind (messages: event, command, query)"`
 	Severity   string `json:"severity,omitempty" jsonschema:"optional filter (findings): error, warning or info"`
 	Code       string `json:"code,omitempty" jsonschema:"optional filter (findings): a finding code such as ORPHAN_EVENT"`
 	Q          string `json:"q,omitempty" jsonschema:"optional filter (systems, messages): text in the id, name or summary"`
@@ -34,7 +34,7 @@ type listResourcesInput struct {
 }
 
 type getResourceInput struct {
-	Collection string `json:"collection" jsonschema:"the collection: domains, systems, services, messages, channels, flows, entities, owners or snapshots"`
+	Collection string `json:"collection" jsonschema:"the collection: domains, systems, services, containers, messages, channels, flows, entities, owners or snapshots"`
 	ID         string `json:"id" jsonschema:"the item id, e.g. inventory-storage for a system, a CloudEvents type for an event, a snapshot id"`
 	Version    string `json:"version,omitempty" jsonschema:"optional (messages only): a version the message must carry"`
 	Snapshot   string `json:"snapshot,omitempty" jsonschema:"optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import"`
@@ -43,7 +43,7 @@ type getResourceInput struct {
 type listRelatedInput struct {
 	Collection string `json:"collection" jsonschema:"the parent's collection: domains, systems, services, messages, channels, flows, entities or owners"`
 	ID         string `json:"id" jsonschema:"the parent's id"`
-	Relation   string `json:"relation" jsonschema:"relationships (any collection), services or findings (systems), systems (domains, owners), messages (channels), versions, producers or consumers (messages)"`
+	Relation   string `json:"relation" jsonschema:"relationships (any collection), services or findings (systems), containers or interfaces (services), systems (domains, owners), messages (channels), versions, producers or consumers (messages)"`
 	Kind       string `json:"kind,omitempty" jsonschema:"optional filter (systems/services, channels/messages): a service or message kind"`
 	Severity   string `json:"severity,omitempty" jsonschema:"optional filter (systems/findings): error, warning or info"`
 	Code       string `json:"code,omitempty" jsonschema:"optional filter (systems/findings): a finding code"`
@@ -62,7 +62,7 @@ type graphSummaryInput struct {
 	Lens       string   `json:"lens,omitempty" jsonschema:"optional: all, domains, systems (default), services, teams or message-flow"`
 	Focus      string   `json:"focus,omitempty" jsonschema:"optional: a resource <type>:<id> to centre on"`
 	Depth      int      `json:"depth,omitempty" jsonschema:"optional: hops around the focus, 1 to 3"`
-	Detail     string   `json:"detail,omitempty" jsonschema:"optional: layers shown, 1 to 4 or all (default per lens)"`
+	Detail     string   `json:"detail,omitempty" jsonschema:"optional: layers shown, 1 to 4 or all (default per lens), or containers (the lens default plus the containers of its services)"`
 	Types      []string `json:"types,omitempty" jsonschema:"optional: the resource types to show"`
 	Provenance []string `json:"provenance,omitempty" jsonschema:"optional: the provenances of the relationships to draw (catalog, declared, derived, pinned)"`
 	Streams    []string `json:"streams,omitempty" jsonschema:"optional: the streams of the events and channels to show (events, analytics)"`

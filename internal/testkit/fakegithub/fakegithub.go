@@ -87,12 +87,24 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request, parts []string) {
 	switch {
 	case len(parts) == 3 && parts[0] == "orgs" && parts[2] == "repos":
 		s.repos(w, r, parts[1])
-	case len(parts) >= 5 && parts[0] == "repos" && parts[3] == "commits":
+	case len(parts) >= 5 && parts[0] == "repos":
+		s.repo(w, r, parts)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+// repo answers the /repos/{owner}/{repo}/... endpoints.
+func (s *Server) repo(w http.ResponseWriter, r *http.Request, parts []string) {
+	switch {
+	case parts[3] == "commits":
 		s.commit(w, r, parts[1]+"/"+parts[2])
-	case len(parts) == 5 && parts[0] == "repos" && parts[3] == "tarball":
+	case len(parts) == 5 && parts[3] == "tarball":
 		s.tarball(w, parts[1]+"/"+parts[2])
-	case len(parts) >= 5 && parts[0] == "repos" && parts[3] == "contents":
+	case parts[3] == "contents":
 		s.contents(w, parts[1]+"/"+parts[2], strings.Join(parts[4:], "/"))
+	case len(parts) == 6 && parts[3] == "git" && parts[4] == "trees":
+		s.tree(w, r, parts[1]+"/"+parts[2])
 	default:
 		http.NotFound(w, r)
 	}
@@ -184,6 +196,35 @@ func (s *Server) contents(w http.ResponseWriter, repository, path string) {
 		}
 		out = append(out, entry{Name: e.Name(), Type: t})
 	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+// tree answers the recursive git tree of a repository: every file of its fixture folder.
+func (s *Server) tree(w http.ResponseWriter, r *http.Request, repository string) {
+	dir, ok := s.repoDir(repository)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	type entry struct {
+		Path string `json:"path"`
+		Type string `json:"type"`
+	}
+	out := struct {
+		Tree []entry `json:"tree"`
+	}{Tree: []entry{}}
+	_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error { //nolint:gosec // G703: dir is confined by under
+		if err == nil && p != dir {
+			rel, _ := filepath.Rel(dir, p)
+			t := "blob"
+			if d.IsDir() {
+				t = "tree"
+			}
+			out.Tree = append(out.Tree, entry{Path: filepath.ToSlash(rel), Type: t})
+		}
+		return err
+	})
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(out)
 }

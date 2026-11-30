@@ -9,7 +9,7 @@ Feature: The read-only MCP server
     And an MCP client connected to the read-only server
 
   Scenario: the server offers the curated tools, every read at L1 and one write at L3
-    Then the MCP server lists the tools "diff_snapshots,find_consumers,find_producers,get_context_map,get_flow,get_graph_summary,get_impact,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_channels,list_domains,list_findings,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
+    Then the MCP server lists the tools "diff_snapshots,find_consumers,find_producers,get_container,get_context_map,get_flow,get_graph_summary,get_impact,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_channels,list_containers,list_domains,list_findings,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
     And every MCP tool but "request_snapshot_refresh" is read-only with authority "L1"
     And "request_snapshot_refresh" is the one MCP write, with authority "L3"
 
@@ -38,6 +38,12 @@ Feature: The read-only MCP server
     When the agent calls "get_specification" with arguments '{"system_id":"warehouse-planning","kind":"a2a-agent-card"}'
     Then the specification document is whole JSON naming "warehouse-planning"
 
+  Scenario: the containers of a service, rendered from its chart with the platform values
+    When the agent calls "list_containers" with arguments '{"service":"warehouse-planning-mcp","kind":"agent"}'
+    Then the answer names "service:warehouse-planning"
+    When the agent calls "get_container" with arguments '{"id":"warehouse-planning-projector"}'
+    Then the answer names "system:warehouse-planning"
+
   Scenario Outline: what a tool cannot answer is an error, never an empty answer
     When the agent calls "<tool>" with arguments '<arguments>'
     Then the call fails with "<slug>"
@@ -56,3 +62,5 @@ Feature: The read-only MCP server
       | get_specification | {"system_id":"warehouse-planning","kind":"wsdl"} | invalid-parameter |
       | get_specification | {"system_id":"warehouse-planning","kind":"openapi","source":"git"} | invalid-parameter |
       | get_specification | {"system_id":"product-master","kind":"a2a-agent-card"} | specification-not-found |
+      | get_container | {"id":"no-such-container"}              | container-not-found |
+      | list_containers | {"kind":"pod"}                        | invalid-parameter  |

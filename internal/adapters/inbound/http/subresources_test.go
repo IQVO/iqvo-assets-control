@@ -39,11 +39,11 @@ func TestSystemSubCollections(t *testing.T) {
 	a := newAPI(t)
 	a.importNow()
 	l := list(a, "/v1/systems/product-master/services")
-	if got := ids(l.Items); strings.Join(got, ",") != "product-master,product-master-api" || l.Items[1]["self"] != "/v1/services/product-master-api" {
+	if got := ids(l.Items); strings.Join(got, ",") != "product-master" || l.Items[0]["self"] != "/v1/services/product-master" {
 		t.Fatalf("services = %v %v", got, l.Items)
 	}
 	l = list(a, "/v1/systems/product-master/services?kind=api")
-	if got := ids(l.Items); strings.Join(got, ",") != "product-master-api" {
+	if got := ids(l.Items); strings.Join(got, ",") != "product-master" {
 		t.Fatalf("api services = %v", got)
 	}
 	l = list(a, "/v1/domains/wms/systems?scope=internal")
@@ -125,12 +125,12 @@ func TestSuccessorsAnswerWhatTheDeprecatedReadsAnswer(t *testing.T) {
 	pairs := map[string]string{
 		"/v1/context-map?system=product-master":                     "/v1/systems/product-master/context-map",
 		"/v1/impact?target=system:product-master&depth=2":           "/v1/systems/product-master/impact?depth=2",
-		"/v1/impact?target=service:product-master-api":              "/v1/services/product-master-api/impact",
+		"/v1/impact?target=service:product-master":                  "/v1/services/product-master/impact",
 		"/v1/impact?target=" + url.QueryEscape("event:"+created):    "/v1/messages/" + ev + "/impact",
 		"/v1/impact?target=channel:warehouse.product-master.events": "/v1/channels/warehouse.product-master.events/impact",
 		"/v1/resources/message/" + ev:                               "/v1/messages/" + ev + "/relationships",
 		"/v1/resources/system/product-master":                       "/v1/systems/product-master/relationships",
-		"/v1/resources/service/product-master-api":                  "/v1/services/product-master-api/relationships",
+		"/v1/resources/service/product-master":                      "/v1/services/product-master/relationships",
 		"/v1/resources/domain/wms":                                  "/v1/domains/wms/relationships",
 		"/v1/resources/channel/warehouse.product-master.events":     "/v1/channels/warehouse.product-master.events/relationships",
 		"/v1/resources/entity/product-master.product":               "/v1/entities/product-master.product/relationships",

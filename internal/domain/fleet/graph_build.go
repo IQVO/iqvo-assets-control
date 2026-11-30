@@ -167,7 +167,7 @@ func (ix *Index) neighbourhood(focus string, depth int, edges map[string]*GraphE
 
 // typeOrder orders the nodes of a graph.
 var typeOrder = map[string]int{TypeDomain: 0, TypeSubdomain: 1, TypeSystem: 2, TypeService: 3, TypeEvent: 4, TypeCommand: 5,
-	TypeQuery: 6, TypeChannel: 7, TypeUser: 8, TypeTeam: 9}
+	TypeQuery: 6, TypeChannel: 7, TypeUser: 8, TypeTeam: 9, TypeContainer: 10}
 
 // rankNodes counts each node's edges and ranks the nodes of one type by inbound edges.
 func rankNodes(nodes []GraphNode, edges []GraphEdge) {

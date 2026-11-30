@@ -92,7 +92,7 @@ func TestGraphFocusBreadcrumb(t *testing.T) {
 	for _, r := range g.Breadcrumb {
 		crumbs = append(crumbs, r.Key())
 	}
-	same(t, "breadcrumb", crumbs, []string{"domain:wms", "system:alpha", "service:alpha-api"})
+	same(t, "breadcrumb", crumbs, []string{"domain:wms", "system:alpha", "service:alpha"})
 	same(t, "focus", g.Focus.Key(), "query:alpha-api-listItems")
 }
 
@@ -135,8 +135,9 @@ func TestImpact(t *testing.T) {
 		{"message", "com.warehouse.wes.beta.task.TaskDone", 3, []string{"console@1 via event [com.warehouse.wes.beta.task.TaskDone>console]"}},
 		{TypeCommand, "alpha-api-createItem", 3, []string{"beta@1 via rest [alpha-api-createItem>beta]"}},
 		{TypeChannel, "alphaEvents", 3, []string{"beta@1 via event [alphaEvents>beta]", "gamma@1 via event [alphaEvents>gamma]"}},
-		{TypeService, "alpha", 3, []string{"beta@1 via event [alpha>beta]", "gamma@1 via event [alpha>gamma]"}},
-		{TypeService, "alpha-api", 3, []string{"beta@1 via rest [alpha-api>beta]"}},
+		{TypeService, "alpha", 3, []string{"beta@1 via event,rest [alpha>beta]", "gamma@1 via event [alpha>gamma]"}},
+		// an interface id answers its service (ADR 0009)
+		{TypeService, "alpha-api", 3, []string{"beta@1 via event,rest [alpha>beta]", "gamma@1 via event [alpha>gamma]"}},
 		{TypeQuery, "alpha-api-listItems", 3, []string{}},
 	}
 	for _, c := range cases {
@@ -261,7 +262,7 @@ func TestSearch(t *testing.T) {
 	for _, h := range hits {
 		keys = append(keys, h.Type+":"+h.ID+"@"+h.DomainID+"/"+h.SystemID)
 	}
-	same(t, "first", keys[:3], []string{"system:alpha@wms/alpha", "service:alpha@wms/alpha", "service:alpha-api@wms/alpha"})
+	same(t, "first", keys[:3], []string{"system:alpha@wms/alpha", "service:alpha@wms/alpha", "container:alpha@wms/alpha"})
 	for _, k := range keys {
 		if strings.HasPrefix(k, "entity:") || strings.HasPrefix(k, "actor:") {
 			t.Fatalf("entities and actors are not searched: %s", k)
@@ -313,7 +314,7 @@ func TestIndexLookups(t *testing.T) {
 		name string
 	}{
 		{func() bool { _, ok := ix.System("alpha"); return ok }(), "system"},
-		{func() bool { _, ok := ix.Service("alpha-api"); return ok }(), "service"},
+		{func() bool { _, ok := ix.Service("alpha"); return ok }(), "service"},
 		{func() bool { _, ok := ix.Message("alpha-api-listItems"); return ok }(), "message"},
 		{func() bool { _, ok := ix.Channel("alphaEvents"); return ok }(), "channel"},
 		{func() bool { _, ok := ix.Flow("intake"); return ok }(), "flow"},
@@ -329,8 +330,8 @@ func TestIndexLookups(t *testing.T) {
 		t.Fatal("unknown system found")
 	}
 	for key, parent := range map[string]string{
-		"subdomain:storage": "domain:wms", "domain:storage": "", "system:alpha": "domain:wms", "service:alpha-api": "system:alpha",
-		"query:alpha-api-listItems": "service:alpha-api", "channel:alphaEvents": "system:alpha", "entity:alpha.item": "system:alpha",
+		"subdomain:storage": "domain:wms", "domain:storage": "", "system:alpha": "domain:wms", "service:alpha": "system:alpha",
+		"query:alpha-api-listItems": "service:alpha", "channel:alphaEvents": "system:alpha", "entity:alpha.item": "system:alpha",
 		"actor:human:planner": "", "flow:intake": "", "team:platform": "",
 	} {
 		typ, id, _ := ParseTarget(key)

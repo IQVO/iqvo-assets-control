@@ -21,18 +21,25 @@ Feature: The fleet in EventCatalog's primitives
     And system "warehouse-planning" is described at the "bundle" level with version "2.0.5"
     And system "product-master" is described at the "catalog" level
 
-  Scenario: the catalog's service pair folds into one system
+  Scenario: the catalog's service pair folds into one service with two interfaces (ADR 0009)
     When an import is requested and run
-    Then system "product-master" contains the services "product-master,product-master-api"
-    And service "product-master" is of kind "events" and service "product-master-api" of kind "api"
-    And service "product-master-api" links to the catalog page "/catalog/docs/services/product-master-api/1.0.0"
+    Then system "product-master" contains the services "product-master"
+    And service "product-master" is of kind "context" and service "product-master-api" of kind "context"
+    And service "product-master" has the interfaces "product-master:events,product-master-api:rest"
+    And service "product-master" links to the catalog page "/catalog/docs/services/product-master/1.1.0"
+
+  Scenario: containers are derived from the chart rendered with the platform values
+    When an import is requested and run
+    Then service "warehouse-planning" runs the containers "warehouse-planning:application,warehouse-planning-agents:agent,warehouse-planning-analytics-db:database,warehouse-planning-db:database,warehouse-planning-projector:worker"
+    And container "warehouse-planning-agents" serves "warehouse-planning-a2a,warehouse-planning-mcp"
+    And there is exactly 1 "CHART_RENDER_FAILED" finding, about "system:slotting-optimization"
 
   Scenario: REST operations are queries or commands by their HTTP method
     When an import is requested and run
     Then every message of service "product-master-api" with method "GET" is a "query"
     And every message of service "product-master-api" with method "PUT" is a "command"
     And message "product-master-api-registerProduct" is a "command" the catalog files as a "query"
-    And there is exactly 1 "CATALOG_KIND_MISMATCH" finding, about "service:product-master-api"
+    And there is exactly 1 "CATALOG_KIND_MISMATCH" finding, about "service:product-master"
 
   Scenario: an event is its CloudEvents type and keeps the catalog's id and versions
     When an import is requested and run

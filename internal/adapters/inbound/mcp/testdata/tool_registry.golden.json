@@ -684,6 +684,9 @@
                     },
                     "type": {
                       "type": "string"
+                    },
+                    "via": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -892,6 +895,9 @@
                       "type": "object"
                     },
                     "type": {
+                      "type": "string"
+                    },
+                    "via": {
                       "type": "string"
                     }
                   },
@@ -1238,6 +1244,211 @@
         "required": [
           "message",
           "producers"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read one container: kind, runtime, image, technology, ports, its service and system, the interfaces it serves, provenance (derived from the chart, declared by the bundle) and the chart evidence. An unknown id fails with container-not-found. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "the container id, e.g. facility-layout-projector",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "get_container",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "repository": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "repository",
+                "path"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ports": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "port": {
+                  "type": "integer"
+                },
+                "protocol": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "port"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "provenance": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "runtime": {
+            "type": "string"
+          },
+          "serves": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "service": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "system": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "technology": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "runtime",
+          "ports",
+          "serves",
+          "system",
+          "service",
+          "domain",
+          "provenance",
+          "evidence"
         ],
         "type": "object"
       }
@@ -1843,7 +2054,7 @@
             "type": "integer"
           },
           "detail": {
-            "description": "optional: layers shown, 1 to 4 or all (default per lens)",
+            "description": "optional: layers shown, 1 to 4 or all (default per lens), or containers (the lens default plus the containers of its services)",
             "type": "string"
           },
           "focus": {
@@ -2419,6 +2630,9 @@
                 },
                 "type": {
                   "type": "string"
+                },
+                "via": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -2729,6 +2943,9 @@
           "id": {
             "type": "string"
           },
+          "interface": {
+            "type": "string"
+          },
           "kind": {
             "type": "string"
           },
@@ -2957,7 +3174,7 @@
         "additionalProperties": false,
         "properties": {
           "collection": {
-            "description": "the collection: domains, systems, services, messages, channels, flows, entities, owners or snapshots",
+            "description": "the collection: domains, systems, services, containers, messages, channels, flows, entities, owners or snapshots",
             "type": "string"
           },
           "id": {
@@ -3207,12 +3424,12 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Read one service of a system (kind api, events, mcp, a2a, web or worker): exposure, specifications, owners, the messages it sends and receives (with channel and provenance) and its EventCatalog page. An unknown id fails with service-not-found. Read-only.",
+      "description": "Read one service: the bounded context of a system (kind context; a system with no context keeps the kind of its one service: api, events, mcp, a2a, web or worker) with its interfaces (rest, events, mcp, a2a: exposure, specifications, the containers serving each), containers, owners, the messages it sends and receives (with channel, interface and provenance) and its EventCatalog page. An interface id (the former per-interface service id, e.g. inventory-storage-api) reads its service. An unknown id fails with service-not-found. Read-only.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "id": {
-            "description": "the service id, e.g. inventory-storage (its events) or inventory-storage-api (its REST API)",
+            "description": "the service id, the system id e.g. inventory-storage; an interface id such as inventory-storage-api reads the service it belongs to",
             "type": "string"
           },
           "snapshot": {
@@ -3240,6 +3457,188 @@
           },
           "catalogUrl": {
             "type": "string"
+          },
+          "containers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "domain": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "evidence": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "commit": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "repository": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "repository",
+                      "path"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ports": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "port": {
+                        "type": "integer"
+                      },
+                      "protocol": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "port"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "provenance": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "runtime": {
+                  "type": "string"
+                },
+                "serves": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "service": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "system": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "technology": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "runtime",
+                "ports",
+                "serves",
+                "system",
+                "service",
+                "domain",
+                "provenance",
+                "evidence"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
           },
           "domain": {
             "additionalProperties": false,
@@ -3269,6 +3668,87 @@
           },
           "id": {
             "type": "string"
+          },
+          "interfaces": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "catalogUrl": {
+                  "type": "string"
+                },
+                "exposure": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "provenance": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "servedBy": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "specifications": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "path"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "specifications",
+                "servedBy",
+                "provenance"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
           },
           "kind": {
             "type": "string"
@@ -3366,6 +3846,9 @@
                     "null",
                     "array"
                   ]
+                },
+                "via": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -3440,6 +3923,9 @@
                     "null",
                     "array"
                   ]
+                },
+                "via": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -3528,7 +4014,9 @@
           "owners",
           "sends",
           "receives",
-          "badges"
+          "badges",
+          "interfaces",
+          "containers"
         ],
         "type": "object"
       }
@@ -3641,6 +4129,9 @@
                 "type": "string"
               },
               "integrity": {
+                "type": "string"
+              },
+              "interface": {
                 "type": "string"
               },
               "kind": {
@@ -4386,6 +4877,307 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "List the containers (C4): what runs each service, the workloads derived from its rendered Helm chart or declared by its System Assets bundle (application, worker, frontend, agent) and the data stores it owns (database, cache), each with runtime, image, ports, the interfaces it serves and provenance. Filters: system, service, kind. An invalid kind fails with invalid-parameter. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "optional: application, worker, frontend, agent, database or cache",
+            "type": "string"
+          },
+          "service": {
+            "description": "optional: only the containers of this service id (or of the service an interface id belongs to)",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "system": {
+            "description": "optional: only the containers of this system id, e.g. facility-layout",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_containers",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "domain": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "evidence": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "commit": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "repository": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "repository",
+                      "path"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "ports": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "port": {
+                        "type": "integer"
+                      },
+                      "protocol": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "port"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "provenance": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "runtime": {
+                  "type": "string"
+                },
+                "serves": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "service": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "system": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "technology": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "runtime",
+                "ports",
+                "serves",
+                "system",
+                "service",
+                "domain",
+                "provenance",
+                "evidence"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "snapshot",
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "List every domain and subdomain of the fleet (wms, wes, retail-network, storefront, operator-experience, platform, ...) with its owners, subdomains and counts of systems, services, events, commands, queries, channels, flows and findings. Read-only.",
       "inputSchema": {
         "additionalProperties": false,
@@ -4913,7 +5705,7 @@
             "type": "string"
           },
           "relation": {
-            "description": "relationships (any collection), services or findings (systems), systems (domains, owners), messages (channels), versions, producers or consumers (messages)",
+            "description": "relationships (any collection), services or findings (systems), containers or interfaces (services), systems (domains, owners), messages (channels), versions, producers or consumers (messages)",
             "type": "string"
           },
           "scope": {
@@ -5092,7 +5884,7 @@
             "type": "string"
           },
           "collection": {
-            "description": "the collection: domains, systems, services, messages, channels, flows, entities, owners, findings or snapshots",
+            "description": "the collection: domains, systems, services, containers, messages, channels, flows, entities, owners, findings or snapshots",
             "type": "string"
           },
           "cursor": {
@@ -5104,7 +5896,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "optional filter: a service kind (services: api, events, mcp, a2a, web, worker) or a message kind (messages: event, command, query)",
+            "description": "optional filter: a service kind (services: context, api, events, mcp, a2a, web, worker), a container kind (containers: application, worker, frontend, agent, database, cache) or a message kind (messages: event, command, query)",
             "type": "string"
           },
           "limit": {
@@ -5120,7 +5912,7 @@
             "type": "string"
           },
           "service": {
-            "description": "optional filter (messages): a service id",
+            "description": "optional filter (containers, messages): a service id",
             "type": "string"
           },
           "severity": {
@@ -5132,7 +5924,7 @@
             "type": "string"
           },
           "system": {
-            "description": "optional filter (services, messages, findings): a system id",
+            "description": "optional filter (services, containers, messages, findings): a system id",
             "type": "string"
           }
         },
@@ -5280,6 +6072,9 @@
                   "type": "string"
                 },
                 "integrity": {
+                  "type": "string"
+                },
+                "interface": {
                   "type": "string"
                 },
                 "kind": {
@@ -6031,6 +6826,9 @@
                   "channels": {
                     "type": "integer"
                   },
+                  "containers": {
+                    "type": "integer"
+                  },
                   "domains": {
                     "type": "integer"
                   },
@@ -6063,6 +6861,7 @@
                   "domains",
                   "systems",
                   "services",
+                  "containers",
                   "messages",
                   "channels",
                   "flows",

@@ -57,7 +57,11 @@ func (b *builder) findings(m *Model) []Finding {
 	if b.specs != nil {
 		out = append(out, b.specs.findings...)
 	}
-	out = dedupe(out)
+	return sortFindings(dedupe(out))
+}
+
+// sortFindings orders findings by severity (errors first), code, subject and id.
+func sortFindings(out []Finding) []Finding {
 	slices.SortFunc(out, func(a, c Finding) int {
 		return cmp.Or(cmp.Compare(severityRank[a.Severity], severityRank[c.Severity]), strings.Compare(a.Code, c.Code),
 			strings.Compare(a.Subject.Key(), c.Subject.Key()), strings.Compare(a.ID, c.ID))

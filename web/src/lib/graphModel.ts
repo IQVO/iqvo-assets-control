@@ -100,6 +100,7 @@ export function capNodes(g: Graph, max: number, hubs: string[], focus?: string):
 export function edgeKind(e: Pick<GraphEdge, "type" | "technology">, fromType?: string, toType?: string): EdgeKind {
   if (e.type === "owns") return "owns";
   if (e.type === "triggers") return "triggers";
+  if (e.type === "runs") return "runs";
   const t = e.technology;
   if (t === "event" || t === "rest" || t === "mcp" || t === "a2a") return t;
   if (e.type === "transports") return "event";
@@ -297,7 +298,7 @@ export function lineOf(p: Provenance[]): "declared" | "catalog" | "derived" | "p
   return "pinned";
 }
 
-const TYPE_ORDER = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
+const TYPE_ORDER = ["domain", "subdomain", "system", "service", "container", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
 
 /** Counts per resource type (the legend, like EventCatalog's "Resources" box). */
 export function typeCounts(nodes: { type: string }[]): [string, number][] {

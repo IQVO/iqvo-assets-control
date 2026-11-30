@@ -83,7 +83,7 @@ func TestListResourcesCoversEveryCollection(t *testing.T) {
 		t.Fatalf("counts = %v, %d messages", counts, len(msgs.Items))
 	}
 	filtered := h.page("list_resources", `{"collection":"services","system":"product-master","kind":"api"}`)
-	if strings.Join(itemIDs(filtered.Items), ",") != "product-master-api" {
+	if strings.Join(itemIDs(filtered.Items), ",") != "product-master" {
 		t.Fatalf("filtered services = %v", itemIDs(filtered.Items))
 	}
 	// a walk 7 at a time visits every message once, in order
@@ -134,7 +134,7 @@ func TestParityToolsRefuseBadArguments(t *testing.T) {
 
 func TestGetResourceReadsEveryCollection(t *testing.T) {
 	h := newHarness(t)
-	for c, id := range map[string]string{"domains": "wms", "systems": "product-master", "services": "product-master-api",
+	for c, id := range map[string]string{"domains": "wms", "systems": "product-master", "services": "product-master",
 		"messages": "product-master-ProductClassified", "channels": "warehouse.product-master.events", "flows": "",
 		"entities": "product-master.product", "owners": "claudioed", "snapshots": h.world.snapshot} {
 		if c == "flows" {
@@ -161,8 +161,9 @@ func TestGetResourceReadsEveryCollection(t *testing.T) {
 func TestListRelatedCoversEverySubCollection(t *testing.T) {
 	h := newHarness(t)
 	cases := map[string]string{
-		`{"collection":"systems","id":"product-master","relation":"services"}`:                     "product-master,product-master-api",
-		`{"collection":"systems","id":"product-master","relation":"services","kind":"api"}`:        "product-master-api",
+		`{"collection":"systems","id":"product-master","relation":"services"}`:                     "product-master",
+		`{"collection":"systems","id":"product-master","relation":"services","kind":"api"}`:        "product-master",
+		`{"collection":"services","id":"product-master-api","relation":"interfaces"}`:              "product-master,product-master-api",
 		`{"collection":"messages","id":"product-master-ProductClassified","relation":"versions"}`:  "1.0.0,1.1.0",
 		`{"collection":"messages","id":"product-master-ProductClassified","relation":"producers"}`: "product-master",
 	}

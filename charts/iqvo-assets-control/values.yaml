@@ -59,6 +59,10 @@ config:
   ecosystemRef: "develop"
   # GITHUB_ORG: the organisation whose application repos are scanned for system/ bundles and pinned contracts.
   githubOrg: "IQVO"
+  # PLATFORM_REPOSITORY / PLATFORM_REF: the platform repository whose helm-values/ every application chart is
+  # rendered with to derive its containers (ADR 0009).
+  platformRepository: "IQVO/warehouse-infra"
+  platformRef: "develop"
   # GITHUB_API_URL / GITHUB_RAW_URL: empty = not rendered (the binary uses api.github.com / codeload).
   githubApiUrl: ""
   githubRawUrl: ""

@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { GraphCanvasProps } from "../components/GraphCanvas";
 import { viewModel } from "../lib/graphModel";
+import { Landscape } from "../mocks/landscape";
 import { renderRoute } from "../test/render";
+import { fx } from "../test/setup";
 
 // The WebGL canvas needs a GPU; the page logic (URL state, lens, detail,
 // search -> focus, depth, rest, You are here, legend filters, counters) is
@@ -14,7 +16,7 @@ vi.mock("../components/GraphCanvas", () => ({
     queueMicrotask(() => p.onModel?.(vm));
     return (
       <ul aria-label="graph stub">
-        {p.graph.nodes.slice(0, 30).map((n) => (
+        {p.graph.nodes.filter((n, i) => i < 30 || (n.ref.type as string) === "container" || n.id.includes("inventory-storage")).map((n) => (
           <li key={n.id}>
             <button type="button" onClick={() => p.onTap?.(n)} onDoubleClick={() => p.onOpen?.(n)}>
               node {n.id}
@@ -53,9 +55,31 @@ describe("architecture graph page", () => {
   it("search -> focus", async () => {
     const { router } = renderRoute("/graph");
     const box = await screen.findByRole("combobox", { name: "Search and focus" });
-    await userEvent.type(box, "Inventory Storage API");
-    await userEvent.click(await screen.findByRole("option", { name: /Inventory Storage API/ }));
-    await waitFor(() => expect(router.state.location.search).toContain("focus=service%3Ainventory-storage-api"));
+    await userEvent.type(box, "Inventory Storage");
+    await userEvent.click(await screen.findByRole("option", { name: /Inventory Storage\s*Service/ }));
+    await waitFor(() => expect(router.state.location.search).toContain("focus=service%3Ainventory-storage"));
+  });
+
+  it("services lens: Containers expands every service into its containers, a service alone from You are here", async () => {
+    const { router } = renderRoute("/graph?lens=services");
+    expect(await screen.findByRole("button", { name: "node service:inventory-storage" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /node container:/ })).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("group", { name: "Containers" })).getByRole("button", { name: "All" }));
+    await waitFor(() => expect(router.state.location.search).toContain("cx=all"));
+    const kinds = await screen.findByRole("list", { name: "Container kinds" });
+    expect(within(kinds).getByText("Database")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: /Edge kinds/ })).getByRole("button", { name: /Runs/ })).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("group", { name: "Containers" })).getByRole("button", { name: "Off" }));
+    await waitFor(() => expect(router.state.location.search).not.toContain("cx="));
+    // focus one service and expand only it
+    await userEvent.click(await screen.findByRole("button", { name: "node service:inventory-storage" }));
+    const here = await screen.findByLabelText("You are here");
+    await userEvent.click(within(here).getByRole("button", { name: "Show containers" }));
+    await waitFor(() => expect(router.state.location.search).toContain("cx=inventory-storage"));
+    expect(await screen.findByRole("button", { name: "node container:inventory-storage-agents" })).toBeInTheDocument();
+    // a container node focuses its service; double-click opens its page
+    fireEvent.doubleClick(screen.getByRole("button", { name: "node container:inventory-storage-agents" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/containers/inventory-storage-agents"));
   });
 
   it("the lens and detail write the URL; the whole fleet is drawn (no cap) and the counter says so", async () => {
@@ -63,7 +87,8 @@ describe("architecture graph page", () => {
     await screen.findByRole("button", { name: "node system:inventory-storage" });
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Lens" }), "all");
     await waitFor(() => expect(router.state.location.search).toBe("?lens=all"));
-    await waitFor(() => expect(screen.getByText(/resources ·/)).toHaveTextContent(/1,593 resources · [\d,]+ links/));
+    const all = new Landscape(fx).graph({ lens: "all" }).nodes.length.toLocaleString("en");
+    await waitFor(() => expect(screen.getByText(/resources ·/)).toHaveTextContent(new RegExp(`${all} resources · [\\d,]+ links`)));
     expect(screen.queryByText(/the best-connected/)).not.toBeInTheDocument();
   });
 

@@ -12,7 +12,7 @@ import { Async, Empty, Pager, ProvChips, RefLink, Seg, SLink, SortTh, TypeBadge,
 
 type Dir = "all" | "inbound" | "outbound";
 type Key = "name" | "type" | "relationship" | "version";
-const TYPE_ORDER = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
+const TYPE_ORDER = ["domain", "subdomain", "system", "service", "container", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
 
 export function filterRows(rows: ResourcesRow[], f: { dir: Dir; types: string[]; q: string }, sort: SortState<Key>): ResourcesRow[] {
   const q = f.q.trim().toLowerCase();

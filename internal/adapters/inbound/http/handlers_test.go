@@ -73,18 +73,22 @@ func TestEveryReadAfterAnImport(t *testing.T) {
 		"/v1/snapshots",
 		"/v1/domains", "/v1/domains/wms", "/v1/domains?snapshot=" + id,
 		"/v1/systems", "/v1/systems?domain=wms&scope=internal&q=product", "/v1/systems/warehouse-planning", "/v1/systems/product-master",
-		"/v1/services", "/v1/services?system=product-master&domain=wms&kind=api", "/v1/services/product-master-api",
-		"/v1/services/warehouse-planning-mcp",
+		"/v1/services", "/v1/services?system=product-master&domain=wms&kind=api", "/v1/services/product-master",
+		"/v1/services/warehouse-planning", "/v1/services?kind=context",
+		"/v1/containers", "/v1/containers?system=warehouse-planning&service=warehouse-planning-mcp&kind=agent",
+		"/v1/containers/warehouse-planning-agents", "/v1/containers?limit=2", "/v1/services/warehouse-planning/containers?kind=database",
+		"/v1/services/warehouse-planning/interfaces", "/v1/services/warehouse-planning/interfaces?limit=2",
+		"/v1/graph?lens=services&detail=containers", "/v1/resources/container/warehouse-planning-projector",
 		"/v1/messages", "/v1/messages?kind=event&domain=wms&system=product-master&service=product-master&channel=warehouse.product-master.events&q=Product",
 		"/v1/messages?kind=query", "/v1/messages?kind=command", "/v1/messages/" + ev, "/v1/messages/product-master-ProductClassified?version=1.0.0",
 		"/v1/channels", "/v1/channels/warehouse.product-master.events",
 		"/v1/flows", "/v1/entities", "/v1/entities/product-master.product", "/v1/owners", "/v1/owners/claudioed",
-		"/v1/resources/system/product-master", "/v1/resources/message/" + ev, "/v1/resources/service/product-master-api",
+		"/v1/resources/system/product-master", "/v1/resources/message/" + ev, "/v1/resources/service/product-master",
 		"/v1/graph", "/v1/graph?lens=domains", "/v1/graph?lens=all&detail=all&types=system,channel&provenance=catalog,derived,pinned&streams=events",
 		"/v1/graph?lens=message-flow&focus=" + url.QueryEscape("event:"+created) + "&depth=2", "/v1/graph?lens=teams", "/v1/graph?lens=services&detail=3",
 		"/v1/context-map?system=product-master",
 		"/v1/impact?target=system:product-master", "/v1/impact?target=" + url.QueryEscape("event:"+created) + "&depth=6",
-		"/v1/impact?target=service:product-master-api", "/v1/impact?target=channel:warehouse.product-master.events",
+		"/v1/impact?target=service:product-master", "/v1/impact?target=channel:warehouse.product-master.events",
 		"/v1/findings", "/v1/findings?severity=warning&code=UNRESOLVED_INTERACTION&system=warehouse-planning",
 		"/v1/search?q=product",
 	}
@@ -93,7 +97,7 @@ func TestEveryReadAfterAnImport(t *testing.T) {
 	}
 	var sys map[string]any
 	a.call(http.MethodGet, "/v1/systems/warehouse-planning", nil, nil, http.StatusOK, &sys)
-	if sys["standard"].(map[string]any)["level"] != "bundle" || len(sys["services"].([]any)) < 3 {
+	if sys["standard"].(map[string]any)["level"] != "bundle" || len(sys["services"].([]any)) != 1 {
 		t.Fatalf("warehouse-planning = %v", sys)
 	}
 	var msgs struct {

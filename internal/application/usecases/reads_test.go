@@ -118,10 +118,12 @@ func TestDomainsSystemsServices(t *testing.T) {
 	same(t, "system not found", errors.As(err, &nf), true)
 
 	services := map[usecases.ServiceFilter][]string{
-		{}:                {"alpha", "alpha-api", "beta"},
-		{System: "alpha"}: {"alpha", "alpha-api"},
+		{}:                {"alpha", "beta"},
+		{System: "alpha"}: {"alpha"},
 		{Domain: "wes"}:   {"beta"},
-		{Kind: "api"}:     {"alpha-api"},
+		{Kind: "api"}:     {"alpha"}, // a service with a REST interface (ADR 0009)
+		{Kind: "context"}: {"alpha", "beta"},
+		{Kind: "mcp"}:     {},
 	}
 	for f, want := range services {
 		got, _ := w.svc.ListServices(ctx, "", f)
@@ -131,6 +133,14 @@ func TestDomainsSystemsServices(t *testing.T) {
 	same(t, "alpha service", []any{err, svc.Version, svc.Owners[0].ID}, []any{nil, "1.0.0", "ana"})
 	_, err = w.svc.GetService(ctx, "", "nope")
 	same(t, "service not found", errors.As(err, &nf), true)
+	svc, err = w.svc.GetService(ctx, "", "alpha-api")
+	same(t, "an interface id answers its service", []any{err, svc.ID}, []any{nil, "alpha"})
+	to, found, err := w.svc.ServiceOfInterface(ctx, "", "alpha-api")
+	same(t, "interface alias", []any{to, found, err}, []any{"alpha", true, nil})
+	_, found, _ = w.svc.ServiceOfInterface(ctx, "", "alpha")
+	same(t, "a service id is no alias", found, false)
+	_, _, err = w.svc.ServiceOfInterface(ctx, "nope", "alpha")
+	same(t, "unknown snapshot", err != nil, true)
 }
 
 func TestMessages(t *testing.T) {
@@ -212,9 +222,9 @@ func TestFindings(t *testing.T) {
 		counts[f.Code]++
 	}
 	same(t, "codes", counts, map[string]int{"MISSING_BUNDLE": 2, "ORPHAN_EVENT": 2, "UNOWNED_RESOURCE": 7, "UNRESOLVED_INTERACTION": 1,
-		"CATALOG_DRIFT": 1})
+		"CATALOG_DRIFT": 1, "CHART_RENDER_FAILED": 1})
 	for f, want := range map[usecases.FindingFilter]int{
-		{Severity: "warning"}:                       4,
+		{Severity: "warning"}:                       5,
 		{Code: "MISSING_BUNDLE"}:                    2,
 		{System: "alpha"}:                           3,
 		{System: "alpha", Code: "UNOWNED_RESOURCE"}: 0,

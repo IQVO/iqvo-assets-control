@@ -108,6 +108,10 @@ type fetcher struct {
 	ecoErr  error
 	repoErr error
 	calls   int
+	// charts are the charts FetchCharts answers (chartErr fails it); releases records its argument.
+	charts   []landscape.Chart
+	chartErr error
+	releases map[string]string
 }
 
 func (f *fetcher) FetchEcosystem(context.Context) (landscape.Ecosystem, error) {
@@ -121,6 +125,49 @@ func (f *fetcher) FetchRepositories(context.Context) ([]landscape.Bundle, []land
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.bundles, f.pins, f.repoErr
+}
+
+func (f *fetcher) FetchCharts(_ context.Context, releases map[string]string) ([]landscape.Chart, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.releases = releases
+	return f.charts, f.chartErr
+}
+
+// renderer renders a chart into the manifests named after its application, or fails.
+type renderer struct {
+	manifests map[string][]landscape.Manifest
+	err       map[string]error
+}
+
+func (r renderer) Render(c landscape.Chart) ([]landscape.Manifest, error) {
+	return r.manifests[c.Application], r.err[c.Application]
+}
+
+func chartOf(app string) landscape.Chart {
+	return landscape.Chart{Application: app, Repository: "IQVO/" + app, Ref: "develop", Commit: app + "-c", Path: "charts/" + app,
+		Files: map[string][]byte{"Chart.yaml": []byte("name: " + app)}, Values: []landscape.ValuesFile{
+			{Repository: "IQVO/warehouse-infra", Ref: "develop", Commit: "inf", Path: "helm-values/_platform.yaml"},
+			{Repository: "IQVO/warehouse-infra", Ref: "develop", Commit: "inf", Path: "helm-values/" + app + ".yaml"}}}
+}
+
+// alphaManifests is alpha's rendered chart: one api Deployment that publishes to Kafka and reads
+// its database, behind a Service and a Kong route.
+func alphaManifests() []landscape.Manifest {
+	labels := landscape.Doc{"app.kubernetes.io/component": "api"}
+	return []landscape.Manifest{
+		{Template: "templates/deployment.yaml", Object: landscape.Doc{"kind": "Deployment", "metadata": landscape.Doc{"name": "alpha"},
+			"spec": landscape.Doc{"template": landscape.Doc{"metadata": landscape.Doc{"labels": labels}, "spec": landscape.Doc{
+				"containers": []any{landscape.Doc{"name": "alpha", "image": "warehouse/alpha:1", "env": []any{
+					landscape.Doc{"name": "EVENT_PUBLISHER", "value": "kafka"},
+					landscape.Doc{"name": "DATABASE_URL", "valueFrom": landscape.Doc{"secretKeyRef": landscape.Doc{"name": "alpha-db"}}}},
+					"ports": []any{landscape.Doc{"name": "http", "containerPort": 8080}}}}}}}}},
+		{Template: "templates/service.yaml", Object: landscape.Doc{"kind": "Service", "metadata": landscape.Doc{"name": "alpha"},
+			"spec": landscape.Doc{"selector": labels}}},
+		{Template: "templates/httproute.yaml", Object: landscape.Doc{"kind": "HTTPRoute", "metadata": landscape.Doc{"name": "alpha"},
+			"spec": landscape.Doc{"rules": []any{landscape.Doc{"matches": []any{landscape.Doc{"path": landscape.Doc{"value": "/api/alpha"}}},
+				"backendRefs": []any{landscape.Doc{"name": "alpha"}}}}}}},
+	}
 }
 
 type registry struct {
@@ -162,6 +209,7 @@ func (s *failingStore) Load(ctx context.Context, id string) (*fleet.Model, error
 
 type world struct {
 	svc     *usecases.Service
+	render  renderer
 	store   *failingStore
 	bundles *memory.Bundles
 	fetch   *fetcher
@@ -178,13 +226,18 @@ func newWorld() *world {
 					landscape.BundleApplicationFile: {"application": landscape.Doc{"name": "Beta"}},
 					landscape.BundleInteractionsFile: {"interactions": []any{landscape.Doc{"id": "call", "technology": "rest",
 						"operation": landscape.Doc{"asset": "alpha/openapi", "id": "createItem"}}}},
-				}}}},
+				}}},
+			charts: []landscape.Chart{chartOf("alpha"), chartOf("beta"), {Application: "gamma", Repository: "IQVO/gamma", Path: "charts/gamma",
+				Error: "charts/gamma/Chart.yaml: not found"}}},
+		render: renderer{manifests: map[string][]landscape.Manifest{"alpha": alphaManifests()},
+			err: map[string]error{"beta": errors.New("template: beta/templates/deployment.yaml:1: boom")}},
 		reg: &registry{r: landscape.Registry{Domains: []landscape.Domain{{ID: "ox", Name: "Operator Experience"}},
 			Applications: []landscape.RegisteredApplication{{ID: "console", Kind: landscape.KindExperience, DomainID: "ox"}}}},
 	}
 	cfg := usecases.DefaultConfig()
 	cfg.Retention = 2
-	svc, err := usecases.New(cfg, usecases.Deps{Snapshots: w.store, Models: w.store, Fetcher: w.fetch, Registry: w.reg,
+	svc, err := usecases.New(cfg, usecases.Deps{Snapshots: w.store, Models: w.store, Fetcher: w.fetch, Charts: w.fetch,
+		Renderer: w.render, Registry: w.reg,
 		Bundles: w.bundles, Decoder: jsonDecoder{}, Clock: w.clock, IDs: &ids{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {
 		panic(err)

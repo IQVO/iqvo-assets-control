@@ -50,15 +50,15 @@ func TestBundleDocumentsAreStoredAndVerifiedAgainstSHA256SUMS(t *testing.T) {
 	m := buildSpecs(specInputs(sums))
 	got := map[string]string{}
 	for _, r := range m.Specifications {
-		got[r.Source+" "+r.Path] = r.Kind + " " + r.Integrity + " " + r.Service + " " + r.Version + " " + r.SpecVersion + " " + r.MediaType
+		got[r.Source+" "+r.Path] = r.Kind + " " + r.Integrity + " " + r.Service + "/" + r.Interface + " " + r.Version + " " + r.SpecVersion + " " + r.MediaType
 	}
 	same(t, "references", got, map[string]string{
-		"bundle system/1.4.0/asyncapi/asyncapi.yaml":            "asyncapi verified beta 0.9.0 2.6.0 application/vnd.aai.asyncapi+yaml",
-		"bundle system/1.4.0/mcp/server-card.json":              "mcp-server-card mismatch beta-mcp   application/json",
-		"bundle system/1.4.0/mcp/primitives.json":               "mcp-primitives unlisted beta-mcp   application/json",
-		"bundle system/1.4.0/a2a/agent-card.json":               "a2a-agent-card verified beta-a2a   application/json",
-		"ecosystem domains/wms/services/alpha-api/openapi.yaml": "openapi unchecked alpha-api 1.2.0 3.0.3 application/vnd.oai.openapi",
-		"ecosystem domains/wms/services/alpha/asyncapi.yaml":    "asyncapi unchecked alpha 0.9.0 2.6.0 application/vnd.aai.asyncapi+yaml",
+		"bundle system/1.4.0/asyncapi/asyncapi.yaml":            "asyncapi verified beta/beta 0.9.0 2.6.0 application/vnd.aai.asyncapi+yaml",
+		"bundle system/1.4.0/mcp/server-card.json":              "mcp-server-card mismatch beta/beta-mcp   application/json",
+		"bundle system/1.4.0/mcp/primitives.json":               "mcp-primitives unlisted beta/beta-mcp   application/json",
+		"bundle system/1.4.0/a2a/agent-card.json":               "a2a-agent-card verified beta/beta-a2a   application/json",
+		"ecosystem domains/wms/services/alpha-api/openapi.yaml": "openapi unchecked alpha/alpha-api 1.2.0 3.0.3 application/vnd.oai.openapi",
+		"ecosystem domains/wms/services/alpha/asyncapi.yaml":    "asyncapi unchecked alpha/alpha 0.9.0 2.6.0 application/vnd.aai.asyncapi+yaml",
 	})
 	if first := m.Specifications[0]; first.System != "alpha" || first.Source != SourceEcosystem {
 		t.Fatalf("references are ordered by system, source and path: first %+v", first)

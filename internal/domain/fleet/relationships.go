@@ -185,9 +185,20 @@ func (b *builder) relatePointer(typ string, svc Ref, p pointer, ev []landscape.E
 		if typ == RelSends {
 			b.relate(RelSends, svc, msg, ch, tech, ProvenanceCatalog, ev, nil)
 		} else {
-			b.relate(RelReceives, msg, svc, ch, tech, ProvenanceCatalog, ev, nil)
+			b.relate(RelReceives, msg, b.receiver(svc, b.messages[id]), ch, tech, ProvenanceCatalog, ev, nil)
 		}
 	}
+}
+
+// receiver is the service a catalog receive is about: the service of the message itself when that
+// is another service of the same system (a one-service catalog context lists its REST operations
+// under its one service, ADR 0009), the catalog service otherwise.
+func (b *builder) receiver(svc Ref, m *Message) Ref {
+	owner, ok := b.services[m.Service.ID]
+	if ok && m.Kind != TypeEvent && owner.ID != svc.ID && owner.System.ID == b.services[svc.ID].System.ID {
+		return b.serviceRef(owner.ID)
+	}
+	return svc
 }
 
 // catalogTechnology is how a catalog sends/receives entry communicates, which the catalog itself
@@ -197,6 +208,9 @@ func (b *builder) relatePointer(typ string, svc Ref, p pointer, ev []landscape.E
 func (b *builder) catalogTechnology(m *Message, onChannel bool) string {
 	if m.Kind == TypeEvent || onChannel {
 		return landscape.TechEvent
+	}
+	if m.HTTP != nil {
+		return landscape.TechREST
 	}
 	owner, ok := b.services[m.Service.ID]
 	if !ok {
