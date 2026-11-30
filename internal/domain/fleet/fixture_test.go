@@ -109,6 +109,39 @@ func gammaSpec() landscape.Doc {
 	}
 }
 
+func deltaAsyncAPI() landscape.Doc {
+	return landscape.Doc{"asyncapi": "2.6.0", "channels": landscape.Doc{}}
+}
+
+func deltaOpenAPI() landscape.Doc {
+	return landscape.Doc{"openapi": "3.0.3", "info": landscape.Doc{"version": "1.0.0"}, "paths": landscape.Doc{
+		"/v1/things": landscape.Doc{"get": landscape.Doc{"operationId": "listThings", "summary": "List things"}},
+	}}
+}
+
+// deltaBundle calls alpha's REST API; delta's catalog page (one service, both contracts, ADR 0009)
+// carries the call as a sends pointer.
+func deltaBundle() landscape.Bundle {
+	return landscape.Bundle{Application: "delta", Version: "1.0.0", Repository: "IQVO/delta", Ref: "develop", Commit: "cafe", Path: "system/1.0.0",
+		Files: map[string]landscape.Doc{
+			landscape.BundleApplicationFile: {
+				"application": landscape.Doc{"id": "delta", "name": "Delta", "kind": "bounded-context", "description": " Lists things. ",
+					"repository": "https://github.com/IQVO/delta", "owners": []any{"claudioed"}},
+				"subdomain":      landscape.Doc{"id": "wes"},
+				"boundedContext": landscape.Doc{"classification": "Supporting", "tier": "WES, supporting", "purpose": "Lists things.", "publishes": []any{"warehouse.delta.events"}},
+			},
+			landscape.BundleAssetsFile: {"assets": []any{
+				landscape.Doc{"id": "delta/openapi", "kind": "openapi", "path": "apis/openapi.yaml", "spec": landscape.Doc{"version": "3.1.0"}, "version": "1.0.0", "exposure": "rest"},
+			}},
+			"apis/openapi.yaml": deltaOpenAPI(),
+			landscape.BundleInteractionsFile: {"interactions": []any{
+				landscape.Doc{"id": "create-item", "technology": "rest", "operation": landscape.Doc{"asset": "alpha/openapi", "id": "createItem",
+					"rest": landscape.Doc{"method": "POST", "path": "/v1/items"}},
+					"business": landscape.Doc{"process": "intake", "useCase": "CreateItem"}},
+			}},
+		}}
+}
+
 func workPlanningSpec() landscape.Doc {
 	return landscape.Doc{"asyncapi": "2.6.0", "channels": landscape.Doc{
 		"warehouse.work-planning.events": landscape.Doc{"publish": landscape.Doc{"message": typeConst(tWave)}},
@@ -288,6 +321,33 @@ func catalogEntries() []landscape.CatalogEntry {
 				landscape.Doc{"id": "end", "title": "Done"},
 			}}),
 	}
+}
+
+// deltaEntries are delta's catalog pages: ONE service carrying both contracts (ADR 0009), its
+// REST call to alpha as a sends pointer on that page, its REST operation under the same service.
+func deltaEntries() []landscape.CatalogEntry {
+	return []landscape.CatalogEntry{
+		entry(landscape.EntryService, "domains/wes/services/delta/index.mdx", "wes", "", "", landscape.Doc{"id": "delta", "name": "Delta", "version": "1.0.0",
+			"summary": "Lists things.", "owners": []any{"claudioed"},
+			"specifications": []any{landscape.Doc{"type": "asyncapi", "path": "asyncapi.yaml"}, landscape.Doc{"type": "openapi", "path": "openapi.yaml"}},
+			"sends":          []any{landscape.Doc{"id": "alpha-api-createItem", "version": "0.3.0"}},
+			"receives":       []any{landscape.Doc{"id": "delta-api-listThings"}}}),
+		entry(landscape.EntryQuery, "domains/wes/services/delta/queries/delta-api-listThings/index.mdx", "wes", "delta", "", landscape.Doc{"id": "delta-api-listThings",
+			"version": "1.0.0", "operation": landscape.Doc{"method": "GET", "path": "/v1/things"}}),
+	}
+}
+
+// oneServiceInputs are the fixture inputs plus delta, a one-service catalog context whose bundle
+// calls alpha's REST API exactly as its page says.
+func oneServiceInputs() landscape.Inputs {
+	in := fixtureInputs()
+	in.Ecosystem.Catalog.Contexts = append(in.Ecosystem.Catalog.Contexts,
+		landscape.CatalogContext{ID: "delta", Subdomain: "wes", Classification: "Supporting", Topics: []string{"warehouse.delta.events"}})
+	in.Ecosystem.AsyncAPI["delta"] = landscape.SpecFile{Path: "specs/delta/asyncapi.yaml", Doc: deltaAsyncAPI()}
+	in.Ecosystem.OpenAPI["delta"] = []landscape.SpecFile{{Path: "specs/delta/openapi.yaml", Doc: deltaOpenAPI()}}
+	in.Ecosystem.Entries = append(in.Ecosystem.Entries, deltaEntries()...)
+	in.Bundles = append(in.Bundles, deltaBundle())
+	return in
 }
 
 // fixtureInputs are the landscape inputs with the catalog front matter.

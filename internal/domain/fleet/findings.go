@@ -158,7 +158,7 @@ func endpoints(r *Relationship) (svc, msg Ref, ok bool) {
 	return Ref{}, Ref{}, false
 }
 
-// drift reports, once per catalogued system that publishes contracts (spec copies or a bundle),
+// drift reports, once per system with a catalog page that publishes contracts (spec copies or a bundle),
 // the sends and receives the catalog and those contracts disagree on, for the messages the
 // catalog documents (events and REST operations; see catalogued). A system with no contract
 // has nothing to disagree with (MISSING_BUNDLE already says it is described by the catalog only).
@@ -174,8 +174,11 @@ func (b *builder) drift(m *Model) []Finding {
 	for i := range m.Relationships {
 		r := &m.Relationships[i]
 		svc, msg, ok := endpoints(r)
+		if !ok {
+			continue
+		}
 		s := b.services[svc.ID]
-		if !ok || s.CatalogURL == "" || !contracts[s.System.ID] {
+		if b.catalogued(s.System.ID) == nil || !contracts[s.System.ID] {
 			continue
 		}
 		catalogOnly := slices.Equal(r.Provenance, []string{ProvenanceCatalog})
@@ -209,6 +212,18 @@ func (b *builder) drift(m *Model) []Finding {
 // the derivation does not count as integration (check-orphan-events.mjs).
 func selfConsumed(r *Relationship, m *Message, s *Service) bool {
 	return r.Type == RelReceives && m != nil && m.Kind == TypeEvent && m.System.ID == s.System.ID
+}
+
+// catalogued is the service of a system that has a catalog page, nil when none has. A one-service
+// catalog context (ADR 0009) has one page; the interfaces its REST, MCP and A2A contracts belong
+// to have none of their own.
+func (b *builder) catalogued(system string) *Service {
+	for _, s := range b.services {
+		if s.System.ID == system && s.CatalogURL != "" {
+			return s
+		}
+	}
+	return nil
 }
 
 // driftItem tells whether a sends or receives relationship of a catalogued system with contracts
