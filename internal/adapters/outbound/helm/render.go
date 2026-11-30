@@ -14,16 +14,14 @@ package helm
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
-	"io"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"text/template"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
-	"gopkg.in/yaml.v3"
 	"helm.sh/helm/v3/pkg/chart"
 	"helm.sh/helm/v3/pkg/chart/loader"
 	sigsyaml "sigs.k8s.io/yaml"
@@ -246,8 +244,12 @@ func execError(name string, err error) error {
 	return fmt.Errorf("render %s: %w", name, err)
 }
 
+// manifestSep splits a rendered template into its documents (Helm's releaseutil.SplitManifests).
+var manifestSep = regexp.MustCompile("(?:^|\\s*\n)---\\s*")
+
 // decode splits the rendered templates into their YAML documents, in template order; NOTES.txt,
-// partials and empty documents are skipped.
+// partials and empty documents are skipped. A document decodes the way the cluster reads it
+// (sigs.k8s.io/yaml: a duplicated key keeps its last value, as kubectl and ArgoCD apply it).
 func decode(rendered map[string]string) ([]landscape.Manifest, error) {
 	names := make([]string, 0, len(rendered))
 	for name := range rendered {
@@ -259,14 +261,12 @@ func decode(rendered map[string]string) ([]landscape.Manifest, error) {
 	out := []landscape.Manifest{}
 	for _, name := range names {
 		_, template, _ := strings.Cut(name, "/")
-		dec := yaml.NewDecoder(bytes.NewReader([]byte(rendered[name])))
-		for {
-			var doc map[string]any
-			err := dec.Decode(&doc)
-			if errors.Is(err, io.EOF) {
-				break
+		for _, text := range manifestSep.Split(rendered[name], -1) {
+			if strings.TrimSpace(text) == "" {
+				continue
 			}
-			if err != nil {
+			var doc map[string]any
+			if err := sigsyaml.Unmarshal([]byte(text), &doc); err != nil {
 				return nil, fmt.Errorf("decode %s: %w", template, err)
 			}
 			if len(doc) > 0 {

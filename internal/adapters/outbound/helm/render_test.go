@@ -102,6 +102,18 @@ func TestAChartThatDoesNotRenderIsAnError(t *testing.T) {
 	}
 }
 
+func TestADuplicatedKeyKeepsItsLastValueAsTheClusterReadsIt(t *testing.T) {
+	c := demoChart()
+	c.Files["templates/dup.yaml"] = []byte("apiVersion: v1\nkind: Service\nmetadata:\n  name: dup\n  labels:\n    a: one\n    a: two\n")
+	ms, err := Renderer{}.Render(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ms[2].Object["metadata"].(map[string]any)["labels"].(map[string]any)["a"]; ms[2].Template != "templates/dup.yaml" || got != "two" {
+		t.Fatalf("dup = %s %v", ms[2].Template, got)
+	}
+}
+
 func TestMergeMapsReplacesListsAndScalars(t *testing.T) {
 	got := mergeMaps(map[string]any{"a": map[string]any{"x": 1, "y": []any{1}}, "b": 1},
 		map[string]any{"a": map[string]any{"y": []any{2}}, "b": map[string]any{"z": 1}})
