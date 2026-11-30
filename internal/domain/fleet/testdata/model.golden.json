@@ -802,7 +802,13 @@
       "name": "Operator Experience",
       "version": "",
       "subdomains": [],
-      "owners": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
       "counts": {
         "systems": 1,
         "services": 1,
@@ -811,7 +817,7 @@
         "queries": 0,
         "channels": 0,
         "flows": 0,
-        "findings": 4
+        "findings": 2
       }
     },
     {
@@ -1421,18 +1427,6 @@
       "evidence": []
     },
     {
-      "id": "fnd-4a09d413c41e88a9",
-      "code": "UNOWNED_RESOURCE",
-      "severity": "info",
-      "subject": {
-        "type": "domain",
-        "id": "operator-experience",
-        "name": "Operator Experience"
-      },
-      "message": "domain operator-experience has no owner",
-      "evidence": []
-    },
-    {
       "id": "fnd-43bd7f035923e1d0",
       "code": "UNOWNED_RESOURCE",
       "severity": "info",
@@ -1541,23 +1535,6 @@
         "name": "Wes Work Planning"
       },
       "message": "service wes-work-planning has no owner",
-      "evidence": []
-    },
-    {
-      "id": "fnd-2f8b00dce92842a4",
-      "code": "UNOWNED_RESOURCE",
-      "severity": "info",
-      "subject": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "system": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "message": "system console has no owner",
       "evidence": []
     },
     {
@@ -4269,6 +4246,24 @@
       ]
     },
     {
+      "id": "rsh-82ae0f512d870fb5",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
+    },
+    {
       "id": "rsh-8a2e80186203df4b",
       "type": "sends",
       "from": {
@@ -4992,6 +4987,24 @@
           "path": "helm-values/beta.yaml"
         }
       ]
+    },
+    {
+      "id": "rsh-e8fd7de7e12badb0",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "domain",
+        "id": "operator-experience",
+        "name": "Operator Experience"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
     },
     {
       "id": "rsh-e950d9f3e916e15f",
@@ -6829,7 +6842,13 @@
       "standard": {
         "level": "catalog"
       },
-      "owners": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
       "actors": [],
       "services": [
         {
@@ -6845,7 +6864,7 @@
       "counts": {
         "sends": 0,
         "receives": 1,
-        "findings": 3
+        "findings": 2
       }
     },
     {

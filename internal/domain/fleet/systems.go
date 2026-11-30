@@ -21,9 +21,11 @@ func (b *builder) systemRef(id string) Ref {
 }
 
 func (b *builder) buildDomains() {
+	// A domain config/applications.yaml declares carries the owners it names; a catalog entry
+	// (below) owns the owners of a domain it defines.
 	for _, d := range b.l.Domains {
 		b.domains[d.ID] = &Domain{ID: d.ID, Name: d.Name, Summary: d.Summary, Description: d.Description,
-			Subdomains: []Ref{}, Owners: []Ref{}}
+			Subdomains: []Ref{}, Owners: b.ownerRefs(d.Owners)}
 	}
 	entries, _ := b.catalogEntries(landscape.EntryDomain)
 	for _, e := range entries {
