@@ -60,6 +60,7 @@
       "user:claudioed -owns/-\u003e query:alpha-api-listItems",
       "user:claudioed -owns/-\u003e query:alpha-api-odd",
       "user:claudioed -owns/-\u003e service:alpha",
+      "user:claudioed -owns/-\u003e service:console",
       "user:claudioed -owns/-\u003e system:alpha",
       "user:claudioed -owns/-\u003e system:beta",
       "user:claudioed -owns/-\u003e system:console"

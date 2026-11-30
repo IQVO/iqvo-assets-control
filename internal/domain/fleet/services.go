@@ -98,6 +98,18 @@ func (b *builder) buildServices() {
 			}
 		}
 	}
+	b.inheritOwners()
+}
+
+// inheritOwners gives every service still without an owner its system's owners: a service created
+// before its system's owners were known (a spec's REST interface, a page without an owners list) is
+// owned by who owns the system, as a service created from a system with owners already is.
+func (b *builder) inheritOwners() {
+	for _, s := range b.services {
+		if len(s.Owners) == 0 {
+			s.Owners = append([]Ref{}, b.systems[s.System.ID].Owners...)
+		}
+	}
 }
 
 // catalogService records one service of the catalog in its system; its owners own the system too.

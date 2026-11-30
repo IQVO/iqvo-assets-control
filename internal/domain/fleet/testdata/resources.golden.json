@@ -71,6 +71,7 @@
     "Owns outbound query:alpha-api-listItems catalog",
     "Owns outbound query:alpha-api-odd catalog",
     "Owns outbound service:alpha catalog",
+    "Owns outbound service:console catalog",
     "Owns outbound system:alpha catalog",
     "Owns outbound system:beta declared",
     "Owns outbound system:console declared"

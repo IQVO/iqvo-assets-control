@@ -81,8 +81,8 @@ released, so the v1 API is reshaped in place, without a compatibility layer.
   bundle, for the messages the catalog pages, events and REST operations (a bundle's MCP tools
   and A2A calls have no page, so they are not compared); a catalog receive of a system's own event
   is not drift) and `UNOWNED_RESOURCE` (info: a domain, internal system, service or message with no
-  owner). A finding's id hashes its code, subject, system and message; identical findings merge
-  their evidence.
+  owner; a service whose page names no owner has its system's owners). A finding's id hashes its
+  code, subject, system and message; identical findings merge their evidence.
 - **Import.** The ecosystem tarball is streamed once: for a catalog resource file only the YAML
   front matter is read (`ReadFrontMatter` stops at its closing `---`); Markdown bodies and the
   schema files next to them are never read.
