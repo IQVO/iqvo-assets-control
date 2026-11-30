@@ -10,10 +10,15 @@ import (
 type Doc = map[string]any
 
 // typeRE is the CloudEvents type shape the ecosystem orphan sensor accepts
-// (scripts/check-orphan-events.mjs TYPE_RE): org, sub, context segment, entity, event.
-var typeRE = regexp.MustCompile(`^com\.(warehouse|retailnetwork)\.([a-z-]+)\.([a-z-]+)\.([a-zA-Z]+)\.([A-Z][A-Za-z0-9]+)$`)
+// (scripts/check-orphan-events.mjs TYPE_RE): org, sub, context segment, entity, event, plus the
+// fleet standard's breaking-version suffix (`.v2`, `.v3`, ...: a new type published next to the
+// old one, never a mutation; event-standard-cloudevents.md). The suffix is part of the type (it
+// is the message's id) and not part of the event's name.
+var typeRE = regexp.MustCompile(`^com\.(warehouse|retailnetwork)\.([a-z-]+)\.([a-z-]+)\.([a-zA-Z]+)\.([A-Z][A-Za-z0-9]+)(\.v[0-9]+)?$`)
 
-// TypeParts splits a CloudEvents type into its context segment, entity and event name.
+// TypeParts splits a CloudEvents type into its context segment, entity and event name; a
+// versioned type (`...networkorder.NetworkOrderAcknowledged.v2`) is the event
+// `NetworkOrderAcknowledged`, the same way the catalog files it under the unsuffixed page.
 func TypeParts(t string) (segment, entity, name string, ok bool) {
 	m := typeRE.FindStringSubmatch(t)
 	if m == nil {

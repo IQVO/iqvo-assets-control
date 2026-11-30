@@ -12,7 +12,9 @@ description: "Which files an import reads, how domains, applications, assets, ev
 
 ## Status
 
-Accepted (2026-11-28)
+Accepted (2026-11-28). Amended 2026-11-29: the CloudEvents type shape accepts the fleet
+standard's breaking-version suffix (`.v2`, `.v3`, ...), which the fleet had started to publish
+(network-fulfillment ADR 0016) and which the first shape silently dropped.
 
 ## Context
 
@@ -41,8 +43,11 @@ Event rules mirror `scripts/check-orphan-events.mjs` exactly:
 
 - The channel name is the AsyncAPI 3 `address` when it is a string, else the channel key.
 - CloudEvents types are read from STRUCTURAL positions only (`type` literal, `type.const`,
-  `type.enum` matching `^com\.(warehouse|retailnetwork)\.[a-z-]+\.[a-z-]+\.[a-zA-Z]+\.[A-Z][A-Za-z0-9]+$`),
-  never from `description`, `summary` or `title`, with local `$ref`s resolved once.
+  `type.enum` matching `^com\.(warehouse|retailnetwork)\.[a-z-]+\.[a-z-]+\.[a-zA-Z]+\.[A-Z][A-Za-z0-9]+(\.v[0-9]+)?$`),
+  never from `description`, `summary` or `title`, with local `$ref`s resolved once. A versioned
+  type (`...networkorder.NetworkOrderAcknowledged.v2`, a breaking change published as a new type
+  per the fleet CloudEvents standard) is its own event, keyed by its full type; its event name
+  is the part before the suffix, which is how the catalog files it (the unsuffixed page).
 - A channel's OWNER is the context whose `topics` list it. A type declared on an owned channel is
   produced by the owner only when its context segment (4th dot segment; `work-planning` maps to
   `wes-work-planning`) is the owner; a foreign type quoted on an owned channel is ignored.

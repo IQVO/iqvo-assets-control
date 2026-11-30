@@ -316,6 +316,54 @@ func TestMessageTitleIsTheFallbackSummary(t *testing.T) {
 	}
 }
 
+// A breaking version is a new type (`...ItemShipped.v2`, the fleet CloudEvents standard): it is
+// derived as its own event, keyed by its full type, and a consumer's declaration of it resolves
+// to a subscription of that type. The unsuffixed v1 type is not published and is no event.
+func TestVersionedTypeIsItsOwnEvent(t *testing.T) {
+	in := fixtureInputs()
+	in.Ecosystem.AsyncAPI["alpha"] = SpecFile{Path: "specs/alpha/asyncapi.yaml", Doc: Doc{
+		"asyncapi": "2.6.0", "info": Doc{"version": "2.0.0"},
+		"channels":   Doc{"warehouse.alpha.events": Doc{"publish": Doc{"message": Doc{"$ref": "#/components/messages/Shipped"}}}},
+		"components": Doc{"messages": Doc{"Shipped": Doc{"name": "ItemShipped", "summary": "An item shipped.", "payload": Doc{"type": Doc{"const": tShippedV2}}}}},
+	}}
+	in.Ecosystem.AsyncAPI["beta"] = SpecFile{Path: "specs/beta/asyncapi.yaml", Doc: Doc{
+		"channels": Doc{"warehouse.alpha.events": Doc{"subscribe": Doc{"message": typeConst(tShippedV2)}}},
+	}}
+	l := Build(in)
+	e, ok := l.EventType(tShippedV2)
+	if !ok {
+		t.Fatalf("%s is derived as an event; event types = %v", tShippedV2, eventTypesOf(&l))
+	}
+	if want := (EventType{Type: tShippedV2, Name: "ItemShipped", Entity: "item", DomainID: "wms", ProducerID: "alpha",
+		Channel: "warehouse.alpha.events", Channels: []string{"warehouse.alpha.events"}, Stream: StreamEvents,
+		ConsumerIDs: []string{"beta"}, Summary: "An item shipped.", Version: "2.0.0",
+		Schema: Doc{"type": Doc{"const": tShippedV2}}}); !reflect.DeepEqual(e, want) {
+		t.Fatalf("event = %+v\nwant   %+v", e, want)
+	}
+	if _, ok := l.EventType("com.warehouse.wms.alpha.item.ItemShipped"); ok {
+		t.Fatal("the unsuffixed v1 type is not published, so it is no event")
+	}
+	r, ok := relationBy(&l, ProvenanceDerived, TechEvent, "alpha", "beta")
+	if !ok || !reflect.DeepEqual(r.Operation.EventTypes, []string{tShippedV2}) {
+		t.Fatalf("beta's declaration of the versioned type is a subscription of that type: %+v", r)
+	}
+	for _, d := range l.Declarations {
+		for _, typ := range d.EventTypes {
+			if typ == "com.warehouse.wms.alpha.item.ItemShipped" {
+				t.Fatalf("the declaration names the full versioned type, not the unsuffixed one: %+v", d)
+			}
+		}
+	}
+}
+
+func eventTypesOf(l *Landscape) []string {
+	var out []string
+	for _, e := range l.EventTypes {
+		out = append(out, e.Type)
+	}
+	return out
+}
+
 func TestDeclarations(t *testing.T) {
 	l := fixture()
 	got := map[string][]string{}

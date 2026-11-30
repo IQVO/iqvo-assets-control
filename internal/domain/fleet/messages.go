@@ -149,7 +149,8 @@ func (b *builder) applyCatalog(m *Message, kind, cid string, f landscape.Doc, ve
 
 // matchCatalog finds the spec-derived message of a catalog message: a REST/MCP/A2A message has
 // the catalog's id; an event is the CloudEvents type of the service's system whose name ends
-// the catalog id (the longest such name wins).
+// the catalog id (the longest such name wins). A versioned type (`...ItemShipped.v2`) is the
+// event `ItemShipped`, so the catalog's unsuffixed page matches it like any other event.
 func (b *builder) matchCatalog(e landscape.CatalogEntry, cid string) *Message {
 	if m, ok := b.messages[cid]; ok {
 		return m

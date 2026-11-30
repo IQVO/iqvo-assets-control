@@ -1,6 +1,8 @@
 package fleet
 
 import (
+	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/IQVO/iqvo-assets-control/internal/domain/finding"
@@ -206,6 +208,54 @@ func TestCatalogProducerIsTheLongestSystemPrefix(t *testing.T) {
 		got = append(got, b.catalogProducer(cid))
 	}
 	same(t, "producers", got, []string{"alpha-beta", "alpha", "alpha", "", "", "", ""})
+}
+
+// A versioned type (`...ItemShipped.v2`, the fleet CloudEvents standard's way to publish a
+// breaking change) is a message keyed by its full type that matches the catalog's unsuffixed
+// page (and its Analytics twin): the catalog's sends and transports merge into the derived
+// ones instead of becoming catalog-only drift, and no catalog-only copy of the page remains.
+func TestAVersionedTypeIsTheEventOfTheUnsuffixedCatalogPage(t *testing.T) {
+	m := fixture()
+	ix := NewIndex(&m)
+	msg, ok := ix.Message(tShippedV2)
+	if !ok {
+		t.Fatalf("%s is a message; the fixture's event types = %v", tShippedV2, eventIDs(&m))
+	}
+	same(t, "keyed by the full type, named after the event", []string{msg.ID, msg.Kind, msg.Name, msg.Entity.ID}, []string{tShippedV2, TypeEvent, "ItemShipped", "alpha.item"})
+	same(t, "the unsuffixed page is its catalog page", []string{msg.CatalogID, msg.CatalogURL}, []string{"alpha-ItemShipped", "/catalog/docs/events/alpha-ItemShipped/2.0.0"})
+	same(t, "versions: the spec's and the catalog page's", msg.Versions, []string{"1.2.0", "2.0.0"})
+	same(t, "the spec's summary wins", msg.Summary, "An item shipped.")
+	for _, id := range []string{"alpha-ItemShipped", "alpha-ItemShippedAnalytics", "com.warehouse.wms.alpha.item.ItemShipped"} {
+		if _, ok := ix.Message(id); ok {
+			t.Fatalf("%q is no message of its own (no catalog-only copy, no unpublished v1 type)", id)
+		}
+	}
+	rel := map[string]*Relationship{}
+	for i := range m.Relationships {
+		r := &m.Relationships[i]
+		if r.To.ID == tShippedV2 && (r.Type == RelSends || r.Type == RelTransports) {
+			rel[r.Type+" "+r.From.ID] = r
+		}
+	}
+	for _, key := range []string{"sends alpha", "transports alphaEvents", "transports warehouse.alpha.analytics"} {
+		r, ok := rel[key]
+		if !ok || !reflect.DeepEqual(r.Provenance, []string{ProvenanceCatalog, ProvenanceDerived}) {
+			t.Fatalf("%s: the catalog and the spec must prove ONE fact, got %+v", key, r)
+		}
+	}
+	for _, f := range m.Findings {
+		if f.Code == CatalogDrift && strings.Contains(f.Message, "ItemShipped") {
+			t.Fatalf("a matched versioned type is no drift: %s", f.Message)
+		}
+	}
+}
+
+func eventIDs(m *Model) []string {
+	out := make([]string, 0, len(m.Messages))
+	for _, x := range m.Messages {
+		out = append(out, x.ID)
+	}
+	return out
 }
 
 // searchModel: q "pick" matches a service by its exact name, a channel by its exact id, a system
