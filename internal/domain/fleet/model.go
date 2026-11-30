@@ -164,8 +164,10 @@ type Specification struct {
 
 // MessagePointer is a message a service sends or receives.
 type MessagePointer struct {
-	Message    Ref      `json:"message"`
-	Channel    *Ref     `json:"channel,omitempty"`
+	Message Ref  `json:"message"`
+	Channel *Ref `json:"channel,omitempty"`
+	// Via is the interface of the service the message passes (absent on a caller's outbound call).
+	Via        string   `json:"via,omitempty"`
 	Provenance []string `json:"provenance"`
 }
 
@@ -186,6 +188,8 @@ type Service struct {
 	Receives       []MessagePointer `json:"receives"`
 	Badges         []string         `json:"badges"`
 	CatalogURL     string           `json:"catalogUrl,omitempty"`
+	Interfaces     []Interface      `json:"interfaces"`
+	Containers     []Container      `json:"containers"`
 }
 
 // HTTPOperation locates a REST message.
@@ -208,6 +212,7 @@ type Message struct {
 	Description      string         `json:"description,omitempty"`
 	System           Ref            `json:"system"`
 	Service          Ref            `json:"service"`
+	Interface        string         `json:"interface,omitempty"`
 	Domain           Ref            `json:"domain"`
 	Entity           *Ref           `json:"entity,omitempty"`
 	Channels         []Ref          `json:"channels"`
@@ -297,6 +302,7 @@ type Relationship struct {
 	To         Ref                  `json:"to"`
 	Channel    *Ref                 `json:"channel,omitempty"`
 	Technology string               `json:"technology,omitempty"`
+	Via        string               `json:"via,omitempty"`
 	Label      string               `json:"label,omitempty"`
 	Provenance []string             `json:"provenance"`
 	Business   *landscape.Business  `json:"business,omitempty"`
@@ -319,6 +325,7 @@ type Model struct {
 	Domains       []Domain
 	Systems       []System
 	Services      []Service
+	Containers    []Container
 	Messages      []Message
 	Channels      []Channel
 	Flows         []Flow

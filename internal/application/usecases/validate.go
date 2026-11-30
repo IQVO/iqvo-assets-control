@@ -16,7 +16,7 @@ import (
 var (
 	scopes       = []string{fleet.ScopeInternal, fleet.ScopeExternal}
 	serviceKinds = []string{fleet.ServiceAPI, fleet.ServiceEvents, fleet.ServiceMCP, fleet.ServiceA2A, fleet.ServiceWeb,
-		fleet.ServiceWorker}
+		fleet.ServiceWorker, fleet.ServiceContext}
 	messageKinds = []string{fleet.TypeEvent, fleet.TypeCommand, fleet.TypeQuery}
 	severities   = []string{fleet.SeverityInfo, fleet.SeverityWarning, fleet.SeverityError}
 	provenances  = []string{fleet.ProvenanceCatalog, fleet.ProvenanceDeclared, fleet.ProvenanceDerived, fleet.ProvenancePinned}
@@ -24,7 +24,7 @@ var (
 	// graphTypes are the resource types a graph can show.
 	graphTypes = []string{fleet.TypeDomain, fleet.TypeSubdomain, fleet.TypeSystem, fleet.TypeService, fleet.TypeEvent,
 		fleet.TypeCommand, fleet.TypeQuery, fleet.TypeChannel, fleet.TypeFlow, fleet.TypeEntity, fleet.TypeUser,
-		fleet.TypeTeam, fleet.TypeActor}
+		fleet.TypeTeam, fleet.TypeActor, fleet.TypeContainer}
 	// ResourceTypes are the types the Resources table resolves (`message` is any message kind).
 	ResourceTypes = append(slices.Clone(graphTypes), "message")
 )

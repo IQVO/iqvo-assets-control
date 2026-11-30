@@ -120,34 +120,48 @@ func resume[T any](items []T, c cursor) (int, error) {
 	return 0, invalidCursor("does not belong to this collection (or its item is gone): start again without a cursor")
 }
 
+// idOf is the id of an item keyed by its id alone.
+func idOf(v any) (string, bool) {
+	switch x := v.(type) {
+	case *fleet.Domain:
+		return x.ID, true
+	case *fleet.System:
+		return x.ID, true
+	case *fleet.Service:
+		return x.ID, true
+	case *fleet.Message:
+		return x.ID, true
+	case *fleet.Channel:
+		return x.ID, true
+	case *fleet.Flow:
+		return x.ID, true
+	case *fleet.Entity:
+		return x.ID, true
+	case *fleet.Owner:
+		return x.ID, true
+	case *fleet.Finding:
+		return x.ID, true
+	case *fleet.Container:
+		return x.ID, true
+	case *fleet.Interface:
+		return x.ID, true
+	case *SnapshotView:
+		return x.ID, true
+	}
+	return "", false
+}
+
 // keyOf is the stable key of a list item: its id (the row's relationship and resource for a
 // Resources row).
 func keyOf(v any) string {
+	if id, ok := idOf(v); ok {
+		return id
+	}
 	switch x := v.(type) {
-	case *fleet.Domain:
-		return x.ID
-	case *fleet.System:
-		return x.ID
-	case *fleet.Service:
-		return x.ID
-	case *fleet.Message:
-		return x.ID
-	case *fleet.Channel:
-		return x.ID
-	case *fleet.Flow:
-		return x.ID
-	case *fleet.Entity:
-		return x.ID
-	case *fleet.Owner:
-		return x.ID
-	case *fleet.Finding:
-		return x.ID
 	case *fleet.Ref:
 		return x.Key()
 	case *fleet.ResourcesRow:
 		return x.RelationshipID + "|" + x.Direction + "|" + x.Resource.Key()
-	case *SnapshotView:
-		return x.ID
 	case *MessageVersion:
 		return x.Version
 	}

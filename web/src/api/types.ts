@@ -253,6 +253,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/services/{serviceId}/containers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the containers of a service
+         * @description What runs one service (ADR 0009): its workloads and data stores. An unknown service is `404 service-not-found`; a former per-interface service id answers `301` to its service.
+         */
+        get: operations["listServiceContainers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/interfaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the interfaces of a service
+         * @description How one service is reached (ADR 0009): its REST API, events, MCP server and A2A agent, each with its exposure, specifications and the containers that serve it. An unknown service is `404 service-not-found`; a former per-interface service id answers `301` to its service.
+         */
+        get: operations["listServiceInterfaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/containers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List containers
+         * @description Every container of the snapshot (ADR 0009): what runs each service, derived from its rendered Helm chart and declared by its System Assets bundle, filtered.
+         */
+        get: operations["listContainers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/containers/{containerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a container
+         * @description One container of the snapshot. An unknown id is `404 container-not-found`.
+         */
+        get: operations["getContainer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/messages": {
         parameters: {
             query?: never;
@@ -1092,9 +1172,12 @@ export interface components {
         /** @enum {string} */
         Technology: "rest" | "event" | "mcp" | "a2a";
         /** @enum {string} */
-        ResourceType: "domain" | "subdomain" | "system" | "service" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor";
-        /** @enum {string} */
-        ServiceKind: "api" | "events" | "mcp" | "a2a" | "web" | "worker";
+        ResourceType: "domain" | "subdomain" | "system" | "service" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor" | "container";
+        /**
+         * @description `context` is the one service of a bounded context (ADR 0009); the per-interface kinds filter by interface.
+         * @enum {string}
+         */
+        ServiceKind: "api" | "events" | "mcp" | "a2a" | "web" | "worker" | "context";
         /** @description A pointer to one resource. */
         Ref: {
             /** @description Absolute path of the resource (on list items). */
@@ -1109,6 +1192,7 @@ export interface components {
             domains: number;
             systems: number;
             services: number;
+            containers?: number;
             messages: number;
             channels: number;
             flows: number;
@@ -1234,6 +1318,8 @@ export interface components {
         MessagePointer: {
             message: components["schemas"]["Ref"];
             channel?: components["schemas"]["Ref"];
+            /** @description The interface of the service the message passes (absent on an outbound call). */
+            via?: string;
             provenance: components["schemas"]["Provenance"][];
         };
         /** @description A deployable or implementation component inside a system. */
@@ -1256,6 +1342,72 @@ export interface components {
             receives: components["schemas"]["MessagePointer"][];
             badges: string[];
             catalogUrl?: string;
+            /** @description How the service is reached (ADR 0009). */
+            interfaces?: components["schemas"]["Interface"][];
+            /** @description What runs the service (ADR 0009). */
+            containers?: components["schemas"]["Container"][];
+        };
+        /** @enum {string} */
+        InterfaceKind: "rest" | "events" | "mcp" | "a2a" | "web" | "worker";
+        /** @description One way a service is reached; its id is the per-interface service id of v1 before ADR 0009. */
+        Interface: {
+            /** @example inventory-storage-api */
+            id: string;
+            kind: components["schemas"]["InterfaceKind"];
+            name: string;
+            version?: string;
+            /** @enum {string} */
+            exposure?: "kong" | "kafka" | "agent-router" | "web-gateway" | "internal";
+            specifications: components["schemas"]["Specification"][];
+            catalogUrl?: string;
+            /** @description The ids of the containers that serve the interface. */
+            servedBy: string[];
+            provenance: components["schemas"]["Provenance"][];
+        };
+        InterfaceList: {
+            snapshot: components["schemas"]["SnapshotRef"];
+            service: components["schemas"]["Ref"];
+            items: components["schemas"]["Interface"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
+        };
+        /** @enum {string} */
+        ContainerKind: "application" | "worker" | "frontend" | "agent" | "database" | "cache";
+        ContainerPort: {
+            name?: string;
+            port: number;
+            protocol?: string;
+        };
+        /** @description A deployable or runnable unit of a service, or a data store it owns (C4, ADR 0009). */
+        Container: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
+            /** @example facility-layout-projector */
+            id: string;
+            name: string;
+            kind: components["schemas"]["ContainerKind"];
+            /** @enum {string} */
+            runtime: "deployment" | "statefulset" | "daemonset" | "cronjob" | "job" | "managed";
+            /** @description The image repository, without tag or digest. */
+            image?: string;
+            /** @example PostgreSQL */
+            technology?: string;
+            ports: components["schemas"]["ContainerPort"][];
+            /** @description The ids of the interfaces of its service the container serves. */
+            serves: string[];
+            system: components["schemas"]["Ref"];
+            service: components["schemas"]["Ref"];
+            domain: components["schemas"]["Ref"];
+            provenance: components["schemas"]["Provenance"][];
+            evidence: components["schemas"]["Evidence"][];
+        };
+        ContainerList: {
+            snapshot: components["schemas"]["SnapshotRef"];
+            items: components["schemas"]["Container"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
         };
         ServiceList: {
             snapshot: components["schemas"]["SnapshotRef"];
@@ -1286,6 +1438,8 @@ export interface components {
             description?: string;
             system: components["schemas"]["Ref"];
             service: components["schemas"]["Ref"];
+            /** @description The id of the interface of the service that carries the message (ADR 0009). */
+            interface?: string;
             domain: components["schemas"]["Ref"];
             entity?: components["schemas"]["Ref"];
             channels: components["schemas"]["RefList"];
@@ -1393,7 +1547,7 @@ export interface components {
             page?: components["schemas"]["PageInfo"];
         };
         /** @enum {string} */
-        RelationshipType: "sends" | "receives" | "transports" | "contains" | "owns" | "triggers" | "dependsOn";
+        RelationshipType: "sends" | "receives" | "transports" | "contains" | "owns" | "triggers" | "dependsOn" | "runs";
         Relationship: {
             id: string;
             type: components["schemas"]["RelationshipType"];
@@ -1401,6 +1555,8 @@ export interface components {
             to: components["schemas"]["Ref"];
             channel?: components["schemas"]["Ref"];
             technology?: components["schemas"]["Technology"];
+            /** @description The interface of the service at its end the relationship passes (ADR 0009). */
+            via?: string;
             label?: string;
             provenance: components["schemas"]["Provenance"][];
             business?: components["schemas"]["Business"];
@@ -1409,7 +1565,7 @@ export interface components {
         ResourcesRow: {
             resource: components["schemas"]["Ref"];
             /** @enum {string} */
-            relationship: "Produces" | "Consumes" | "Produces & consumes" | "Transports" | "Appears in" | "Triggers" | "Triggered by" | "Contains" | "Contained in" | "Owns" | "Owned by" | "Depends on" | "Depended on by";
+            relationship: "Produces" | "Consumes" | "Produces & consumes" | "Transports" | "Appears in" | "Triggers" | "Triggered by" | "Contains" | "Contained in" | "Owns" | "Owned by" | "Depends on" | "Depended on by" | "Runs" | "Run by";
             /** @enum {string} */
             direction: "inbound" | "outbound";
             provenance: components["schemas"]["Provenance"][];
@@ -1530,7 +1686,7 @@ export interface components {
         };
         Source: {
             /** @enum {string} */
-            kind: "ecosystem" | "system-bundle" | "pinned-contracts" | "pushed-bundle";
+            kind: "ecosystem" | "system-bundle" | "pinned-contracts" | "pushed-bundle" | "helm-chart" | "platform-values";
             /** @example IQVO/ecosystem */
             repository: string;
             /** @example develop */
@@ -1648,6 +1804,8 @@ export interface components {
             system: string;
             /** @description The service the document describes. */
             service?: string;
+            /** @description The interface of the service the document describes (ADR 0009). */
+            interface?: string;
             kind: components["schemas"]["SpecificationKind"];
             source: components["schemas"]["SpecificationSource"];
             /** @description The path in the source repository. */
@@ -1687,6 +1845,22 @@ export interface components {
         };
     };
     responses: {
+        /**
+         * @description The id is an interface of a service: one of the per-interface service ids of v1 before ADR 0009
+         *     (`<context>-api`, `-mcp`, `-a2a`). `Location` is the same request on the service; the old ids are
+         *     deprecated and stop answering after the Sunset.
+         */
+        MovedToService: {
+            headers: {
+                /** @description The same path and query on the service the interface belongs to (behind the gateway's prefix). */
+                Location?: string;
+                Deprecation: components["headers"]["Deprecation"];
+                Sunset: components["headers"]["Sunset"];
+                Link: components["headers"]["SuccessorLink"];
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description The client's `If-None-Match` matches; no body. */
         NotModified: {
             headers: {
@@ -1774,8 +1948,10 @@ export interface components {
         SystemIdPath: string;
         /** @description The domain or subdomain id (e.g. `wms`). */
         DomainIdPath: string;
-        /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
+        /** @description The service id, the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service. */
         ServiceIdPath: string;
+        /** @description The container id (the workload's Kubernetes name, or the Secret a database DSN comes from). */
+        ContainerIdPath: string;
         /** @description The message id (URL-encoded) or its catalog id. */
         MessageIdPath: string;
         /** @description The channel id or its address. */
@@ -1834,6 +2010,13 @@ export type SystemList = components['schemas']['SystemList'];
 export type Specification = components['schemas']['Specification'];
 export type MessagePointer = components['schemas']['MessagePointer'];
 export type Service = components['schemas']['Service'];
+export type InterfaceKind = components['schemas']['InterfaceKind'];
+export type Interface = components['schemas']['Interface'];
+export type InterfaceList = components['schemas']['InterfaceList'];
+export type ContainerKind = components['schemas']['ContainerKind'];
+export type ContainerPort = components['schemas']['ContainerPort'];
+export type Container = components['schemas']['Container'];
+export type ContainerList = components['schemas']['ContainerList'];
 export type ServiceList = components['schemas']['ServiceList'];
 export type MessageKind = components['schemas']['MessageKind'];
 export type HttpOperation = components['schemas']['HTTPOperation'];
@@ -1880,6 +2063,7 @@ export type SpecificationSource = components['schemas']['SpecificationSource'];
 export type SpecificationDocumentRef = components['schemas']['SpecificationDocumentRef'];
 export type SpecificationDocument = components['schemas']['SpecificationDocument'];
 export type SpecificationList = components['schemas']['SpecificationList'];
+export type ResponseMovedToService = components['responses']['MovedToService'];
 export type ResponseNotModified = components['responses']['NotModified'];
 export type ResponseBadRequest = components['responses']['BadRequest'];
 export type ResponseNotFound = components['responses']['NotFound'];
@@ -1897,6 +2081,7 @@ export type ParameterDepth = components['parameters']['Depth'];
 export type ParameterSystemIdPath = components['parameters']['SystemIdPath'];
 export type ParameterDomainIdPath = components['parameters']['DomainIdPath'];
 export type ParameterServiceIdPath = components['parameters']['ServiceIdPath'];
+export type ParameterContainerIdPath = components['parameters']['ContainerIdPath'];
 export type ParameterMessageIdPath = components['parameters']['MessageIdPath'];
 export type ParameterChannelIdPath = components['parameters']['ChannelIdPath'];
 export type ParameterFlowIdPath = components['parameters']['FlowIdPath'];
@@ -2329,7 +2514,7 @@ export interface operations {
                 "If-None-Match"?: components["parameters"]["IfNoneMatch"];
             };
             path: {
-                /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
+                /** @description The service id: the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service. */
                 serviceId: string;
             };
             cookie?: never;
@@ -2346,6 +2531,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Service"];
+                };
+            };
+            301: components["responses"]["MovedToService"];
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listServiceContainers: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only containers of this kind. */
+                kind?: components["schemas"]["ContainerKind"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The service id, the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service. */
+                serviceId: components["parameters"]["ServiceIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the containers of a service. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerList"];
+                };
+            };
+            301: components["responses"]["MovedToService"];
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listServiceInterfaces: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The service id, the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service. */
+                serviceId: components["parameters"]["ServiceIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List the interfaces of a service. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterfaceList"];
+                };
+            };
+            301: components["responses"]["MovedToService"];
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listContainers: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only containers of this system id. */
+                system?: string;
+                /** @description Only containers of this service id (or of the service an interface id belongs to). */
+                service?: string;
+                /** @description Only containers of this kind. */
+                kind?: components["schemas"]["ContainerKind"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List containers. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getContainer: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The container id (the workload's Kubernetes name, or the Secret a database DSN comes from). */
+                containerId: components["parameters"]["ContainerIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get a container. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Container"];
                 };
             };
             304: components["responses"]["NotModified"];
@@ -2790,8 +3142,8 @@ export interface operations {
                 focus?: string;
                 /** @description Hops around the focus. */
                 depth?: number;
-                /** @description Layers shown: 1-4 or `all` (default per lens). */
-                detail?: "1" | "2" | "3" | "4" | "all";
+                /** @description Layers shown: 1-4 or `all` (default per lens); `containers` is the lens default plus the containers of its services (ADR 0009). */
+                detail?: "1" | "2" | "3" | "4" | "all" | "containers";
                 /** @description Comma-separated resource types to show. */
                 types?: string;
                 /** @description Comma-separated provenances of the relationships to draw. */
@@ -3456,7 +3808,7 @@ export interface operations {
                 "If-None-Match"?: components["parameters"]["IfNoneMatch"];
             };
             path: {
-                /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
+                /** @description The service id, the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service. */
                 serviceId: components["parameters"]["ServiceIdPath"];
             };
             cookie?: never;
@@ -3476,6 +3828,7 @@ export interface operations {
                     "application/json": components["schemas"]["ResourcesTable"];
                 };
             };
+            301: components["responses"]["MovedToService"];
             304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
@@ -3738,7 +4091,7 @@ export interface operations {
                 "If-None-Match"?: components["parameters"]["IfNoneMatch"];
             };
             path: {
-                /** @description The service id (the catalog id, e.g. `inventory-storage-api`). */
+                /** @description The service id, the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service. */
                 serviceId: components["parameters"]["ServiceIdPath"];
             };
             cookie?: never;
@@ -3757,6 +4110,7 @@ export interface operations {
                     "application/json": components["schemas"]["Impact"];
                 };
             };
+            301: components["responses"]["MovedToService"];
             304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];

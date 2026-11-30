@@ -40,14 +40,14 @@ func (ix lists) add(r *Relationship) {
 	switch r.Type {
 	case RelSends:
 		if s, ok := ix.services[r.From.ID]; ok {
-			s.Sends = append(s.Sends, MessagePointer{Message: r.To, Channel: r.Channel, Provenance: r.Provenance})
+			s.Sends = append(s.Sends, MessagePointer{Message: r.To, Channel: r.Channel, Via: r.Via, Provenance: r.Provenance})
 		}
 		if x, ok := ix.messages[r.To.ID]; ok {
 			x.Producers = addRef(x.Producers, r.From)
 		}
 	case RelReceives:
 		if s, ok := ix.services[r.To.ID]; ok {
-			s.Receives = append(s.Receives, MessagePointer{Message: r.From, Channel: r.Channel, Provenance: r.Provenance})
+			s.Receives = append(s.Receives, MessagePointer{Message: r.From, Channel: r.Channel, Via: r.Via, Provenance: r.Provenance})
 		}
 		if x, ok := ix.messages[r.From.ID]; ok {
 			x.Consumers = addRef(x.Consumers, r.To)

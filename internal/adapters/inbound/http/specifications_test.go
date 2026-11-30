@@ -47,9 +47,9 @@ func (a *api) raw(path string, header map[string]string, wantStatus int) (http.H
 type specList struct {
 	Snapshot struct{ ID string }
 	Items    []struct {
-		System, Service, Kind, Source, Path, MediaType, SHA256, Integrity string
-		Size                                                              int
-		Links                                                             struct{ Self string }
+		System, Service, Interface, Kind, Source, Path, MediaType, SHA256, Integrity string
+		Size                                                                         int
+		Links                                                                        struct{ Self string }
 	}
 }
 
@@ -82,9 +82,17 @@ func TestSpecificationsOfASystem(t *testing.T) {
 	}
 	a.call(http.MethodGet, "/v1/systems/no-such-system/specifications", nil, nil, http.StatusNotFound, nil)
 
+	ecosystemCopies(t, a)
+}
+
+// ecosystemCopies: a system with no bundle answers the ecosystem's copies, each naming its
+// service and the interface it describes (ADR 0009).
+func ecosystemCopies(t *testing.T, a *api) {
+	t.Helper()
 	var eco specList
 	a.call(http.MethodGet, "/v1/systems/product-master/specifications", nil, nil, http.StatusOK, &eco)
-	if len(eco.Items) != 2 || eco.Items[0].Source != "ecosystem" || eco.Items[0].Integrity != "unchecked" || eco.Items[0].Service != "product-master-api" {
+	if len(eco.Items) != 2 || eco.Items[0].Source != "ecosystem" || eco.Items[0].Integrity != "unchecked" || eco.Items[0].Service != "product-master" ||
+		eco.Items[0].Interface != "product-master-api" {
 		t.Fatalf("ecosystem copies %+v", eco.Items)
 	}
 }

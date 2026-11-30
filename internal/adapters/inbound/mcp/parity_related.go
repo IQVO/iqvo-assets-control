@@ -11,12 +11,13 @@ import (
 // relationFilters are the relations list_related answers per parent collection and the filters
 // each takes (the REST sub-collections' query parameters). Every collection answers relationships.
 var relationFilters = map[string]map[string][]string{
-	usecases.CollectionSystems:  {"services": {"kind"}, "findings": {"severity", "code"}},
-	usecases.CollectionDomains:  {"systems": {"scope", "q"}},
-	usecases.CollectionOwners:   {"systems": {}},
-	usecases.CollectionChannels: {"messages": {"kind"}},
-	usecases.CollectionMessages: {"versions": {}, "producers": {}, "consumers": {}},
-	usecases.CollectionServices: {}, usecases.CollectionFlows: {}, usecases.CollectionEntities: {},
+	usecases.CollectionSystems:    {"services": {"kind"}, "findings": {"severity", "code"}},
+	usecases.CollectionDomains:    {"systems": {"scope", "q"}},
+	usecases.CollectionOwners:     {"systems": {}},
+	usecases.CollectionChannels:   {"messages": {"kind"}},
+	usecases.CollectionMessages:   {"versions": {}, "producers": {}, "consumers": {}},
+	usecases.CollectionServices:   {"containers": {"kind"}, "interfaces": {}},
+	usecases.CollectionContainers: {}, usecases.CollectionFlows: {}, usecases.CollectionEntities: {},
 }
 
 // relatedArgs is a validated list_related call.
@@ -96,6 +97,12 @@ func (d Deps) readRelated(ctx context.Context, a relatedArgs) (relatedPage, erro
 	case "channels/messages":
 		l, err := r.ChannelMessages(ctx, a.sel, a.id, f["kind"])
 		return relatedList(nil, l, err, a.p)
+	case "services/containers":
+		l, err := r.ServiceContainers(ctx, a.sel, a.id, usecases.ContainerFilter{Kind: f["kind"]})
+		return relatedList(nil, l, err, a.p)
+	case "services/interfaces":
+		v, err := r.ServiceInterfaces(ctx, a.sel, a.id)
+		return relatedList(&v.Service, v.List, err, a.p)
 	case "messages/versions":
 		v, err := r.MessageVersions(ctx, a.sel, a.id)
 		return relatedList(&v.Message, v.List, err, a.p)

@@ -223,6 +223,9 @@ func (b *builder) catalogOnly(e landscape.CatalogEntry, cid string) *Message {
 	op := obj(f["operation"])
 	if method := str(op["method"]); method != "" {
 		kind = kindOfMethod(method)
+		if svc != nil && svc.Kind != ServiceAPI { // a REST operation of a one-service catalog context (ADR 0009)
+			svc = b.ensureService(systemID, ServiceAPI)
+		}
 	}
 	name := str(f["name"])
 	if name == "" {

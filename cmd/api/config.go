@@ -15,12 +15,15 @@ type config struct {
 	ImportInterval      time.Duration
 	EcosystemRepository string
 	EcosystemRef        string
-	GitHubOrg           string
-	GitHubToken         string
-	GitHubAPIURL        string
-	GitHubRawURL        string
-	Retention           int
-	PollInterval        time.Duration
+	// PlatformRepository/PlatformRef hold the Helm value files the charts render with (ADR 0009).
+	PlatformRepository string
+	PlatformRef        string
+	GitHubOrg          string
+	GitHubToken        string
+	GitHubAPIURL       string
+	GitHubRawURL       string
+	Retention          int
+	PollInterval       time.Duration
 }
 
 // loadConfig reads the environment. DATABASE_URL is required: the binary never falls back to an
@@ -32,6 +35,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 		HTTPAddr:            orDefault(getenv("HTTP_ADDR"), ":8080"),
 		EcosystemRepository: orDefault(getenv("ECOSYSTEM_REPOSITORY"), "IQVO/ecosystem"),
 		EcosystemRef:        orDefault(getenv("ECOSYSTEM_REF"), "develop"),
+		PlatformRepository:  getenv("PLATFORM_REPOSITORY"),
+		PlatformRef:         getenv("PLATFORM_REF"),
 		GitHubOrg:           orDefault(getenv("GITHUB_ORG"), "IQVO"),
 		GitHubToken:         getenv("GITHUB_TOKEN"),
 		GitHubAPIURL:        getenv("GITHUB_API_URL"),

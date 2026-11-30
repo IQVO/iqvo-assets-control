@@ -24,6 +24,7 @@ import (
 	inhttp "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/http"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/appconfig"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/github"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/helm"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/memory"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
@@ -59,8 +60,9 @@ func newAPI(t *testing.T) *api {
 		t.Fatal(err)
 	}
 	store := memory.NewStore()
+	gh := github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()})
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
-		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg,
+		Fetcher: gh, Charts: gh, Renderer: helm.Renderer{}, Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {
@@ -90,7 +92,7 @@ func (a *api) call(method, path string, body []byte, header map[string]string, w
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := noRedirects.Do(req)
 	if err != nil {
 		a.t.Fatal(err)
 	}
@@ -150,6 +152,9 @@ func readFile(t *testing.T, path string) string {
 }
 
 var errDown = errors.New("db down")
+
+// noRedirects answers a redirect itself instead of following it.
+var noRedirects = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func fakegithubDir() string { return fakegithub.Dir() }
 

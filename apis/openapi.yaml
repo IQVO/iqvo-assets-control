@@ -78,7 +78,9 @@ tags:
   - name: systems
     description: 'Systems: one per application, repository or bounded context, and external systems.'
   - name: services
-    description: 'Services inside a system (api, events, mcp, a2a, web, worker).'
+    description: 'Services inside a system: one per bounded context (ADR 0009), with its interfaces (rest, events, mcp, a2a) and containers.'
+  - name: containers
+    description: 'What runs each service (C4 containers): workloads derived from its rendered Helm chart or declared by its bundle, and its data stores.'
   - name: messages
     description: 'Events, commands and queries.'
   - name: channels
@@ -427,7 +429,7 @@ paths:
         - name: serviceId
           in: path
           required: true
-          description: "The service id (the catalog id, e.g. `inventory-storage-api`)."
+          description: "The service id: the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service."
           schema: {type: string}
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
@@ -440,6 +442,129 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Service'}
+        '301': {$ref: '#/components/responses/MovedToService'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/services/{serviceId}/containers:
+    get:
+      operationId: listServiceContainers
+      summary: "List the containers of a service"
+      description: "What runs one service (ADR 0009): its workloads and data stores. An unknown service is `404 service-not-found`; a former per-interface service id answers `301` to its service."
+      tags: [services]
+      parameters:
+        - $ref: '#/components/parameters/ServiceIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - name: kind
+          in: query
+          description: "Only containers of this kind."
+          schema: {$ref: '#/components/schemas/ContainerKind'}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the containers of a service."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContainerList'}
+        '301': {$ref: '#/components/responses/MovedToService'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/services/{serviceId}/interfaces:
+    get:
+      operationId: listServiceInterfaces
+      summary: "List the interfaces of a service"
+      description: "How one service is reached (ADR 0009): its REST API, events, MCP server and A2A agent, each with its exposure, specifications and the containers that serve it. An unknown service is `404 service-not-found`; a former per-interface service id answers `301` to its service."
+      tags: [services]
+      parameters:
+        - $ref: '#/components/parameters/ServiceIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List the interfaces of a service."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InterfaceList'}
+        '301': {$ref: '#/components/responses/MovedToService'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/containers:
+    get:
+      operationId: listContainers
+      summary: "List containers"
+      description: "Every container of the snapshot (ADR 0009): what runs each service, derived from its rendered Helm chart and declared by its System Assets bundle, filtered."
+      tags: [containers]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: system
+          in: query
+          description: "Only containers of this system id."
+          schema: {type: string}
+        - name: service
+          in: query
+          description: "Only containers of this service id (or of the service an interface id belongs to)."
+          schema: {type: string}
+        - name: kind
+          in: query
+          description: "Only containers of this kind."
+          schema: {$ref: '#/components/schemas/ContainerKind'}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List containers."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContainerList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/containers/{containerId}:
+    get:
+      operationId: getContainer
+      summary: "Get a container"
+      description: "One container of the snapshot. An unknown id is `404 container-not-found`."
+      tags: [containers]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/ContainerIdPath'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get a container."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Container'}
         '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -801,8 +926,8 @@ paths:
           schema: {type: integer, minimum: 1, maximum: 3, default: 1}
         - name: detail
           in: query
-          description: "Layers shown: 1-4 or `all` (default per lens)."
-          schema: {type: string, enum: ['1', '2', '3', '4', all]}
+          description: "Layers shown: 1-4 or `all` (default per lens); `containers` is the lens default plus the containers of its services (ADR 0009)."
+          schema: {type: string, enum: ['1', '2', '3', '4', all, containers]}
         - name: types
           in: query
           description: "Comma-separated resource types to show."
@@ -1309,6 +1434,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ResourcesTable'}
+        '301': {$ref: '#/components/responses/MovedToService'}
         '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -1496,6 +1622,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Impact'}
+        '301': {$ref: '#/components/responses/MovedToService'}
         '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -1703,7 +1830,13 @@ components:
       name: serviceId
       in: path
       required: true
-      description: The service id (the catalog id, e.g. `inventory-storage-api`).
+      description: The service id, the system id (ADR 0009). A former per-interface service id (`inventory-storage-api`) answers `301` to its service.
+      schema: {type: string}
+    ContainerIdPath:
+      name: containerId
+      in: path
+      required: true
+      description: The container id (the workload's Kubernetes name, or the Secret a database DSN comes from).
       schema: {type: string}
     MessageIdPath:
       name: messageId
@@ -1769,6 +1902,18 @@ components:
       schema: {type: string, enum: ['true']}
 
   responses:
+    MovedToService:
+      description: |
+        The id is an interface of a service: one of the per-interface service ids of v1 before ADR 0009
+        (`<context>-api`, `-mcp`, `-a2a`). `Location` is the same request on the service; the old ids are
+        deprecated and stop answering after the Sunset.
+      headers:
+        Location:
+          description: The same path and query on the service the interface belongs to (behind the gateway's prefix).
+          schema: {type: string, example: /v1/services/inventory-storage}
+        Deprecation: {$ref: '#/components/headers/Deprecation'}
+        Sunset: {$ref: '#/components/headers/Sunset'}
+        Link: {$ref: '#/components/headers/SuccessorLink'}
     NotModified:
       description: The client's `If-None-Match` matches; no body.
       headers:
@@ -1845,10 +1990,11 @@ components:
       enum: [rest, event, mcp, a2a]
     ResourceType:
       type: string
-      enum: [domain, subdomain, system, service, event, command, query, channel, flow, entity, user, team, actor]
+      enum: [domain, subdomain, system, service, event, command, query, channel, flow, entity, user, team, actor, container]
     ServiceKind:
       type: string
-      enum: [api, events, mcp, a2a, web, worker]
+      description: '`context` is the one service of a bounded context (ADR 0009); the per-interface kinds filter by interface.'
+      enum: [api, events, mcp, a2a, web, worker, context]
     Ref:
       type: object
       description: A pointer to one resource.
@@ -1869,6 +2015,7 @@ components:
         domains: {type: integer}
         systems: {type: integer}
         services: {type: integer}
+        containers: {type: integer}
         messages: {type: integer}
         channels: {type: integer}
         flows: {type: integer}
@@ -2026,6 +2173,7 @@ components:
       properties:
         message: {$ref: '#/components/schemas/Ref'}
         channel: {$ref: '#/components/schemas/Ref'}
+        via: {type: string, description: 'The interface of the service the message passes (absent on an outbound call).'}
         provenance:
           type: array
           items: {$ref: '#/components/schemas/Provenance'}
@@ -2060,6 +2208,97 @@ components:
           type: array
           items: {type: string}
         catalogUrl: {type: string}
+        interfaces:
+          type: array
+          description: How the service is reached (ADR 0009).
+          items: {$ref: '#/components/schemas/Interface'}
+        containers:
+          type: array
+          description: What runs the service (ADR 0009).
+          items: {$ref: '#/components/schemas/Container'}
+    InterfaceKind:
+      type: string
+      enum: [rest, events, mcp, a2a, web, worker]
+    Interface:
+      type: object
+      description: One way a service is reached; its id is the per-interface service id of v1 before ADR 0009.
+      required: [id, kind, name, specifications, servedBy, provenance]
+      properties:
+        id: {type: string, example: inventory-storage-api}
+        kind: {$ref: '#/components/schemas/InterfaceKind'}
+        name: {type: string}
+        version: {type: string}
+        exposure: {type: string, enum: [kong, kafka, agent-router, web-gateway, internal]}
+        specifications:
+          type: array
+          items: {$ref: '#/components/schemas/Specification'}
+        catalogUrl: {type: string}
+        servedBy:
+          type: array
+          description: The ids of the containers that serve the interface.
+          items: {type: string}
+        provenance:
+          type: array
+          items: {$ref: '#/components/schemas/Provenance'}
+    InterfaceList:
+      type: object
+      required: [snapshot, service, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        service: {$ref: '#/components/schemas/Ref'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Interface'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
+    ContainerKind:
+      type: string
+      enum: [application, worker, frontend, agent, database, cache]
+    ContainerPort:
+      type: object
+      required: [port]
+      properties:
+        name: {type: string}
+        port: {type: integer}
+        protocol: {type: string}
+    Container:
+      type: object
+      description: A deployable or runnable unit of a service, or a data store it owns (C4, ADR 0009).
+      required: [id, name, kind, runtime, ports, serves, system, service, domain, provenance, evidence]
+      properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
+        id: {type: string, example: facility-layout-projector}
+        name: {type: string}
+        kind: {$ref: '#/components/schemas/ContainerKind'}
+        runtime: {type: string, enum: [deployment, statefulset, daemonset, cronjob, job, managed]}
+        image: {type: string, description: 'The image repository, without tag or digest.'}
+        technology: {type: string, example: PostgreSQL}
+        ports:
+          type: array
+          items: {$ref: '#/components/schemas/ContainerPort'}
+        serves:
+          type: array
+          description: The ids of the interfaces of its service the container serves.
+          items: {type: string}
+        system: {$ref: '#/components/schemas/Ref'}
+        service: {$ref: '#/components/schemas/Ref'}
+        domain: {$ref: '#/components/schemas/Ref'}
+        provenance:
+          type: array
+          items: {$ref: '#/components/schemas/Provenance'}
+        evidence:
+          type: array
+          items: {$ref: '#/components/schemas/Evidence'}
+    ContainerList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Container'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
     ServiceList:
       type: object
       required: [snapshot, items]
@@ -2101,6 +2340,7 @@ components:
         description: {type: string}
         system: {$ref: '#/components/schemas/Ref'}
         service: {$ref: '#/components/schemas/Ref'}
+        interface: {type: string, description: 'The id of the interface of the service that carries the message (ADR 0009).'}
         domain: {$ref: '#/components/schemas/Ref'}
         entity: {$ref: '#/components/schemas/Ref'}
         channels: {$ref: '#/components/schemas/RefList'}
@@ -2237,7 +2477,7 @@ components:
 
     RelationshipType:
       type: string
-      enum: [sends, receives, transports, contains, owns, triggers, dependsOn]
+      enum: [sends, receives, transports, contains, owns, triggers, dependsOn, runs]
     Relationship:
       type: object
       required: [id, type, from, to, provenance, evidence]
@@ -2248,6 +2488,7 @@ components:
         to: {$ref: '#/components/schemas/Ref'}
         channel: {$ref: '#/components/schemas/Ref'}
         technology: {$ref: '#/components/schemas/Technology'}
+        via: {type: string, description: 'The interface of the service at its end the relationship passes (ADR 0009).'}
         label: {type: string}
         provenance:
           type: array
@@ -2264,7 +2505,7 @@ components:
         relationship:
           type: string
           enum: [Produces, Consumes, Produces & consumes, Transports, Appears in, Triggers, Triggered by, Contains,
-            Contained in, Owns, Owned by, Depends on, Depended on by]
+            Contained in, Owns, Owned by, Depends on, Depended on by, Runs, Run by]
         direction: {type: string, enum: [inbound, outbound]}
         provenance:
           type: array
@@ -2463,7 +2704,7 @@ components:
       type: object
       required: [kind, repository]
       properties:
-        kind: {type: string, enum: [ecosystem, system-bundle, pinned-contracts, pushed-bundle]}
+        kind: {type: string, enum: [ecosystem, system-bundle, pinned-contracts, pushed-bundle, helm-chart, platform-values]}
         repository: {type: string, example: IQVO/ecosystem}
         ref: {type: string, example: develop}
         commit: {type: string}
@@ -2608,6 +2849,7 @@ components:
       properties:
         system: {type: string}
         service: {type: string, description: "The service the document describes."}
+        interface: {type: string, description: "The interface of the service the document describes (ADR 0009)."}
         kind: {$ref: '#/components/schemas/SpecificationKind'}
         source: {$ref: '#/components/schemas/SpecificationSource'}
         path: {type: string, description: The path in the source repository.}

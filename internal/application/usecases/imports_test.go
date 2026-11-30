@@ -41,13 +41,13 @@ func TestImportCompletes(t *testing.T) {
 	id := w.imported()
 	v, err := w.svc.GetSnapshot(ctx, id)
 	same(t, "snapshot", []any{err, v.Status, v.StartedAt != nil, v.CompletedAt != nil, v.FailureReason}, []any{nil, "completed", true, true, ""})
-	same(t, "stats", *v.Stats, snapshot.Stats{Domains: 3, Systems: 4, Services: 3, Messages: 4, Channels: 2, Flows: 1, Entities: 2, Owners: 2, Relationships: 20, Findings: 14})
+	same(t, "stats", *v.Stats, snapshot.Stats{Domains: 3, Systems: 4, Services: 2, Containers: 2, Messages: 4, Channels: 2, Flows: 1, Entities: 2, Owners: 2, Relationships: 21, Findings: 15})
 	kinds := map[string]int{}
 	for _, s := range v.Sources {
 		kinds[s.Kind]++
 	}
 	same(t, "sources", kinds, map[string]int{snapshot.SourceEcosystem: 1, snapshot.SourceSystemBundle: 1, snapshot.SourcePinnedContracts: 1,
-		snapshot.SourcePushedBundle: 1})
+		snapshot.SourcePushedBundle: 1, snapshot.SourceHelmChart: 3, snapshot.SourcePlatformValues: 1})
 	same(t, "ecosystem source", v.Sources[0], snapshot.Source{Kind: snapshot.SourceEcosystem, Repository: "IQVO/ecosystem", Ref: "develop", Commit: "ec0"})
 	claimed, err := w.svc.RunNextImport(ctx)
 	same(t, "nothing left to claim", []any{claimed, err}, []any{false, nil})
