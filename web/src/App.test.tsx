@@ -123,7 +123,7 @@ describe("catalog screens", () => {
     const counts = screen.getByRole("list", { name: "Key counts" });
     await waitFor(() => expect(within(counts).getByText("Containers").previousSibling).toHaveTextContent(/^[1-9]/));
     const grid = await screen.findByRole("list", { name: "Containers" });
-    expect(within(grid).getByRole("link", { name: "Facility Layout projector" })).toHaveAttribute("href", "/containers/facility-layout-projector");
+    expect(within(grid).getByRole("link", { name: "facility-layout-projector" })).toHaveAttribute("href", "/containers/facility-layout-projector");
   });
 
   it("services: one per bounded context, filtered by interface", async () => {
@@ -144,10 +144,10 @@ describe("catalog screens", () => {
     const mcp = within(ifaces).getByText("inventory-storage-mcp").closest("tr")!;
     expect(within(mcp).getByText("Agent Router")).toBeInTheDocument();
     expect(within(mcp).getByRole("link", { name: /^MCP/ })).toHaveAttribute("href", "/systems/inventory-storage/mcp");
-    expect(within(mcp).getByRole("link", { name: "Inventory Storage agents" })).toHaveAttribute("href", "/containers/inventory-storage-agents");
+    expect(within(mcp).getByRole("link", { name: "inventory-storage-agents" })).toHaveAttribute("href", "/containers/inventory-storage-agents");
     const grid = screen.getByRole("list", { name: "Containers" });
     expect(within(grid).getAllByRole("listitem").length).toBeGreaterThanOrEqual(4);
-    expect(within(grid).getByText(/Database/)).toBeInTheDocument();
+    expect(within(grid).getAllByText(/Database/).length).toBe(2); // its db and its analytics db
     const recv = await screen.findByRole("table", { name: "Messages it receives" });
     expect(within(recv).getByRole("columnheader", { name: "Interface" })).toBeInTheDocument();
   });
@@ -161,10 +161,10 @@ describe("catalog screens", () => {
 
   it("containers: index filtered by kind and a container page", async () => {
     renderRoute("/containers?kind=database");
-    expect(await screen.findByRole("link", { name: "Inventory Storage database" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Inventory Storage projector" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "inventory-storage-db" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "inventory-storage-projector" })).not.toBeInTheDocument();
     renderRoute("/containers/inventory-storage-agents");
-    expect(await screen.findByRole("heading", { level: 1, name: "Inventory Storage agents" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "inventory-storage-agents" })).toBeInTheDocument();
     const quick = screen.getByRole("complementary", { name: "Quick reference" });
     expect(within(quick).getAllByRole("link", { name: "Inventory Storage" }).map((a) => a.getAttribute("href"))).toEqual(["/services/inventory-storage", "/systems/inventory-storage"]);
     expect(within(quick).getByRole("link", { name: /and its containers/ })).toHaveAttribute("href", expect.stringContaining("cx=inventory-storage"));
@@ -261,7 +261,7 @@ describe("analysis screens", () => {
     renderRoute("/snapshots");
     expect(await screen.findByRole("heading", { name: "What changed" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /Relationships/ })).toBeInTheDocument();
-    const fx = (await import("./mocks/fixtures.json")).default as unknown as { diff: { flows: { changed: string[] } } };
-    expect(screen.getAllByText(fx.diff.flows.changed[0]).length).toBeGreaterThan(0);
+    const fx = (await import("./mocks/fixtures.json")).default as unknown as { diff: { services: { changed: string[] } } };
+    expect(screen.getAllByText(fx.diff.services.changed[0]).length).toBeGreaterThan(0);
   });
 });

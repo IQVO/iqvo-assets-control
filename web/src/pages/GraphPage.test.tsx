@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { GraphCanvasProps } from "../components/GraphCanvas";
 import { viewModel } from "../lib/graphModel";
-import { toContract } from "../mocks/contract";
 import { Landscape } from "../mocks/landscape";
 import { renderRoute } from "../test/render";
 import { fx } from "../test/setup";
@@ -88,7 +87,7 @@ describe("architecture graph page", () => {
     await screen.findByRole("button", { name: "node system:inventory-storage" });
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Lens" }), "all");
     await waitFor(() => expect(router.state.location.search).toBe("?lens=all"));
-    const all = new Landscape(toContract(fx)).graph({ lens: "all" }).nodes.length.toLocaleString("en");
+    const all = new Landscape(fx).graph({ lens: "all" }).nodes.length.toLocaleString("en");
     await waitFor(() => expect(screen.getByText(/resources ·/)).toHaveTextContent(new RegExp(`${all} resources · [\\d,]+ links`)));
     expect(screen.queryByText(/the best-connected/)).not.toBeInTheDocument();
   });

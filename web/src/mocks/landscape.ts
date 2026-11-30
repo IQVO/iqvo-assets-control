@@ -7,7 +7,7 @@
 // impact.go, diff.go Search). backend.test.ts checks them against the real
 // answers recorded next to the data (`probes`).
 import type {
-  Channel, ContextMap, Domain, Entity, Finding, Flow, Graph, GraphEdge, GraphNode, Impact, Message, Owner, Provenance, Ref,
+  Channel, Container, ContextMap, Domain, Entity, Finding, Flow, Graph, GraphEdge, GraphNode, Impact, Message, Owner, Provenance, Ref,
   ResourcesRow, ResourcesTable, SearchHit, Service, Snapshot, SnapshotDiff, SnapshotRef, System,
 } from "../api/types";
 
@@ -18,6 +18,8 @@ export type Fixtures = {
   domains: Domain[];
   systems: System[];
   services: Service[];
+  /** the C4 containers (ADR 0009); the graph nests them under their service (`parent`) */
+  containers: Container[];
   messages: Message[];
   channels: Channel[];
   flows: Flow[];
@@ -69,8 +71,7 @@ const ROW_LABELS: Record<string, [ResourcesRow["relationship"], ResourcesRow["re
   owns: ["Owns", "Owned by"],
   triggers: ["Triggers", "Triggered by"],
   dependsOn: ["Depends on", "Depended on by"],
-  // a service runs its containers (ADR 0009); the label is the Resources row's, not an API enum yet
-  runs: ["Runs" as ResourcesRow["relationship"], "Run by" as ResourcesRow["relationship"]],
+  runs: ["Runs", "Run by"],
 };
 
 const key = (r: Pick<Ref, "type" | "id">) => `${r.type}:${r.id}`;
@@ -113,11 +114,13 @@ export class Landscape {
         this.add({ id, type, from: this.refs.get(from)!, to: this.refs.get(to)!, technology: technology || undefined, provenance: prov ? (prov.split(",") as Provenance[]) : [], label: label || undefined, channel: type === "receives" ? via.get(`${from}|${to}`) : undefined });
       }
     }
-    // Containment is the nesting, not an edge, so the recorded graph carries it as `parent`.
+    // Containment (and a service running its containers, ADR 0009) is the nesting, not an
+    // edge, so the recorded graph carries it as `parent`.
+    const cprov = new Map((fx.containers ?? []).map((c) => [`container:${c.id}`, c.provenance]));
     for (const [child, parent] of this.parents) {
       const t = child.split(":")[0];
       if (t === "container") {
-        this.add({ id: `rsh-runs-${parent}-${child}`, type: "runs", from: this.refs.get(parent)!, to: this.refs.get(child)!, provenance: ["derived"] });
+        this.add({ id: `rsh-runs-${parent}-${child}`, type: "runs", from: this.refs.get(parent)!, to: this.refs.get(child)!, provenance: cprov.get(child) ?? ["derived"] });
         continue;
       }
       if (t !== "system" && t !== "service") continue;

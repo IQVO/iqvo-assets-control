@@ -255,7 +255,7 @@ export default function GraphPage() {
   const toggleCx = (serviceId: string) => set({ cx: v.cx.includes(serviceId) ? v.cx.filter((x) => x !== serviceId) : [...v.cx.filter((x) => x !== ALL), serviceId] });
   // a container focuses its service (the API's graph has no container focus) and keeps it expanded
   const tap = (n: GraphNode) => {
-    if ((n.ref.type as string) === "container" && n.parent) {
+    if (n.ref.type === "container" && n.parent) {
       const sid = n.parent.slice(n.parent.indexOf(":") + 1);
       set({ focus: n.parent, cx: v.cx.includes(ALL) || v.cx.includes(sid) ? v.cx : [...v.cx, sid] });
     } else focusOn(n.id);

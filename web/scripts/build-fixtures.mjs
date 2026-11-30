@@ -44,14 +44,17 @@ const trim = (o) => {
   if (o.description && o.summary && o.description.trim() === o.summary.trim()) delete o.description;
   return o;
 };
-const [domains, systems, services, messages, channels, flows, entities, owners, findings] = await Promise.all(
-  ["domains", "systems", "services", "messages", "channels", "flows", "entities", "owners", "findings"].map((p) => list(p)),
+const [domains, systems, services, containers, messages, channels, flows, entities, owners, findings] = await Promise.all(
+  ["domains", "systems", "services", "containers", "messages", "channels", "flows", "entities", "owners", "findings"].map((p) => list(p)),
 );
 [messages, services, systems].forEach((xs) => xs.forEach(trim));
 
-// The whole relationship graph (every resource, every drawn relationship).
+// The whole relationship graph (every resource, every drawn relationship), plus the C4
+// containers (ADR 0009: no lens draws them; detail=containers nests them under their service,
+// so the `runs` relationship is their `parent`, like containment).
 const all = await get(`/v1/graph?lens=all&detail=all&${S}`);
-const nodes = all.nodes.map((n) => [n.id, n.ref.name, n.ref.version ?? "", n.parent ?? "", n.domainId ?? "", n.systemId ?? "", n.findings]);
+const withContainers = await get(`/v1/graph?lens=services&detail=containers&${S}`);
+const nodes = [...all.nodes, ...withContainers.nodes.filter((n) => n.ref.type === "container")].map((n) => [n.id, n.ref.name, n.ref.version ?? "", n.parent ?? "", n.domainId ?? "", n.systemId ?? "", n.findings]);
 const edges = all.edges.map((e) => [e.from, e.to, e.type, e.technology ?? "", e.provenance.join(","), e.relationshipIds.join(","), e.label ?? ""]);
 
 // Schemas for a sample: the most consumed events, commands and queries.
@@ -86,7 +89,8 @@ const probes = {
   impact: {},
   search: { q: "stock", ids: (await get(`/v1/search?q=stock&${S}`)).items.map((h) => `${h.type}:${h.id}`) },
 };
-for (const [type, id] of [["system", sys.id], ["event", ev.id], ["service", sys.services[0].id], ["channel", channels[0].id], ["flow", flows[0].id]]) {
+const ctr = containers.find((c) => c.service.id === sys.services[0].id) ?? containers[0];
+for (const [type, id] of [["system", sys.id], ["event", ev.id], ["service", sys.services[0].id], ["channel", channels[0].id], ["flow", flows[0].id], ...(ctr ? [["container", ctr.id]] : [])]) {
   const r = await get(`/v1/resources/${type}/${enc(id)}?${S}`);
   probes.resources[`${type}:${id}`] = r.items.map((x) => `${x.relationship}|${x.direction}|${x.resource.type}:${x.resource.id}`).sort();
 }
@@ -107,6 +111,7 @@ const out = {
   domains,
   systems,
   services,
+  containers,
   messages,
   channels,
   flows,
@@ -120,5 +125,5 @@ const out = {
 fs.writeFileSync(OUT, JSON.stringify(out));
 const kb = Math.round(fs.statSync(OUT).size / 1024);
 console.log(
-  `fixtures: ${OUT} (${kb} KB) snapshot ${latest.id} — ${domains.length} domains, ${systems.length} systems, ${services.length} services, ${messages.length} messages, ${channels.length} channels, ${flows.length} flows, ${entities.length} entities, ${owners.length} owners, ${findings.length} findings, graph ${nodes.length}/${edges.length}, ${Object.keys(schemas).length} schemas`,
+  `fixtures: ${OUT} (${kb} KB) snapshot ${latest.id} — ${domains.length} domains, ${systems.length} systems, ${services.length} services, ${containers.length} containers, ${messages.length} messages, ${channels.length} channels, ${flows.length} flows, ${entities.length} entities, ${owners.length} owners, ${findings.length} findings, graph ${nodes.length}/${edges.length}, ${Object.keys(schemas).length} schemas`,
 );

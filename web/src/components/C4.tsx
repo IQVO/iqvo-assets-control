@@ -3,7 +3,7 @@
 // (kind pictogram, runtime, image, the interfaces it serves, provenance). Shared by the service,
 // system and container pages.
 import { seg } from "../api/client";
-import { guessInterfaceKind, INTERFACE_KINDS, portOf, provs, specPageOfInterface, type Container, type ServiceInterface } from "../api/containers";
+import { guessInterfaceKind, INTERFACE_KINDS, portOf, provs, servedBy, specPageOfInterface, type Container, type ServiceInterface } from "../api/containers";
 import type { Provenance } from "../api/types";
 import { CONTAINER_KIND_LABEL, EXPOSURE_LABEL, INTERFACE_KIND_LABEL, PROV_LABEL, RUNTIME_LABEL } from "../lib/format";
 import { ICONS } from "../lib/graphTheme";
@@ -20,7 +20,7 @@ const C4_PROV_TITLE: Record<Provenance, string> = {
   pinned: "A consumer's contracts/pinned.json",
 };
 
-export function C4Prov({ p }: { p?: Provenance[] | Provenance }) {
+export function C4Prov({ p }: { p?: Provenance[] }) {
   const ps = provs(p);
   if (!ps.length) return null;
   return (
@@ -69,7 +69,7 @@ export function InterfacesTable({ interfaces, system, containers }: { interfaces
             {sorted.map((i) => {
               const page = specPageOfInterface(i.kind);
               const href = catalogHref(i.catalogUrl);
-              const served = i.servedBy ?? containers.filter((c) => c.serves?.includes(i.id)).map((c) => c.id);
+              const served = servedBy(i, containers);
               return (
                 <tr key={i.id}>
                   <td>
@@ -124,7 +124,7 @@ export function InterfacesTable({ interfaces, system, containers }: { interfaces
 
 export function ContainerCard({ c, interfaces, showService }: { c: Container; interfaces?: ServiceInterface[]; showService?: boolean }) {
   const kind = c.kind || "application";
-  const serves = (c.serves ?? []).map((id) => interfaces?.find((i) => i.id === id) ?? { id, kind: guessInterfaceKind(id, c.service?.id) });
+  const serves = (c.serves ?? []).map((id) => interfaces?.find((i) => i.id === id) ?? { id, kind: guessInterfaceKind(id, c.service.id) });
   const ports = (c.ports ?? []).map(portOf).filter(Boolean);
   return (
     <li className={`ccard ccard--${CONTAINER_KIND_LABEL[kind] ? kind : "other"}`}>

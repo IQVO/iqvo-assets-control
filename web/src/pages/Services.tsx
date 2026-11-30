@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
-import { INTERFACE_KINDS, legacyContextId, type ContainerList, type ServiceInterface, type ServiceWithParts, type ViaPointer } from "../api/containers";
+import { INTERFACE_KINDS, legacyContextId, type InterfaceKind, type ContainerList, type ServiceInterface, type ServiceWithParts, type ViaPointer } from "../api/containers";
 import { useApi } from "../api/hooks";
 import type { ServiceList } from "../api/types";
 import { containerMix, ContainerGrid, InterfaceBadge, InterfacesTable } from "../components/C4";
@@ -10,12 +10,14 @@ import { EXPOSURE_LABEL, INTERFACE_KIND_LABEL } from "../lib/format";
 import { containersGraphPath } from "../lib/paths";
 import { DomainSelect, useUrlFilter } from "./Systems";
 
-const LEGACY_KIND: Record<string, string> = { api: "rest", events: "events", mcp: "mcp", a2a: "a2a", web: "web", worker: "worker" };
+/** The interface kind a v1 service kind names (`?kind=api` filters REST). */
+const LEGACY_KIND: Partial<Record<string, InterfaceKind>> = { api: "rest", events: "events", mcp: "mcp", a2a: "a2a", web: "web", worker: "worker" };
 
-/** A service's interfaces; an answer of the old model (one interface per service) reads as one. */
+/** A service's interfaces; a service without any (an external system's) reads as its one interface. */
 export function interfacesOf(x: ServiceWithParts): ServiceInterface[] {
-  if (x.interfaces) return x.interfaces;
-  return [{ id: x.id, kind: LEGACY_KIND[x.kind] ?? x.kind, exposure: x.exposure, specifications: x.specifications, catalogUrl: x.catalogUrl }];
+  if (x.interfaces?.length) return x.interfaces;
+  const kind = LEGACY_KIND[x.kind];
+  return kind ? [{ id: x.id, kind, name: x.name, exposure: x.exposure, specifications: x.specifications, catalogUrl: x.catalogUrl, servedBy: [], provenance: [] }] : [];
 }
 
 export function InterfaceBadges({ items }: { items: ServiceInterface[] }) {

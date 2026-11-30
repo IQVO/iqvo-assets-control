@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "../mocks/fixtures.json";
-import { toContract } from "../mocks/contract";
 import { Landscape, type Fixtures } from "../mocks/landscape";
 import { withContainers } from "./graphContainers";
 import { edgeKind, viewModel } from "./graphModel";
@@ -8,8 +7,8 @@ import { readView, writeView } from "./graphState";
 import { CONTAINER_STYLE, EDGE_STYLE } from "./graphTheme";
 import { C } from "./theme";
 
-const fx = toContract(fixtures as unknown as Fixtures);
-const land = new Landscape(fx as unknown as Fixtures);
+const fx = fixtures as unknown as Fixtures;
+const land = new Landscape(fx);
 
 describe("services lens container level (ADR 0009)", () => {
   const g = land.graph({ lens: "services", detail: 1 });

@@ -27,8 +27,9 @@ describe("Resources table rows", () => {
   it("filters by direction and type and searches names and ids", () => {
     const sort = { key: "relationship" as const, dir: 1 as const };
     expect(filterRows(rows, { dir: "inbound", types: [], q: "" }, sort).every((r: ResourcesRow) => r.direction === "inbound")).toBe(true);
-    expect(filterRows(rows, { dir: "all", types: ["service"], q: "" }, sort).map((r) => r.relationship)).toEqual(["Contains", "Contains", "Contains", "Contains"]);
-    expect(filterRows(rows, { dir: "all", types: [], q: "inventory-storage-mcp" }, sort)).toHaveLength(1);
+    expect(filterRows(rows, { dir: "all", types: ["service"], q: "" }, sort).map((r) => r.relationship)).toEqual(["Contains"]); // one service per bounded context (ADR 0009)
+    expect(filterRows(rows, { dir: "all", types: ["service"], q: "inventory-storage" }, sort)).toHaveLength(1);
+    expect(filterRows(rows, { dir: "all", types: ["service"], q: "inventory-storage-api" }, sort)).toHaveLength(0);
   });
 });
 

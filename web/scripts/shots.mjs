@@ -29,6 +29,7 @@ const ROUTES = [
   ["graph-services", "/graph?lens=services"],
   ["graph-services-containers", "/graph?lens=services&cx=all"],
   ["graph-service-containers-focus", `/graph?lens=services&focus=${enc("service:facility-layout")}&cx=facility-layout`],
+  ["graph-service-containers-only", "/graph?lens=services&cx=facility-layout"],
   ["graph-message-flow", "/graph?lens=message-flow"],
   ["graph-teams", "/graph?lens=teams"],
   ["graph-all", "/graph?lens=all"],
@@ -41,11 +42,11 @@ const ROUTES = [
   ["system-detail", "/systems/inventory-storage"],
   ["system-resources", "/systems/inventory-storage?tab=resources"],
   ["services", "/services"],
-  ["service-detail", "/services/inventory-storage"],
+  ["service-detail", "/services/facility-layout"],
   ["service-legacy-url", "/services/facility-layout-api"],
   ["service-resources", "/services/facility-layout?tab=resources"],
   ["containers", "/containers"],
-  ["container-detail", "/containers/facility-layout-projector"],
+  ["container-detail", "/containers/facility-layout-agents"],
   ["system-containers", "/systems/facility-layout"],
   ["events", "/events"],
   ["event-detail", `/events/${enc(EVENT)}`],
@@ -110,11 +111,11 @@ for (const width of WIDTHS) {
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     const file = path.join(OUT, `${name}-${width}.png`);
     await page.screenshot({ path: file, fullPage: !name.startsWith("graph") && name !== "search" });
-    report.push({ name, width, ms, overflow: m.sw > m.cw ? m.sw - m.cw : 0, problems, file });
+    report.push({ name, width, ms, at: new URL(page.url()).pathname, overflow: m.sw > m.cw ? m.sw - m.cw : 0, problems, file });
     await page.close();
   }
   await ctx.close();
 }
 await browser.close();
-for (const r of report) console.log(`${r.overflow ? `OVERFLOW ${r.overflow}px ` : ""}${r.problems.length ? "PROBLEMS " : ""}${r.name}@${r.width} ${r.ms}ms ${r.problems.join(" | ")}`);
+for (const r of report) console.log(`${r.overflow ? `OVERFLOW ${r.overflow}px ` : ""}${r.problems.length ? "PROBLEMS " : ""}${r.name}@${r.width} ${r.ms}ms ${r.at} ${r.problems.join(" | ")}`);
 fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 1));

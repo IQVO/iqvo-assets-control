@@ -215,7 +215,7 @@ export default function MessagePage() {
             { label: "System", value: <RefLink r={x.system} /> },
             { label: "Service", value: <RefLink r={x.service} /> },
             // ADR 0009: the service's interface that owns the message (`facility-layout-api` for a REST query)
-            { label: "Interface", value: (x as { interface?: string }).interface ? <span className="mono">{(x as { interface?: string }).interface}</span> : undefined },
+            { label: "Interface", value: x.interface ? <span className="mono">{x.interface}</span> : undefined },
             { label: "Entity", value: x.entity ? <RefLink r={x.entity} /> : undefined },
             { label: "Stream", value: x.stream },
             { label: "Channels", value: x.channels.length ? <RefChips refs={x.channels} /> : undefined },

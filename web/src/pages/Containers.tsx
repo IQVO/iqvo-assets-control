@@ -74,7 +74,7 @@ export function ContainersIndex() {
                       <tr key={x.id}>
                         <td>
                           <SLink to={`/containers/${seg(x.id)}`}>{x.name}</SLink>
-                          <span className="sub mono">{x.id}</span>
+                          {x.name !== x.id && <span className="sub mono">{x.id}</span>}
                         </td>
                         <td>
                           <span className="ckind">
@@ -143,7 +143,6 @@ export default function ContainerPage() {
             type="container"
             id={x.id}
             name={x.name}
-            summary={x.summary}
             graph={false}
             kind={
               <span className="ckind ckind--head">
