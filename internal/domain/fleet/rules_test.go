@@ -304,3 +304,77 @@ func TestCatalogued(t *testing.T) {
 		}
 	}
 }
+
+// oneServiceModel builds the fixture plus delta, a one-service catalog context (ADR 0009) whose bundle
+// calls alpha's REST API exactly as its page says; mutate edits the inputs first.
+func oneServiceModel(mutate func(in *landscape.Inputs)) Model {
+	in := oneServiceInputs()
+	if mutate != nil {
+		mutate(&in)
+	}
+	l := landscape.Build(in)
+	l.Findings = finding.Evaluate(&l)
+	return Build(&l, in)
+}
+
+// driftOf are delta's CATALOG_DRIFT messages.
+func driftOf(m Model) []string {
+	out := []string{}
+	for _, f := range m.Findings {
+		if f.Code == CatalogDrift && f.Subject.ID == "delta" {
+			out = append(out, f.Message)
+		}
+	}
+	return out
+}
+
+// The page carries the REST sends of its bundle's calls and both sides of one call meet in a single
+// relationship, so nothing is drift.
+func TestOneServiceCatalogContext(t *testing.T) {
+	m := oneServiceModel(nil)
+	var call *Relationship
+	received := 0
+	for i := range m.Relationships {
+		r := &m.Relationships[i]
+		switch {
+		case r.Type == RelSends && r.From.ID == "delta" && r.To.ID == "alpha-api-createItem":
+			call = r
+		case r.Type == RelReceives && r.From.ID == "delta-api-listThings":
+			received++
+		}
+	}
+	if call == nil {
+		t.Fatal("delta's call is sent by its API interface, on both sides")
+	}
+	same(t, "the page and the bundle prove ONE call", call.Provenance, []string{ProvenanceCatalog, ProvenanceDeclared})
+	if call.Business == nil || call.Business.UseCase != "CreateItem" {
+		t.Fatalf("the catalog pointer keeps the call's business facets: %+v", call.Business)
+	}
+	if received != 1 {
+		t.Fatalf("delta's own operation is received by one service, got %d relationships", received)
+	}
+	same(t, "a matching page is no drift", driftOf(m), []string{})
+}
+
+// A pointer the bundle no longer backs is catalog-only drift.
+func TestOneServiceCatalogPointerWithoutCall(t *testing.T) {
+	m := oneServiceModel(func(in *landscape.Inputs) {
+		in.Bundles[1].Files[landscape.BundleInteractionsFile] = landscape.Doc{"interactions": []any{}}
+	})
+	same(t, "catalog-only drift", driftOf(m), []string{
+		"the catalog and the contracts of delta disagree: 1 sends/receives only in the catalog (e.g. sends alpha-api-createItem), 0 only in the specs or bundle"})
+}
+
+// A call the page does not carry is bundle-only drift.
+func TestOneServiceCatalogCallWithoutPointer(t *testing.T) {
+	m := oneServiceModel(func(in *landscape.Inputs) {
+		for i := range in.Ecosystem.Entries {
+			e := &in.Ecosystem.Entries[i]
+			if e.Kind == landscape.EntryService && str(e.Front["id"]) == "delta" {
+				e.Front["sends"] = nil
+			}
+		}
+	})
+	same(t, "bundle-only drift", driftOf(m), []string{
+		"the catalog and the contracts of delta disagree: 0 sends/receives only in the catalog, 1 only in the specs or bundle (e.g. sends alpha-api-createItem)"})
+}
