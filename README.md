@@ -81,6 +81,7 @@ over HTTPS only:
 | the same tarball | the YAML front matter of `domains/**/index.mdx`, services, events/queries/commands (with `versioned/`), `channels/`, `users/`, `teams/`, `flows/` | services, catalog ids and versions, owners, channels, catalog flows, `catalog` relationships |
 | every `IQVO/<repo>` | highest-SemVer `system/<version>/` bundle | the system's services and messages, derived flows, actors, `declared` relationships |
 | every `IQVO/<repo>` | `contracts/pinned.json` | `pinned` relationships |
+| every `IQVO/<repo>` with `charts/<repo>/` (at the bundle's release tag) + `PLATFORM_REPOSITORY` `helm-values/` at `PLATFORM_REF` | the chart rendered in-process with `_platform.yaml`, `<repo>.yaml`, `kind-resources/<repo>.yaml` | the service's containers, `derived` (ADR 0009) |
 | `POST /v1/system-bundles` | a pushed bundle | outranks the GitHub bundle of the same application when newer |
 
 The CloudEvents type rule mirrors the ecosystem orphan sensor: in
