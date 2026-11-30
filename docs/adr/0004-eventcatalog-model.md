@@ -73,8 +73,10 @@ released, so the v1 API is reshaped in place, without a compatibility layer.
   steps and branches.
 - **Findings** add, after the landscape's: `CATALOG_KIND_MISMATCH` (info, once per service, the
   catalog files its operations under another kind), `CATALOG_DRIFT` (warning, once per catalogued
-  system that publishes contracts: the catalog's sends/receives disagree with the specs or bundle; a
-  catalog receive of a system's own event is not drift) and `UNOWNED_RESOURCE` (info: a domain,
+  system that publishes contracts: the catalog's sends/receives disagree with the specs or bundle,
+  for the messages the catalog pages, events and REST operations (a bundle's MCP tools and A2A
+  calls have no page, so they are not compared); a catalog receive of a system's own event is not
+  drift) and `UNOWNED_RESOURCE` (info: a domain,
   internal system, service or message with no owner). A finding's id hashes its code, subject,
   system and message; identical findings merge their evidence.
 - **Import.** The ecosystem tarball is streamed once: for a catalog resource file only the YAML

@@ -284,3 +284,23 @@ func TestSearchRanksExactThenPrefixThenContains(t *testing.T) {
 	same(t, "ranked", got, []string{"service:svc-1@d/s", "channel:pick@/", "system:pick-face@d/pick-face",
 		"event:orphan-repick@/", "event:repick@d/s"})
 }
+
+// catalogued: the catalog pages events and REST operations wherever a contract declares them; a
+// bundle's MCP tool and A2A call have no page, so they are out of CATALOG_DRIFT's scope.
+func TestCatalogued(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		m    *Message
+		want bool
+	}{
+		{"a spec event with its channel", &Message{Kind: TypeEvent, Channels: []Ref{{ID: "alphaEvents"}}}, true},
+		{"a bundle event, no channel", &Message{Kind: TypeEvent}, true},
+		{"a REST operation", &Message{Kind: TypeCommand, HTTP: &HTTPOperation{Method: "POST", Path: "/v1/items"}}, true},
+		{"an MCP tool", &Message{Kind: TypeQuery, Interface: "alpha-mcp"}, false},
+		{"an A2A call", &Message{Kind: TypeCommand, Interface: "alpha-a2a"}, false},
+	} {
+		if got := catalogued(c.m); got != c.want {
+			t.Errorf("%s: catalogued = %t, want %t", c.name, got, c.want)
+		}
+	}
+}

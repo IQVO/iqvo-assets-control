@@ -159,7 +159,8 @@ func endpoints(r *Relationship) (svc, msg Ref, ok bool) {
 }
 
 // drift reports, once per catalogued system that publishes contracts (spec copies or a bundle),
-// the sends and receives the catalog and those contracts disagree on. A system with no contract
+// the sends and receives the catalog and those contracts disagree on, for the messages the
+// catalog documents (events and REST operations; see catalogued). A system with no contract
 // has nothing to disagree with (MISSING_BUNDLE already says it is described by the catalog only).
 func (b *builder) drift(m *Model) []Finding {
 	contracts := map[string]bool{}
@@ -178,7 +179,7 @@ func (b *builder) drift(m *Model) []Finding {
 			continue
 		}
 		catalogOnly := slices.Equal(r.Provenance, []string{ProvenanceCatalog})
-		if r.Provenance[0] == ProvenanceCatalog && !catalogOnly || catalogOnly && selfConsumed(r, b.messages[msg.ID], s) {
+		if !driftItem(r, catalogOnly, b.messages[msg.ID], s) {
 			continue
 		}
 		g := gaps[s.System.ID]
@@ -208,6 +209,23 @@ func (b *builder) drift(m *Model) []Finding {
 // the derivation does not count as integration (check-orphan-events.mjs).
 func selfConsumed(r *Relationship, m *Message, s *Service) bool {
 	return r.Type == RelReceives && m != nil && m.Kind == TypeEvent && m.System.ID == s.System.ID
+}
+
+// driftItem tells whether a sends or receives relationship of a catalogued system with contracts
+// is a disagreement: a catalog-only fact that is not the system consuming its own event, or a
+// contract-only fact about a message the catalog pages.
+func driftItem(r *Relationship, catalogOnly bool, msg *Message, s *Service) bool {
+	if catalogOnly {
+		return !selfConsumed(r, msg, s)
+	}
+	return r.Provenance[0] != ProvenanceCatalog && msg != nil && catalogued(msg)
+}
+
+// catalogued tells the messages the catalog has a page for: events (with or without a channel)
+// and REST operations (an HTTP method). A bundle's MCP tools and A2A calls are catalogued
+// nowhere, so a contract-only relationship to one of them is no drift.
+func catalogued(m *Message) bool {
+	return m.Kind == TypeEvent || m.HTTP != nil
 }
 
 func sample(ids []string) string {
