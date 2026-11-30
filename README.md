@@ -61,7 +61,7 @@ internal/adapters/inbound/mcp    MCP tools, resource, prompt and server card (of
 internal/adapters/outbound/github    ecosystem tarball (catalog front matter streamed), goja catalog, bundles, pins
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
                                      the READ ONLY pool of cmd/mcp
-internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
+internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications and domains, owners included
 web/                             the web UI (React, Vite, sigma.js WebGL graph); src/api/types.ts is GENERATED from apis/openapi.yaml
 apis/                            openapi.yaml (REST v1), mcp/server-card.json
 migrations/                      golang-migrate SQL, run at boot by both binaries

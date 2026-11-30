@@ -19,6 +19,9 @@ import (
 //   listItems (GET), createItem (POST: kind mismatch) and purgeItems (DELETE, catalog only);
 //   channel alphaEvents on warehouse.alpha.events; user claudioed; team platform (with an
 //   unknown member); flow intake-flow with branches.
+//
+// The registry (config/applications.yaml) declares domain operator-experience and application
+// console, each owned by claudioed the way the catalog's OWNERS do.
 
 const (
 	tCreated   = "com.warehouse.wms.alpha.item.ItemCreated"
@@ -187,8 +190,10 @@ func landscapeInputs() landscape.Inputs {
 			NoConsumerReasons: map[string]string{tArchived: "  allowlisted  "},
 		},
 		Registry: landscape.Registry{
-			Domains:      []landscape.Domain{{ID: "operator-experience", Name: "Operator Experience"}, {ID: "wms", Name: "duplicate"}},
-			Applications: []landscape.RegisteredApplication{{ID: "console", Kind: landscape.KindExperience, DomainID: "operator-experience", Purpose: "UI"}, {ID: "alpha", Kind: landscape.KindPlatform}},
+			Domains: []landscape.Domain{{ID: "operator-experience", Name: "Operator Experience", Owners: []string{"claudioed"}},
+				{ID: "wms", Name: "duplicate"}},
+			Applications: []landscape.RegisteredApplication{{ID: "console", Kind: landscape.KindExperience, DomainID: "operator-experience", Purpose: "UI",
+				Owners: []string{"claudioed"}}, {ID: "alpha", Kind: landscape.KindPlatform}},
 		},
 		Bundles: []landscape.Bundle{betaBundle()},
 		Pins: []landscape.PinSet{

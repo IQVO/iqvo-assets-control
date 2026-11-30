@@ -75,10 +75,21 @@ func (b *builder) specEvidence(app, doc string) (string, []landscape.Evidence) {
 }
 
 func (b *builder) relateStructure() {
+	// The owners config/applications.yaml declares per domain: a domain the catalog defines too
+	// keeps the catalog's owners, so only a registry domain's owners are declared (the way a
+	// bundle's or the registry's owners of a system are, relateSystems).
+	declared := map[string][]string{}
+	for i := range b.l.Domains {
+		declared[b.l.Domains[i].ID] = b.l.Domains[i].Owners
+	}
 	for _, d := range b.domains {
 		ref := b.domainRef(d.ID)
 		for _, o := range d.Owners {
-			b.relate(RelOwns, o, ref, nil, "", ProvenanceCatalog, nil, nil)
+			p := ProvenanceCatalog
+			if slices.Contains(declared[d.ID], o.ID) {
+				p = ProvenanceDeclared
+			}
+			b.relate(RelOwns, o, ref, nil, "", p, nil, nil)
 		}
 		if d.Parent != nil {
 			b.relate(RelContains, *d.Parent, Ref{Type: TypeSubdomain, ID: d.ID, Version: d.Version, Name: d.Name}, nil, "",

@@ -5,6 +5,8 @@ package appconfig
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -17,11 +19,12 @@ var kinds = map[string]bool{landscape.KindBoundedContext: true, landscape.KindEx
 type file struct {
 	APIVersion string `yaml:"apiVersion"`
 	Domains    []struct {
-		ID          string `yaml:"id"`
-		Name        string `yaml:"name"`
-		Summary     string `yaml:"summary"`
-		Description string `yaml:"description"`
-		TypeOrg     string `yaml:"typeOrg"`
+		ID          string   `yaml:"id"`
+		Name        string   `yaml:"name"`
+		Summary     string   `yaml:"summary"`
+		Description string   `yaml:"description"`
+		TypeOrg     string   `yaml:"typeOrg"`
+		Owners      []string `yaml:"owners"`
 	} `yaml:"domains"`
 	Applications []struct {
 		ID         string   `yaml:"id"`
@@ -31,6 +34,7 @@ type file struct {
 		Purpose    string   `yaml:"purpose"`
 		Repository string   `yaml:"repository"`
 		Tags       []string `yaml:"tags"`
+		Owners     []string `yaml:"owners"`
 	} `yaml:"applications"`
 }
 
@@ -38,7 +42,8 @@ type file struct {
 type Registry struct{ r landscape.Registry }
 
 // Parse validates the file: every application has an id, a known kind and a domain, and no id
-// repeats.
+// repeats. The owners of a domain or an application are the catalog's user or team ids, trimmed,
+// without a blank or a repeat.
 func Parse(content []byte) (*Registry, error) {
 	var f file
 	if err := yaml.Unmarshal(content, &f); err != nil {
@@ -50,7 +55,7 @@ func Parse(content []byte) (*Registry, error) {
 			return nil, fmt.Errorf("config/applications.yaml: every domain needs an id and a name")
 		}
 		r.Domains = append(r.Domains, landscape.Domain{ID: d.ID, Name: d.Name, Summary: d.Summary,
-			Description: d.Description, TypeOrg: d.TypeOrg})
+			Description: d.Description, TypeOrg: d.TypeOrg, Owners: owners(d.Owners)})
 	}
 	seen := map[string]bool{}
 	for _, a := range f.Applications {
@@ -62,9 +67,22 @@ func Parse(content []byte) (*Registry, error) {
 		}
 		seen[a.ID] = true
 		r.Applications = append(r.Applications, landscape.RegisteredApplication{ID: a.ID, Name: a.Name, Kind: a.Kind,
-			DomainID: a.Domain, Purpose: a.Purpose, Repository: a.Repository, Tags: a.Tags})
+			DomainID: a.Domain, Purpose: a.Purpose, Repository: a.Repository, Tags: a.Tags, Owners: owners(a.Owners)})
 	}
 	return &Registry{r: r}, nil
+}
+
+// owners normalises an `owners` list: trimmed, no blank, no repeat, nil when nothing is left.
+func owners(ids []string) []string {
+	var out []string
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id == "" || slices.Contains(out, id) {
+			continue
+		}
+		out = append(out, id)
+	}
+	return out
 }
 
 // Registry returns the parsed registry.

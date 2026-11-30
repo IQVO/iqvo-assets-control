@@ -77,6 +77,45 @@ func TestRegistryRepositoryAndName(t *testing.T) {
 	}
 }
 
+// The owners a registry entry declares are the application's and the domain's owners, the way a
+// bundle's are; the catalog keeps the owners of what it defines, and a bundle overrides the registry.
+func TestRegistryOwners(t *testing.T) {
+	in := fixtureInputs()
+	in.Registry.Domains = []Domain{{ID: "ox", Name: "Operator Experience", Owners: []string{"claudioed", "platform"}},
+		{ID: "wms", Name: "duplicate", Owners: []string{"someone-else"}}}
+	in.Registry.Applications = []RegisteredApplication{{ID: "ops", Kind: KindAgent, DomainID: "ox", Purpose: "answers",
+		Owners: []string{"claudioed"}}, {ID: "site", Kind: KindExperience, DomainID: "ox", Owners: []string{}}}
+	l := Build(in)
+	ops, _ := l.Application("ops")
+	same(t, "application owners", ops.Owners, []string{"claudioed"})
+	site, _ := l.Application("site")
+	if site.Owners != nil {
+		t.Fatalf("an empty owner list is no owner list: %#v", site.Owners)
+	}
+	ox, _ := l.Domain("ox")
+	same(t, "registry domain owners", ox.Owners, []string{"claudioed", "platform"})
+	wms, _ := l.Domain("wms")
+	if wms.Owners != nil || wms.Name != "WMS" {
+		t.Fatalf("a domain the catalog defines keeps the catalog's entry, owners included: %+v", wms)
+	}
+	in = fixtureInputs()
+	in.Registry.Applications = append(in.Registry.Applications, RegisteredApplication{ID: "ops", Kind: KindAgent,
+		DomainID: "retail-network", Owners: []string{"registry-owner"}})
+	l = Build(in) // ops has no bundle: the registry's owners stand
+	ops, _ = l.Application("ops")
+	same(t, "no bundle", ops.Owners, []string{"registry-owner"})
+	bun := Bundle{Application: "ops", Version: "1.0.0", Repository: "IQVO/ops", Path: "system/1.0.0", Files: map[string]Doc{
+		BundleApplicationFile: {"application": Doc{"id": "ops", "name": "Ops", "owners": []any{"claudioed"}}}}}
+	in.Bundles = []Bundle{bun}
+	l = Build(in) // the bundle names its owners: they override the registry's (P-4)
+	ops, _ = l.Application("ops")
+	same(t, "bundle overrides", ops.Owners, []string{"claudioed"})
+	bun.Files[BundleApplicationFile] = Doc{"application": Doc{"id": "ops", "name": "Ops"}}
+	l = Build(in) // a bundle without owners keeps the registry's
+	ops, _ = l.Application("ops")
+	same(t, "bundle without owners", ops.Owners, []string{"registry-owner"})
+}
+
 func TestBundleOverridesCatalog(t *testing.T) {
 	l := fixture()
 	beta, _ := l.Application("beta")

@@ -65,6 +65,12 @@ Ecosystem `CONTEXTS` (kind bounded-context) + `config/applications.yaml` (non-co
 each verified against `gh repo list IQVO` and its README) + any repository whose ref carries a
 `system/` folder or a pushed bundle.
 
+Every registry entry (domain or application) names its `owners`: the catalog's user or team ids,
+the ones EventCatalog's `OWNERS` carry. The fleet model resolves them the way it resolves a
+bundle's owners (`declared`, an unknown id being a user named by its id), so a registry entry is
+never an `UNOWNED_RESOURCE`; a bundle, or the catalog's entry for a domain it defines too,
+overrides them.
+
 ### 3. System bundles
 
 For every non-archived repository of `GITHUB_ORG` the importer lists `system/` at the resolved

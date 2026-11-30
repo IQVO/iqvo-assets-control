@@ -31,7 +31,7 @@ func Build(in Inputs) Landscape {
 			name = titleCase(r.ID)
 		}
 		apps[r.ID] = &Application{ID: r.ID, Name: name, Kind: r.Kind, DomainID: r.DomainID, Purpose: r.Purpose,
-			Repository: repo, Tags: r.Tags, Standard: Standard{Level: LevelCatalog}}
+			Repository: repo, Tags: r.Tags, Owners: nonEmpty(r.Owners), Standard: Standard{Level: LevelCatalog}}
 	}
 	bundles := pickBundles(in.Bundles)
 	for id, b := range bundles {
@@ -80,6 +80,8 @@ func buildDomains(in Inputs) []Domain {
 		}
 		out = append(out, Domain{ID: d.ID, Name: d.Name, Summary: d.Summary, Description: d.Description, TypeOrg: org})
 	}
+	// A registry domain is taken as declared, owners included; one the catalog defines too keeps
+	// the catalog's entry whole.
 	for _, d := range in.Registry.Domains {
 		if _, ok := findDomain(out, d.ID); !ok {
 			out = append(out, d)
