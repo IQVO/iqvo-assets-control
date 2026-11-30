@@ -829,7 +829,7 @@
         "queries": 0,
         "channels": 0,
         "flows": 0,
-        "findings": 2
+        "findings": 1
       }
     },
     {
@@ -1519,24 +1519,6 @@
         "name": "Wes Work Planning"
       },
       "message": "event com.warehouse.wes.work-planning.wave.WaveReleased has no owner",
-      "evidence": []
-    },
-    {
-      "id": "fnd-ebf3ed2d1b082829",
-      "code": "UNOWNED_RESOURCE",
-      "severity": "info",
-      "subject": {
-        "type": "service",
-        "id": "console",
-        "version": "0.1.0",
-        "name": "Console"
-      },
-      "system": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "message": "service console has no owner",
       "evidence": []
     },
     {
@@ -3220,6 +3202,25 @@
           "path": "catalog.contexts.mjs"
         }
       ]
+    },
+    {
+      "id": "rsh-0352eb1b1cd31f0d",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "service",
+        "id": "console",
+        "version": "0.1.0",
+        "name": "Console"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
     },
     {
       "id": "rsh-04b66654b535c57e",
@@ -6569,7 +6570,13 @@
       },
       "summary": "UI",
       "specifications": [],
-      "owners": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
       "sends": [],
       "receives": [
         {
@@ -7142,7 +7149,7 @@
       "counts": {
         "sends": 0,
         "receives": 1,
-        "findings": 2
+        "findings": 1
       }
     },
     {
