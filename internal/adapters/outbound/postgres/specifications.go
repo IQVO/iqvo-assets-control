@@ -12,10 +12,10 @@ import (
 
 // specificationRows are the per-snapshot references of the model's specification documents.
 func specificationRows(id string, m *fleet.Model) table {
-	t := table{"specifications", []string{"snapshot_id", "ordinal", "system_id", "service_id", "kind", "source", "path",
-		"version", "spec_version", "media_type", "sha256", "size", "integrity", "repository", "commit_sha"}, nil}
+	t := table{"specifications", []string{"snapshot_id", "ordinal", "system_id", "service_id", "interface_id", "kind", "source",
+		"path", "version", "spec_version", "media_type", "sha256", "size", "integrity", "repository", "commit_sha"}, nil}
 	for i, s := range m.Specifications {
-		t.rows = append(t.rows, []any{id, i, s.System, s.Service, s.Kind, s.Source, s.Path, s.Version, s.SpecVersion,
+		t.rows = append(t.rows, []any{id, i, s.System, s.Service, s.Interface, s.Kind, s.Source, s.Path, s.Version, s.SpecVersion,
 			s.MediaType, s.SHA256, s.Size, s.Integrity, s.Repository, s.Commit})
 	}
 	return t
@@ -66,7 +66,7 @@ func writeDocuments(ctx context.Context, tx pgx.Tx, docs []fleet.SpecificationDo
 // ListSpecifications returns the specification references of a system in the snapshot
 // (ports.SpecificationReader).
 func (r *Snapshots) ListSpecifications(ctx context.Context, snapshotID, systemID string) ([]fleet.SpecificationRef, error) {
-	rows, err := r.db.Query(ctx, `SELECT system_id, service_id, kind, source, path, version, spec_version, media_type,
+	rows, err := r.db.Query(ctx, `SELECT system_id, service_id, interface_id, kind, source, path, version, spec_version, media_type,
 		sha256, size, integrity, repository, commit_sha FROM specifications WHERE snapshot_id = $1 AND system_id = $2
 		ORDER BY ordinal`, snapshotID, systemID)
 	if err != nil {
@@ -74,7 +74,7 @@ func (r *Snapshots) ListSpecifications(ctx context.Context, snapshotID, systemID
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (fleet.SpecificationRef, error) {
 		var s fleet.SpecificationRef
-		err := row.Scan(&s.System, &s.Service, &s.Kind, &s.Source, &s.Path, &s.Version, &s.SpecVersion, &s.MediaType,
+		err := row.Scan(&s.System, &s.Service, &s.Interface, &s.Kind, &s.Source, &s.Path, &s.Version, &s.SpecVersion, &s.MediaType,
 			&s.SHA256, &s.Size, &s.Integrity, &s.Repository, &s.Commit)
 		return s, err
 	})

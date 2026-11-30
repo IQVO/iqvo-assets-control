@@ -13,15 +13,16 @@ import (
 
 // Row types of the resources table.
 const (
-	rowDomain  = "domain"
-	rowSystem  = "system"
-	rowService = "service"
-	rowMessage = "message"
-	rowChannel = "channel"
-	rowFlow    = "flow"
-	rowEntity  = "entity"
-	rowOwner   = "owner"
-	rowActor   = "actor"
+	rowDomain    = "domain"
+	rowSystem    = "system"
+	rowService   = "service"
+	rowContainer = "container"
+	rowMessage   = "message"
+	rowChannel   = "channel"
+	rowFlow      = "flow"
+	rowEntity    = "entity"
+	rowOwner     = "owner"
+	rowActor     = "actor"
 )
 
 // SaveCompleted writes the completed snapshot, its sources and its whole fleet model (every
@@ -92,6 +93,9 @@ func modelRows(st snapshot.State, m *fleet.Model) ([]table, error) {
 		resourceRows(&res, id, rowDomain, m.Domains, func(x *fleet.Domain) (string, string, string) { return x.ID, x.ID, "" }),
 		resourceRows(&res, id, rowSystem, m.Systems, func(x *fleet.System) (string, string, string) { return x.ID, x.Domain.ID, x.ID }),
 		resourceRows(&res, id, rowService, m.Services, func(x *fleet.Service) (string, string, string) {
+			return x.ID, x.Domain.ID, x.System.ID
+		}),
+		resourceRows(&res, id, rowContainer, m.Containers, func(x *fleet.Container) (string, string, string) {
 			return x.ID, x.Domain.ID, x.System.ID
 		}),
 		resourceRows(&res, id, rowMessage, m.Messages, func(x *fleet.Message) (string, string, string) {

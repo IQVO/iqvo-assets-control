@@ -75,8 +75,8 @@ func TestRootAndMCPPathsServeTheTools(t *testing.T) {
 			t.Errorf("%s: serverInfo.version = %q, want MCP_SERVER_VERSION", path, v)
 		}
 		tools, err := session.ListTools(context.Background(), nil)
-		if err != nil || len(tools.Tools) != 22 {
-			t.Fatalf("%s: tools = %d (%v), want 22", path, len(tools.Tools), err)
+		if err != nil || len(tools.Tools) != 24 {
+			t.Fatalf("%s: tools = %d (%v), want 24", path, len(tools.Tools), err)
 		}
 		for _, tool := range tools.Tools {
 			if tool.Name != "request_snapshot_refresh" && (tool.Annotations == nil || !tool.Annotations.ReadOnlyHint) {

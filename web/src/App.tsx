@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from "react-rou
 import { Shell } from "./components/Shell";
 import { Loading, PageHeader, SLink } from "./components/ui";
 import { routerBasename } from "./config";
+import ContainerPage, { ContainersIndex } from "./pages/Containers";
 import { ChannelPage, ChannelsIndex, EntitiesIndex, EntityPage, OwnerPage, OwnersIndex } from "./pages/Catalog";
 import DomainPage, { DomainsIndex } from "./pages/Domains";
 import Findings from "./pages/Findings";
@@ -47,6 +48,8 @@ export const routes: RouteObject[] = [
       { path: "systems/:id/:spec", element: <Suspense fallback={<Loading label="Loading the specifications" />}><SystemSpecs /></Suspense> },
       { path: "services", element: <ServicesIndex /> },
       { path: "services/:id", element: <ServicePage /> },
+      { path: "containers", element: <ContainersIndex /> },
+      { path: "containers/:id", element: <ContainerPage /> },
       { path: "events", element: <MessagesIndex key="event" kind="event" /> },
       { path: "events/:id", element: <MessagePage /> },
       { path: "commands", element: <MessagesIndex key="command" kind="command" /> },

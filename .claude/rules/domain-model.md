@@ -20,8 +20,16 @@ Decisions behind this model: docs/adr/0001 (bounded context), 0002 (sources and 
   - **System**: one application / repository / bounded context (id = repo name), scope `internal`, or
     `external` (outside the fleet, named by an interaction). Classification, tier, standard level
     (`bundle` with its version, or `catalog`), owners, actors, services, entities, dependsOn.
-  - **Service**: a component inside a system: `api` (REST), `events`, `mcp`, `a2a`, `web`, `worker`.
-    The catalog pair `<ctx>` / `<ctx>-api` = system `<ctx>` with services `<ctx>` and `<ctx>-api`.
+  - **Service**: one per system (ADR 0009; id = system id), kind `context` for a bounded context (a
+    non-context system keeps its one kind: `api`, `web`, ...). Its **Interfaces** (`rest`, `events`, `mcp`,
+    `a2a`, `web`, `worker`) keep the former per-interface ids (`<ctx>` events, `<ctx>-api`, `<ctx>-mcp`,
+    `<ctx>-a2a`) and list the containers serving them (`servedBy`). Messages carry their `interface`;
+    message pointers and relationships carry `via`.
+  - **Container** (C4): a workload (`application`, `worker`, `frontend`, `agent`; runtime `deployment`,
+    `statefulset`, `daemonset`, `cronjob`, `job`) or a `managed` data store (`database`, `cache`); id = the k8s
+    name (a database: its DSN secret name), image without tag, ports, `serves` (interface ids). `derived` from
+    the app's chart rendered with warehouse-infra helm-values, or `declared` by a v0.5 bundle's `containers:`.
+    Relationship `runs` (service -> container).
   - **Message**: `event` (id = CloudEvents type, `catalogId` = the catalog's id), `command` or
     `query`. REST by HTTP method (GET/HEAD/OPTIONS = query), MCP/A2A by effect (read = query);
     `catalogKind` when the catalog files it otherwise.
@@ -64,7 +72,8 @@ None. The service publishes and consumes no events in v1 (ADR 0001, no Kafka).
   DANGLING_SUBSCRIPTION, CROSS_ORG_EVENT, MISSING_BUNDLE, UNDECLARED_DEPENDENCY,
   UNRESOLVED_INTERACTION, FORBIDDEN_SIBLING_CALL.
 - Fleet (`internal/domain/fleet/findings.go`, ADR 0004): CATALOG_KIND_MISMATCH (once per service),
-  CATALOG_DRIFT (once per catalogued system with contracts), UNOWNED_RESOURCE.
+  CATALOG_DRIFT (once per catalogued system with contracts), UNOWNED_RESOURCE; containers (ADR 0009, warning):
+  CHART_RENDER_FAILED, CONTAINER_DRIFT (declared vs derived), INTERFACE_UNSERVED.
 
 ## Key use cases (internal/application/usecases)
 

@@ -1,0 +1,12 @@
+database:
+  existingSecret: warehouse-planning-db
+gatewayApi:
+  enabled: true
+mcp:
+  enabled: true
+a2a:
+  enabled: true
+analytics:
+  enabled: true
+  database:
+    existingSecret: warehouse-planning-analytics-db

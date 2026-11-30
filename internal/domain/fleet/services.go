@@ -117,14 +117,18 @@ func (b *builder) catalogService(e landscape.CatalogEntry, versions []string) {
 		s.Versions = addString(versions, s.Version)
 	}
 	dir := e.Path[:strings.LastIndex(e.Path, "/")+1]
+	b.services[id] = s
 	for _, spec := range list(f["specifications"]) {
 		sp := obj(spec)
-		s.Specifications = append(s.Specifications, Specification{Type: str(sp["type"]), Path: dir + str(sp["path"])})
+		owner := s
+		if typ := str(sp["type"]); typ == landscape.AssetOpenAPI && kind != ServiceAPI && kind != ServiceWeb {
+			owner = b.ensureService(sys, ServiceAPI) // one catalog service carrying both contracts (ADR 0009)
+		}
+		owner.Specifications = append(owner.Specifications, Specification{Type: str(sp["type"]), Path: dir + str(sp["path"])})
 	}
 	for _, badge := range list(f["badges"]) {
 		s.Badges = addString(s.Badges, str(obj(badge)["content"]))
 	}
-	b.services[id] = s
 	owners := b.systems[sys].Owners
 	for _, o := range s.Owners {
 		owners = addRef(owners, o)

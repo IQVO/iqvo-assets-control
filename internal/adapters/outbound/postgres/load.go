@@ -25,19 +25,20 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 		return nil, nil
 	}
 	// every collection is empty rather than nil, as the import builds it
-	m := &fleet.Model{Domains: []fleet.Domain{}, Systems: []fleet.System{}, Services: []fleet.Service{},
+	m := &fleet.Model{Domains: []fleet.Domain{}, Systems: []fleet.System{}, Services: []fleet.Service{}, Containers: []fleet.Container{},
 		Messages: []fleet.Message{}, Channels: []fleet.Channel{}, Flows: []fleet.Flow{}, Entities: []fleet.Entity{},
 		Owners: []fleet.Owner{}, Actors: []fleet.Actor{}, Relationships: []fleet.Relationship{}, Findings: []fleet.Finding{}}
 	targets := map[string]func(json.RawMessage) error{
-		rowDomain:  appendDoc(&m.Domains),
-		rowSystem:  appendDoc(&m.Systems),
-		rowService: appendDoc(&m.Services),
-		rowMessage: appendDoc(&m.Messages),
-		rowChannel: appendDoc(&m.Channels),
-		rowFlow:    appendDoc(&m.Flows),
-		rowEntity:  appendDoc(&m.Entities),
-		rowOwner:   appendDoc(&m.Owners),
-		rowActor:   appendDoc(&m.Actors),
+		rowDomain:    appendDoc(&m.Domains),
+		rowSystem:    appendDoc(&m.Systems),
+		rowService:   appendDoc(&m.Services),
+		rowContainer: appendDoc(&m.Containers),
+		rowMessage:   appendDoc(&m.Messages),
+		rowChannel:   appendDoc(&m.Channels),
+		rowFlow:      appendDoc(&m.Flows),
+		rowEntity:    appendDoc(&m.Entities),
+		rowOwner:     appendDoc(&m.Owners),
+		rowActor:     appendDoc(&m.Actors),
 	}
 	err = r.each(ctx, `SELECT type, doc FROM resources WHERE snapshot_id = $1 ORDER BY type, ordinal`, snapshotID,
 		func(rows pgx.Rows) error {
@@ -62,6 +63,7 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 	if err := r.docs(ctx, `SELECT doc FROM findings WHERE snapshot_id = $1 ORDER BY ordinal`, snapshotID, addFinding); err != nil {
 		return nil, err
 	}
+	m.EnsureServiceLists()
 	return m, nil
 }
 

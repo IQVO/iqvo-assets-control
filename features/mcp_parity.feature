@@ -13,7 +13,7 @@ Feature: MCP read parity and the snapshot refresh (ADR 0007)
 
   Scenario: list_related answers a sub-collection
     When the agent calls "list_related" with arguments '{"collection":"systems","id":"product-master","relation":"services"}'
-    Then the related items are "product-master,product-master-api"
+    Then the related items are "product-master"
 
   Scenario: an agent requests a snapshot refresh
     When the agent calls "request_snapshot_refresh" with arguments '{"idempotency_key":"bdd-refresh-1","initiated_by":"agent:ops-agent"}'

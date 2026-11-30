@@ -26,7 +26,7 @@ export const STREAMS = ["events", "analytics"];
 export const DEFAULT_CAP = 4000;
 export const CAPS = [4000, 8000, 16000];
 /** Types the legend can hide (client side, kept in ?hide=). */
-export const LEGEND_TYPES = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
+export const LEGEND_TYPES = ["domain", "subdomain", "system", "service", "container", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
 
 export type GraphView = {
   lens: string;
@@ -45,6 +45,8 @@ export type GraphView = {
   kinds: EdgeKind[];
   /** With a focus: the rest of the lens hidden (default, like EventCatalog) or drawn faded. */
   rest: "hide" | "fade";
+  /** Services lens: the services expanded into their C4 containers ("all" or service ids; ADR 0009). */
+  cx: string[];
 };
 
 const csv = <T extends string>(v: string | null, all: readonly T[]): T[] => (v ? v.split(",").filter((x): x is T => (all as readonly string[]).includes(x)) : []);
@@ -70,6 +72,7 @@ export function readView(sp: URLSearchParams): GraphView {
     hide: csv(sp.get("hide"), LEGEND_TYPES),
     kinds: csv(sp.get("kinds"), EDGE_KINDS),
     rest: sp.get("rest") === "fade" ? "fade" : "hide",
+    cx: lens === "services" ? (sp.get("cx") ?? "").split(",").filter(Boolean) : [],
   };
 }
 
@@ -93,6 +96,7 @@ export function writeView(v: GraphView, base: URLSearchParams): URLSearchParams 
   if (v.cap !== DEFAULT_CAP) sp.set("cap", String(v.cap));
   if (v.hide.length) sp.set("hide", v.hide.join(","));
   if (v.kinds.length) sp.set("kinds", v.kinds.join(","));
+  if (v.lens === "services" && v.cx.length) sp.set("cx", v.cx.includes("all") ? "all" : v.cx.join(","));
   return sp;
 }
 

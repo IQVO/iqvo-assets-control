@@ -52,6 +52,7 @@ const SpecificationDigestMismatch = "SPECIFICATION_DIGEST_MISMATCH"
 type SpecificationRef struct {
 	System      string `json:"system"`
 	Service     string `json:"service,omitempty"`
+	Interface   string `json:"interface,omitempty"`
 	Kind        string `json:"kind"`
 	Source      string `json:"source"`
 	Path        string `json:"path"`

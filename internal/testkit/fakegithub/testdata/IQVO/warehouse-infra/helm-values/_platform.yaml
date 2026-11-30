@@ -1,0 +1,11 @@
+gatewayApi:
+  parentRefs: &gateway
+    - name: warehouse-gateway
+      namespace: kong
+mcp:
+  route:
+    parentRefs:
+      - name: agent-router
+        namespace: envoy-gateway-system
+kafka:
+  brokers: kafka.warehouse-systems.svc.cluster.local:9092

@@ -16,7 +16,7 @@ all_file="$chart_dir/ci/all-components-values.yaml"
 everything=(-f "$all_file" --set config.githubApiUrl=http://gh.invalid --set config.githubRawUrl=http://raw.invalid)
 
 API_CONTRACT="DATABASE_URL ECOSYSTEM_REF ECOSYSTEM_REPOSITORY GITHUB_API_URL GITHUB_ORG GITHUB_RAW_URL GITHUB_TOKEN
-HTTP_ADDR IMPORT_INTERVAL IMPORT_POLL_INTERVAL MIGRATIONS_DATABASE_URL SNAPSHOT_RETENTION"
+HTTP_ADDR IMPORT_INTERVAL IMPORT_POLL_INTERVAL MIGRATIONS_DATABASE_URL PLATFORM_REF PLATFORM_REPOSITORY SNAPSHOT_RETENTION"
 MCP_CONTRACT="DATABASE_URL MCP_ADDR MCP_SERVER_VERSION MIGRATIONS_DATABASE_URL"
 
 # The env names a cmd/<binary> reads: getenv/Getenv/LookupEnv literals in its non-test Go files.
@@ -53,6 +53,7 @@ python3 - "$default_cm" <<'PY' || fail "api ConfigMap defaults"
 import sys, yaml
 d = yaml.safe_load(sys.argv[1])["data"]
 want = {"HTTP_ADDR": ":8080", "ECOSYSTEM_REPOSITORY": "IQVO/ecosystem", "ECOSYSTEM_REF": "develop", "GITHUB_ORG": "IQVO",
+        "PLATFORM_REPOSITORY": "IQVO/warehouse-infra", "PLATFORM_REF": "develop",
         "IMPORT_INTERVAL": "1h", "IMPORT_POLL_INTERVAL": "5s", "SNAPSHOT_RETENTION": "50"}
 assert d == want, f"ConfigMap data {d}, want {want}"
 PY

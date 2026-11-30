@@ -25,6 +25,10 @@ const (
 	SourceSystemBundle    = "system-bundle"
 	SourcePinnedContracts = "pinned-contracts"
 	SourcePushedBundle    = "pushed-bundle"
+	// SourceHelmChart is an application's chart and SourcePlatformValues the platform value files
+	// it was rendered with (ADR 0009).
+	SourceHelmChart      = "helm-chart"
+	SourcePlatformValues = "platform-values"
 )
 
 // Errors of the aggregate's invariants.
@@ -51,6 +55,7 @@ type Stats struct {
 	Domains       int `json:"domains"`
 	Systems       int `json:"systems"`
 	Services      int `json:"services"`
+	Containers    int `json:"containers"`
 	Messages      int `json:"messages"`
 	Channels      int `json:"channels"`
 	Flows         int `json:"flows"`

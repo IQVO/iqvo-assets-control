@@ -6,7 +6,7 @@ import { ageHours, dateTime, relativeTime, shortSha } from "../lib/format";
 import mark from "../assets/img/iqvo-mark.svg";
 import {
   IconChannels, IconChevron, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconImpact, IconKeyboard, IconMenu, IconOverview,
-  IconOwners, IconQueries, IconSearch, IconServices, IconSnapshots, IconSystems,
+  IconOwners, IconQueries, IconSearch, IconServices, IconContainers, IconSnapshots, IconSystems,
 } from "./Icons";
 import { SearchDialog, useSlashShortcut } from "./Search";
 import { withSnapshot } from "./ui";
@@ -22,6 +22,7 @@ export const GO_KEYS: { key: string; to: string; label: string }[] = [
   { key: "d", to: "/domains", label: "Domains" },
   { key: "s", to: "/systems", label: "Systems" },
   { key: "v", to: "/services", label: "Services" },
+  { key: "k", to: "/containers", label: "Containers" },
   { key: "e", to: "/events", label: "Events" },
   { key: "c", to: "/commands", label: "Commands" },
   { key: "q", to: "/queries", label: "Queries" },
@@ -280,6 +281,9 @@ export function Shell() {
           </NavItem>
           <NavItem to="/services" icon={<IconServices />}>
             Services
+          </NavItem>
+          <NavItem to="/containers" icon={<IconContainers />}>
+            Containers
           </NavItem>
           <span className="nav__label nav__label--sub">Messages</span>
           <NavItem to="/events" icon={<IconEvents />}>
