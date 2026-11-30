@@ -97,7 +97,7 @@ producing context, and a type is produced by the owner of the channel it is decl
 (`deploy/compose/edge.conf`).
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.3)
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.4)
 GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
