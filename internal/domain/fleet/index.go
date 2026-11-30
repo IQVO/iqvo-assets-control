@@ -19,6 +19,9 @@ type Index struct {
 	entities map[string]*Entity
 	owners   map[string]*Owner
 	domains  map[string]*Domain
+	// interfaces maps the id of an interface that is not its service's own id to the service id.
+	interfaces map[string]string
+	containers map[string]*Container
 }
 
 // NewIndex indexes a model.
@@ -49,9 +52,20 @@ func NewIndex(m *Model) *Index {
 			ix.parents[r.Key()] = ix.domainRef(s.Domain.ID)
 		}
 	}
+	ix.interfaces = map[string]string{}
+	ix.containers = indexByID(m.Containers, func(c *Container) string { return c.ID })
+	for i := range m.Containers {
+		c := &m.Containers[i]
+		ix.refs[c.Ref().Key()], ix.parents[c.Ref().Key()] = c.Ref(), c.Service
+	}
 	for _, s := range m.Services {
 		r := Ref{Type: TypeService, ID: s.ID, Version: s.Version, Name: s.Name}
 		ix.refs[r.Key()], ix.parents[r.Key()] = r, s.System
+		for _, i := range s.Interfaces {
+			if i.ID != s.ID {
+				ix.interfaces[i.ID] = s.ID
+			}
+		}
 	}
 	for i := range m.Messages {
 		x := &m.Messages[i]
@@ -117,8 +131,18 @@ func (ix *Index) Resolve(typ, id string) (Ref, bool) {
 		}
 		return Ref{}, false
 	}
+	if alias, ok := ix.ServiceOfInterface(id); ok && typ == TypeService {
+		id = alias
+	}
 	r, ok := ix.refs[typ+":"+id]
 	return r, ok
+}
+
+// ServiceOfInterface is the id of the service an interface id belongs to, when the id is not a
+// service's own (the per-interface service ids before ADR 0009, e.g. `facility-layout-api`).
+func (ix *Index) ServiceOfInterface(id string) (string, bool) {
+	s, ok := ix.interfaces[id]
+	return s, ok
 }
 
 // Parent is the resource a resource sits in: message -> service -> system -> (sub)domain;
@@ -140,6 +164,9 @@ func (ix *Index) Flow(id string) (*Flow, bool)       { f, ok := ix.flows[id]; re
 func (ix *Index) Entity(id string) (*Entity, bool)   { e, ok := ix.entities[id]; return e, ok }
 func (ix *Index) Owner(id string) (*Owner, bool)     { o, ok := ix.owners[id]; return o, ok }
 func (ix *Index) Domain(id string) (*Domain, bool)   { d, ok := ix.domains[id]; return d, ok }
+
+// Container looks a container up by id.
+func (ix *Index) Container(id string) (*Container, bool) { c, ok := ix.containers[id]; return c, ok }
 
 // ParseTarget parses `<type>:<id>` (the id may itself contain colons).
 func ParseTarget(s string) (typ, id string, ok bool) {

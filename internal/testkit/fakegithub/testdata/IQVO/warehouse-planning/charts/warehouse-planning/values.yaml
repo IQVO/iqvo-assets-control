@@ -1,0 +1,18 @@
+image:
+  repository: warehouse/warehouse-planning
+  tag: 0.1.0
+database:
+  existingSecret: ""
+kafka:
+  brokers: ""
+analytics:
+  enabled: false
+mcp:
+  enabled: false
+  route:
+    parentRefs: []
+a2a:
+  enabled: false
+gatewayApi:
+  enabled: false
+  parentRefs: []

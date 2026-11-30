@@ -23,6 +23,10 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
   `ListSpecifications`, `GetSpecification` (kind openapi | asyncapi | mcp-server-card | mcp-primitives |
   a2a-agent-card; source bundle (default) | ecosystem; the document as stored or as JSON per Accept)
 - `GET /v1/services?system&domain&kind`, `GET /v1/services/{serviceId}` -> `ListServices`, `GetService`
+  (one per system, ADR 0009; a former per-interface id answers 301 to the system's service, keeping the
+  sub-path and query, with Deprecation, Sunset 2027-06-01, Link successor-version, X-Forwarded-Prefix honoured)
+- `GET /v1/services/{id}/containers`, `GET /v1/services/{id}/interfaces` -> `ServiceContainers`, `ServiceInterfaces`
+- `GET /v1/containers?system&service&kind`, `GET /v1/containers/{containerId}` -> `ListContainers`, `GetContainer`
 - `GET /v1/messages?kind&domain&system&service&channel&q`, `GET /v1/messages/{messageId}?version=` ->
   `ListMessages` (without schemas), `GetMessage` (a CloudEvents type, a message id or a catalog id)
 - `GET /v1/channels`, `GET /v1/channels/{channelId}` -> `ListChannels`, `GetChannel` (id or address)

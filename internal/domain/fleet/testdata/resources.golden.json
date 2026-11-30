@@ -22,12 +22,27 @@
     "Appears in outbound service:alpha catalog"
   ],
   "service:alpha-api": [
+    "Appears in inbound flow:intake-flow catalog",
     "Consumes inbound command:alpha-api-DELETE /v1/items/{id} derived",
     "Consumes inbound command:alpha-api-createItem catalog+derived",
     "Consumes inbound command:alpha-api-purgeItems catalog",
+    "Consumes inbound event:com.warehouse.wms.alpha.item.ItemCreated catalog",
     "Consumes inbound query:alpha-api-listItems catalog+derived",
     "Contained in inbound system:alpha catalog",
-    "Owned by inbound user:claudioed catalog"
+    "Owned by inbound team:platform catalog",
+    "Owned by inbound user:claudioed catalog",
+    "Produces outbound event:alpha-ItemGhost catalog",
+    "Produces outbound event:com.warehouse.wms.alpha.item.ItemArchived derived",
+    "Produces outbound event:com.warehouse.wms.alpha.item.ItemCounted derived",
+    "Produces outbound event:com.warehouse.wms.alpha.item.ItemCreated catalog+derived",
+    "Produces outbound event:com.warehouse.wms.alpha.item.ItemDeleted derived",
+    "Produces outbound event:com.warehouse.wms.alpha.item.ItemLost derived",
+    "Runs outbound container:alpha derived",
+    "Runs outbound container:alpha-analytics-db derived",
+    "Runs outbound container:alpha-db derived",
+    "Runs outbound container:alpha-frontend derived",
+    "Runs outbound container:alpha-projector derived",
+    "Runs outbound container:alpha-sweep derived"
   ],
   "subdomain:storage": [
     "Contained in inbound domain:wms catalog"
@@ -35,9 +50,6 @@
   "system:beta": [
     "Contained in inbound domain:wes catalog",
     "Contains outbound service:beta declared",
-    "Contains outbound service:beta-a2a declared",
-    "Contains outbound service:beta-api declared",
-    "Contains outbound service:beta-mcp declared",
     "Depends on outbound system:alpha declared",
     "Depends on outbound system:alpha declared+pinned",
     "Depends on outbound system:alpha declared+derived",
@@ -55,7 +67,6 @@
     "Owns outbound query:alpha-api-listItems catalog",
     "Owns outbound query:alpha-api-odd catalog",
     "Owns outbound service:alpha catalog",
-    "Owns outbound service:alpha-api catalog",
     "Owns outbound system:alpha catalog",
     "Owns outbound system:beta declared"
   ]

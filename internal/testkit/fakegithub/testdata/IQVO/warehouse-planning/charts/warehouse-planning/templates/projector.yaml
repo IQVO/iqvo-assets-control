@@ -1,0 +1,24 @@
+{{- if .Values.analytics.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-projector
+spec:
+  template:
+    metadata:
+      labels:
+        {{- include "wp.labels" . | nindent 8 }}
+        app.kubernetes.io/component: analytics-projector
+    spec:
+      containers:
+        - name: projector
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          env:
+            - name: KAFKA_BROKERS
+              value: {{ .Values.kafka.brokers | quote }}
+            - name: ANALYTICS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.analytics.database.existingSecret }}
+                  key: ANALYTICS_DATABASE_URL
+{{- end }}

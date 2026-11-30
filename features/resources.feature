@@ -14,7 +14,7 @@ Feature: The REST resource model (ADR 0006)
     And the impact of "channels/warehouse.product-master.events" at depth 3 is the impact of "channel:warehouse.product-master.events" at depth 3
 
   Scenario: sub-collections answer their parent's items only
-    Then the services of system "product-master" are "product-master,product-master-api"
+    Then the services of system "product-master" are "product-master"
     And the producers of message "com.warehouse.wms.product-master.product.ProductClassified" are "service:product-master"
     And the versions of message "product-master-ProductClassified" are "1.0.0,1.1.0" with "1.1.0" the latest
 

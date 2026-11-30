@@ -27,9 +27,15 @@ type Config struct {
 	EcosystemRef        string
 	// Ref is the branch read in every application repository (default develop; a repository
 	// without it is read at its default branch).
-	Ref         string
-	Concurrency int
-	HTTPClient  *http.Client
+	Ref string
+	// PlatformRepository holds the platform's Helm value files the charts are rendered with (ADR
+	// 0009), read at PlatformRef under PlatformValuesDir (default <Org>/warehouse-infra, develop,
+	// helm-values).
+	PlatformRepository string
+	PlatformRef        string
+	PlatformValuesDir  string
+	Concurrency        int
+	HTTPClient         *http.Client
 }
 
 // Client reads the import sources from GitHub. It implements ports.SourceFetcher.
@@ -68,6 +74,15 @@ func New(cfg Config) *Client {
 	}
 	if cfg.Ref == "" {
 		cfg.Ref = "develop"
+	}
+	if cfg.PlatformRepository == "" {
+		cfg.PlatformRepository = cfg.Org + "/warehouse-infra"
+	}
+	if cfg.PlatformRef == "" {
+		cfg.PlatformRef = "develop"
+	}
+	if cfg.PlatformValuesDir == "" {
+		cfg.PlatformValuesDir = "helm-values"
 	}
 	if cfg.Concurrency < 1 {
 		cfg.Concurrency = 8

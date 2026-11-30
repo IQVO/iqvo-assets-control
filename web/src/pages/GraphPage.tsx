@@ -8,16 +8,18 @@
 // next one loads, so every change animates from the current picture.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import type { ContainerList } from "../api/containers";
 import { useApi } from "../api/hooks";
 import type { Graph, GraphNode, SearchHit } from "../api/types";
 import { GraphCanvas, type GraphCanvasHandle } from "../components/GraphCanvas";
 import { IconClose, IconFit, IconMinus, IconPlus } from "../components/Icons";
 import { SearchBox } from "../components/Search";
 import { ErrorState, ProvTag, Seg, SLink, TypeBadge, withSnapshot } from "../components/ui";
-import { typeLabel } from "../lib/format";
+import { CONTAINER_KIND_LABEL, typeLabel } from "../lib/format";
+import { ALL, withContainers, type ContainerNode } from "../lib/graphContainers";
 import { type EdgeKind, type ViewModel } from "../lib/graphModel";
 import { apiParams, CAPS, FILTER_TYPES, LENS_LAYERS, LENSES, PROVENANCES, readView, STREAMS, UI_DEFAULT_DETAIL, writeView, type GraphView } from "../lib/graphState";
-import { EDGE_STYLE, nodeStyle } from "../lib/graphTheme";
+import { containerStyle, EDGE_STYLE, nodeStyle } from "../lib/graphTheme";
 import { impactPath, refPath } from "../lib/paths";
 import "../styles/graph.css";
 
@@ -117,6 +119,7 @@ function Legend({ vm, v, set, open, setOpen }: { vm?: ViewModel; v: GraphView; s
               );
             })}
           </ul>
+          <ContainerKinds vm={vm} />
           <h3>
             Edges
             {v.kinds.length > 0 && (
@@ -153,6 +156,32 @@ function Legend({ vm, v, set, open, setOpen }: { vm?: ViewModel; v: GraphView; s
         </div>
       )}
     </div>
+  );
+}
+
+/** The kinds of the containers drawn (ADR 0009): each its own colour and pictogram. */
+function ContainerKinds({ vm }: { vm?: ViewModel }) {
+  const kinds = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const n of vm?.nodes ?? []) if (n.type === "container" && !n.rest) {
+      const k = (n.node as ContainerNode).containerKind ?? "application";
+      m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [vm]);
+  if (!kinds.length) return null;
+  return (
+    <ul className="legend__sub" aria-label="Container kinds">
+      {kinds.map(([k, n]) => {
+        return (
+          <li key={k}>
+            <span className={`gsw gsw--sm gsw--c-${containerStyle(k) === containerStyle() && k !== "application" ? "application" : k}`} aria-hidden="true" />
+            <span className="lgi__name">{CONTAINER_KIND_LABEL[k] ?? k}</span>
+            <span className="num">{n.toLocaleString("en")}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -208,7 +237,11 @@ export default function GraphPage() {
   const g = useApi<Graph>("/v1/graph", apiParams(v));
   // rest: faded -> the unfocused lens graph too (its nodes outside the neighbourhood are drawn faded)
   const ctx = useApi<Graph>(v.focus && v.rest === "fade" ? "/v1/graph" : null, apiParams({ ...v, focus: undefined }));
-  const data = useLatest(g.data);
+  // services lens: the services expanded into their containers (client side, from GET /v1/containers)
+  const cl = useApi<ContainerList>(v.lens === "services" && v.cx.length ? "/v1/containers" : null);
+  const answer = useLatest(g.data);
+  const cxKey = v.cx.join(",");
+  const data = useMemo(() => (answer && v.lens === "services" ? withContainers(answer, cl.data?.items, cxKey.split(",").filter(Boolean)) : answer), [answer, cl.data, v.lens, cxKey]);
   const context = v.focus && v.rest === "fade" ? ctx.data : undefined;
   const layers = LENS_LAYERS[v.lens];
   const lens = LENSES.find((l) => l.id === v.lens)!;
@@ -219,6 +252,14 @@ export default function GraphPage() {
   const live = vm ? vm.nodes.filter((n) => !n.rest).length : 0;
 
   const focusOn = (key: string) => set({ focus: key });
+  const toggleCx = (serviceId: string) => set({ cx: v.cx.includes(serviceId) ? v.cx.filter((x) => x !== serviceId) : [...v.cx.filter((x) => x !== ALL), serviceId] });
+  // a container focuses its service (the API's graph has no container focus) and keeps it expanded
+  const tap = (n: GraphNode) => {
+    if (n.ref.type === "container" && n.parent) {
+      const sid = n.parent.slice(n.parent.indexOf(":") + 1);
+      set({ focus: n.parent, cx: v.cx.includes(ALL) || v.cx.includes(sid) ? v.cx : [...v.cx, sid] });
+    } else focusOn(n.id);
+  };
   const open = (n: GraphNode) => {
     const to = refPath(n.ref);
     if (to) navigate(withSnapshot(to, snap));
@@ -266,6 +307,21 @@ export default function GraphPage() {
                 <option value="concentric">Rank rings</option>
               </select>
             </label>
+          )}
+          {v.lens === "services" && (
+            <div className="gfield">
+              <span>Containers</span>
+              <Seg
+                dark
+                label="Containers"
+                value={v.cx.includes(ALL) ? "all" : v.cx.length ? "some" : "off"}
+                onChange={(x) => set({ cx: x === "all" ? [ALL] : [] })}
+                options={[
+                  { id: "off", label: "Off", title: "Services only" },
+                  { id: "all", label: "All", title: "Every service expanded into the containers it runs (deployments, workers, agents, databases)" },
+                ]}
+              />
+            </div>
           )}
           <Filters v={v} set={set} />
           {vm && (
@@ -321,7 +377,7 @@ export default function GraphPage() {
             hiddenKinds={v.kinds}
             context={context}
             ariaLabel={`Architecture graph, ${lens.label} lens${focusRef ? `, focused on ${focusRef.name}, depth ${v.depth}` : ""}. Click a node to focus it, double-click to open its page.`}
-            onTap={(n) => focusOn(n.id)}
+            onTap={tap}
             onOpen={open}
             onModel={setVm}
             topInset={wide ? 96 : 0}
@@ -370,6 +426,11 @@ export default function GraphPage() {
                   Open page
                 </SLink>
               )}
+              {focusRef.type === "service" && v.lens === "services" && !v.cx.includes(ALL) && (
+                <button type="button" className="btn btn--dark btn--sm" aria-pressed={v.cx.includes(focusRef.id)} onClick={() => toggleCx(focusRef.id)}>
+                  {v.cx.includes(focusRef.id) ? "Hide containers" : "Show containers"}
+                </button>
+              )}
               {["system", "service", "event", "command", "query", "channel"].includes(focusRef.type) && (
                 <SLink className="btn btn--dark btn--sm" to={impactPath(`${focusRef.type}:${focusRef.id}`)}>
                   Impact
@@ -391,7 +452,7 @@ export default function GraphPage() {
           </button>
         </div>
       </div>
-      <NodeList vm={vm} onFocus={(n) => focusOn(n.id)} />
+      <NodeList vm={vm} onFocus={tap} />
     </div>
   );
 }

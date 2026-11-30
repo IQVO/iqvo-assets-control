@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Visual QA: screenshots every screen at 1440 / 1024 / 390 CSS px with
+// Visual QA: screenshots every screen at 1440 / 1024 / 390 (WIDTHS=1920,... adds the full-width bar) CSS px with
 // Playwright's Chromium and reports horizontal overflow, console errors and
 // CSP violations.
 //
-//   BASE_URL=http://localhost:5181 OUT=../shots MODE=mock [PW_EXECUTABLE=<chromium>] node scripts/shots.mjs [filter]
+//   BASE_URL=http://localhost:5181 OUT=../shots MODE=mock [PW_EXECUTABLE=<chromium>] node scripts/shots.mjs [filter[,filter...]]
 //
 // MODE=mock (default) runs against `npm run preview:mock` / `dev:mock` and
 // adds ?mock=normal; MODE=live against the real API (`npm run dev` with
@@ -15,9 +15,9 @@ import { chromium } from "playwright";
 const BASE = (process.env.BASE_URL ?? "http://localhost:5181").replace(/\/$/, "");
 const OUT = path.resolve(process.env.OUT ?? "shots");
 const MOCK = (process.env.MODE ?? "mock") === "mock";
-const filter = process.argv[2];
+const filters = (process.argv[2] ?? "").split(",").filter(Boolean);
 const WIDTHS = (process.env.WIDTHS ?? "1440,1024,390").split(",").map(Number);
-const HEIGHT = { 1440: 900, 1024: 768, 390: 844 };
+const HEIGHT = { 1920: 1080, 1440: 900, 1024: 768, 390: 844 };
 const enc = encodeURIComponent;
 const EVENT = "com.retailnetwork.logistics.node-topology.node.NodeRegistered";
 
@@ -27,6 +27,9 @@ const ROUTES = [
   ["graph-systems-detail2", "/graph?detail=2"],
   ["graph-domains", "/graph?lens=domains"],
   ["graph-services", "/graph?lens=services"],
+  ["graph-services-containers", "/graph?lens=services&cx=all"],
+  ["graph-service-containers-focus", `/graph?lens=services&focus=${enc("service:facility-layout")}&cx=facility-layout`],
+  ["graph-service-containers-only", "/graph?lens=services&cx=facility-layout"],
   ["graph-message-flow", "/graph?lens=message-flow"],
   ["graph-teams", "/graph?lens=teams"],
   ["graph-all", "/graph?lens=all"],
@@ -39,7 +42,12 @@ const ROUTES = [
   ["system-detail", "/systems/inventory-storage"],
   ["system-resources", "/systems/inventory-storage?tab=resources"],
   ["services", "/services"],
-  ["service-detail", "/services/inventory-storage-api"],
+  ["service-detail", "/services/facility-layout"],
+  ["service-legacy-url", "/services/facility-layout-api"],
+  ["service-resources", "/services/facility-layout?tab=resources"],
+  ["containers", "/containers"],
+  ["container-detail", "/containers/facility-layout-agents"],
+  ["system-containers", "/systems/facility-layout"],
   ["events", "/events"],
   ["event-detail", `/events/${enc(EVENT)}`],
   ["event-resources", `/events/${enc(EVENT)}?tab=resources`],
@@ -70,7 +78,7 @@ const report = [];
 for (const width of WIDTHS) {
   const ctx = await browser.newContext({ viewport: { width, height: HEIGHT[width] ?? 900 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
   for (const [name, route] of ROUTES) {
-    if (filter && !name.includes(filter)) continue;
+    if (filters.length && !filters.some((f) => name.includes(f))) continue;
     const page = await ctx.newPage();
     const problems = [];
     page.on("console", (m) => {
@@ -103,11 +111,11 @@ for (const width of WIDTHS) {
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     const file = path.join(OUT, `${name}-${width}.png`);
     await page.screenshot({ path: file, fullPage: !name.startsWith("graph") && name !== "search" });
-    report.push({ name, width, ms, overflow: m.sw > m.cw ? m.sw - m.cw : 0, problems, file });
+    report.push({ name, width, ms, at: new URL(page.url()).pathname, overflow: m.sw > m.cw ? m.sw - m.cw : 0, problems, file });
     await page.close();
   }
   await ctx.close();
 }
 await browser.close();
-for (const r of report) console.log(`${r.overflow ? `OVERFLOW ${r.overflow}px ` : ""}${r.problems.length ? "PROBLEMS " : ""}${r.name}@${r.width} ${r.ms}ms ${r.problems.join(" | ")}`);
+for (const r of report) console.log(`${r.overflow ? `OVERFLOW ${r.overflow}px ` : ""}${r.problems.length ? "PROBLEMS " : ""}${r.name}@${r.width} ${r.ms}ms ${r.at} ${r.problems.join(" | ")}`);
 fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 1));

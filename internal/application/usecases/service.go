@@ -58,12 +58,16 @@ type Deps struct {
 	Snapshots ports.SnapshotRepository
 	Models    ports.ModelReader
 	Fetcher   ports.SourceFetcher
-	Registry  ports.ApplicationRegistry
-	Bundles   ports.BundleStore
-	Decoder   ports.DocumentDecoder
-	Clock     ports.Clock
-	IDs       ports.IDs
-	Log       *slog.Logger
+	// Charts and Renderer derive the containers of the services from their Helm charts (ADR
+	// 0009); without both an import derives none.
+	Charts   ports.ChartFetcher
+	Renderer ports.ChartRenderer
+	Registry ports.ApplicationRegistry
+	Bundles  ports.BundleStore
+	Decoder  ports.DocumentDecoder
+	Clock    ports.Clock
+	IDs      ports.IDs
+	Log      *slog.Logger
 }
 
 // Service is the application service: the import pipeline and pushed bundles, plus every read

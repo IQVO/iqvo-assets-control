@@ -101,7 +101,7 @@ func TestUnownedAndKindMismatchFindings(t *testing.T) {
 	for _, f := range m.Findings {
 		byCode[f.Code] = append(byCode[f.Code], f.Subject.Key())
 	}
-	same(t, "kind mismatch once per service", byCode[CatalogKindMismatch], []string{"service:alpha-api"})
+	same(t, "kind mismatch once per service", byCode[CatalogKindMismatch], []string{"service:alpha"})
 	same(t, "drift per system with contracts (console has none)", byCode[CatalogDrift], []string{"system:alpha"})
 	for _, k := range byCode[UnownedResource] {
 		if k == "domain:wms" || k == "system:alpha" || k == "service:alpha" {

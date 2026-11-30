@@ -106,7 +106,7 @@ func (s *Reader) ListServices(ctx context.Context, sel string, f ServiceFilter) 
 		return List[fleet.Service]{}, err
 	}
 	items := filter(ix.M.Services, func(x *fleet.Service) bool {
-		return eq(f.System, x.System.ID) && eq(f.Domain, x.Domain.ID) && eq(f.Kind, x.Kind)
+		return eq(f.System, x.System.ID) && eq(f.Domain, x.Domain.ID) && kindOfService(f.Kind, x)
 	})
 	return List[fleet.Service]{Snapshot: refOf(snap), Items: items}, nil
 }
@@ -117,10 +117,36 @@ func (s *Reader) GetService(ctx context.Context, sel, id string) (fleet.Service,
 	if err != nil {
 		return fleet.Service{}, err
 	}
-	if x, ok := ix.Service(id); ok {
-		return *x, nil
+	x, err := serviceIn(ix, id) // an interface id answers its service (ADR 0009)
+	if err != nil {
+		return fleet.Service{}, err
 	}
-	return fleet.Service{}, notFound("service", id)
+	return *x, nil
+}
+
+// ServiceOfInterface answers the id of the service an interface id (a per-interface service id of
+// the model before ADR 0009, e.g. `facility-layout-api`) belongs to; found is false for any other id.
+func (s *Reader) ServiceOfInterface(ctx context.Context, sel, id string) (service string, found bool, err error) {
+	_, ix, err := s.resolve(ctx, sel)
+	if err != nil {
+		return "", false, err
+	}
+	service, found = ix.ServiceOfInterface(id)
+	return service, found, nil
+}
+
+// interfaceOfKind is the interface kind a service kind of the model before ADR 0009 names.
+var interfaceOfKind = map[string]string{fleet.ServiceAPI: fleet.InterfaceREST, fleet.ServiceEvents: fleet.InterfaceEvents,
+	fleet.ServiceMCP: fleet.InterfaceMCP, fleet.ServiceA2A: fleet.InterfaceA2A, fleet.ServiceWeb: fleet.InterfaceWeb,
+	fleet.ServiceWorker: fleet.InterfaceWorker}
+
+// kindOfService tells a service of the kind, or with an interface of the kind's interface kind
+// (`api` keeps answering every service with a REST interface).
+func kindOfService(kind string, x *fleet.Service) bool {
+	if eq(kind, x.Kind) {
+		return true
+	}
+	return slices.ContainsFunc(x.Interfaces, func(i fleet.Interface) bool { return i.Kind == interfaceOfKind[kind] })
 }
 
 // ListMessages answers the messages that match f, without their schemas.
@@ -133,7 +159,8 @@ func (s *Reader) ListMessages(ctx context.Context, sel string, f MessageFilter) 
 		return List[fleet.Message]{}, err
 	}
 	items := filter(ix.M.Messages, func(x *fleet.Message) bool {
-		return eq(f.Kind, x.Kind) && eq(f.Domain, x.Domain.ID) && eq(f.System, x.System.ID) && eq(f.Service, x.Service.ID) &&
+		return eq(f.Kind, x.Kind) && eq(f.Domain, x.Domain.ID) && eq(f.System, x.System.ID) &&
+			(eq(f.Service, x.Service.ID) || f.Service == x.Interface) &&
 			(f.Channel == "" || slices.ContainsFunc(x.Channels, func(c fleet.Ref) bool { return c.ID == f.Channel })) &&
 			matchQ(f.Q, x.ID, x.Name, x.Summary, x.CatalogID)
 	})

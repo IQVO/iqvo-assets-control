@@ -158,7 +158,7 @@ export default function Snapshots() {
                         <td className="hide-md">
                           {x.stats ? (
                             <span className="sub">
-                              {x.stats.systems} systems · {x.stats.services} services · {x.stats.messages.toLocaleString("en")} messages · {x.stats.relationships.toLocaleString("en")} relationships · {x.stats.findings} findings
+                              {x.stats.systems} systems · {x.stats.services} services · {x.stats.containers !== undefined && `${x.stats.containers} containers · `}{x.stats.messages.toLocaleString("en")} messages · {x.stats.relationships.toLocaleString("en")} relationships · {x.stats.findings} findings
                             </span>
                           ) : (
                             <span className="zero">—</span>

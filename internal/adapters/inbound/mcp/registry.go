@@ -40,11 +40,27 @@ func (d Deps) registerResourceTools(server *mcp.Server) {
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1)}, d.getSystem)
 	addTool(server, &mcp.Tool{Name: "get_service",
-		Description: "Read one service of a system (kind api, events, mcp, a2a, web or worker): exposure, specifications, " +
-			"owners, the messages it sends and receives (with channel and provenance) and its EventCatalog page. An " +
-			"unknown id fails with service-not-found. Read-only.",
+		Description: "Read one service: the bounded context of a system (kind context; a system with no context keeps the " +
+			"kind of its one service: api, events, mcp, a2a, web or worker) with its interfaces (rest, events, mcp, a2a: " +
+			"exposure, specifications, the containers serving each), containers, owners, the messages it sends and " +
+			"receives (with channel, interface and provenance) and its EventCatalog page. An interface id (the former " +
+			"per-interface service id, e.g. inventory-storage-api) reads its service. An unknown id fails with " +
+			"service-not-found. Read-only.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1)}, d.getService)
+	addTool(server, &mcp.Tool{Name: "list_containers",
+		Description: "List the containers (C4): what runs each service, the workloads derived from its rendered Helm chart " +
+			"or declared by its System Assets bundle (application, worker, frontend, agent) and the data stores it owns " +
+			"(database, cache), each with runtime, image, ports, the interfaces it serves and provenance. Filters: " +
+			"system, service, kind. An invalid kind fails with invalid-parameter. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.listContainers)
+	addTool(server, &mcp.Tool{Name: "get_container",
+		Description: "Read one container: kind, runtime, image, technology, ports, its service and system, the interfaces " +
+			"it serves, provenance (derived from the chart, declared by the bundle) and the chart evidence. An unknown id " +
+			"fails with container-not-found. Read-only.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
+		Meta:        authorityMeta(authorityL1)}, d.getContainer)
 	addTool(server, &mcp.Tool{Name: "get_message",
 		Description: "Read one message (an event, command or query): kind, versions, summary, owning system and service, " +
 			"entity, channels, stream, HTTP operation, schema, producers, consumers, the messages it triggers and is " +

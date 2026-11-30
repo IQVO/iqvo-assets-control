@@ -31,6 +31,7 @@ var rowLabels = map[string][2]string{
 	RelOwns:       {"Owns", "Owned by"},
 	RelTriggers:   {"Triggers", "Triggered by"},
 	RelDependsOn:  {"Depends on", "Depended on by"},
+	RelRuns:       {"Runs", "Run by"},
 }
 
 // Resources is the Resources table of r: every relationship it takes part in, the flows it

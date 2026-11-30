@@ -81,6 +81,7 @@ export default function Overview() {
             <Stat n={latest.stats.domains} label="Domains" to="/domains" />
             <Stat n={latest.stats.systems} label="Systems" to="/systems" />
             <Stat n={latest.stats.services} label="Services" to="/services" />
+            {latest.stats.containers !== undefined && <Stat n={latest.stats.containers} label="Containers" to="/containers" />}
             <Stat n={latest.stats.messages} label="Messages" to="/events" />
             <Stat n={latest.stats.channels} label="Channels" to="/channels" />
             <Stat n={latest.stats.flows} label="Flows" to="/flows" />
