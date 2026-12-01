@@ -20,6 +20,18 @@ const (
 // servedKinds are the interface kinds a container is expected to serve.
 var servedKinds = map[string]bool{InterfaceREST: true, InterfaceEvents: true, InterfaceMCP: true, InterfaceA2A: true}
 
+// chartFailed is the finding about a chart that could not be read or did not render. The two are
+// said apart: a read error (a missing file, an unreachable host) is not a template's.
+func chartFailed(svc *Service, d *landscape.Deployment) Finding {
+	verb := "does not render"
+	if d.Unread {
+		verb = "cannot be read"
+	}
+	return newFinding(ChartRenderFailed, SeverityWarning, svc.System, &svc.System,
+		fmt.Sprintf("the chart %s of %s %s: %s", d.Path, d.Repository, verb, d.Error),
+		[]landscape.Evidence{{Repository: d.Repository, Commit: d.Commit, Path: d.Path}})
+}
+
 // buildContainers adds the containers of every service, the relationships that run them, the
 // interfaces they serve and the findings about them, to a model whose services are merged.
 func (b *builder) buildContainers(m *Model) {
@@ -35,9 +47,7 @@ func (b *builder) buildContainers(m *Model) {
 		}
 		var derived map[string]*Container
 		if d.Error != "" {
-			findings = append(findings, newFinding(ChartRenderFailed, SeverityWarning, svc.System, &svc.System,
-				fmt.Sprintf("the chart %s of %s does not render: %s", d.Path, d.Repository, d.Error),
-				[]landscape.Evidence{{Repository: d.Repository, Commit: d.Commit, Path: d.Path}}))
+			findings = append(findings, chartFailed(svc, d))
 		} else {
 			known[svc.ID] = true
 			derived = (&deriver{d: d, svc: svc}).derive()
