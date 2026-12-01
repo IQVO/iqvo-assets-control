@@ -44,13 +44,16 @@ type Deployment struct {
 	Values      []Evidence
 	Manifests   []Manifest
 	Error       string
+	// Unread says Error is why the chart could not be read (its files or value files), as
+	// opposed to why rendering it failed.
+	Unread bool
 }
 
 // DeploymentOf records what rendering a chart produced: its manifests, or the error (a chart that
 // cannot be read or rendered is a finding, never a failed import).
 func DeploymentOf(c Chart, manifests []Manifest, err error) Deployment {
 	d := Deployment{Application: c.Application, Repository: c.Repository, Ref: c.Ref, Commit: c.Commit, Path: c.Path,
-		Values: []Evidence{}, Manifests: manifests, Error: c.Error}
+		Values: []Evidence{}, Manifests: manifests, Error: c.Error, Unread: c.Error != ""}
 	for _, v := range c.Values {
 		d.Values = append(d.Values, Evidence{Repository: v.Repository, Commit: v.Commit, Path: v.Path})
 	}

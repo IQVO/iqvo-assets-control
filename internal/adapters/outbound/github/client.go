@@ -174,7 +174,23 @@ func (c *Client) commit(ctx context.Context, repository, ref string) (string, er
 	return sha, nil
 }
 
+// rawBackoff paces the re-reads of a file the raw host answers 404.
+var rawBackoff = []time.Duration{200 * time.Millisecond, 500 * time.Millisecond}
+
 // raw reads a file of a repository at a commit from raw.githubusercontent.com (not rate limited).
+// A 404 is re-read before it is answered: the raw host serves from a cache that answers 404 for a
+// while for a file a tree just listed, and a chart read at that moment would be a finding.
 func (c *Client) raw(ctx context.Context, repository, commit, path string) ([]byte, error) {
-	return c.get(ctx, c.cfg.RawBaseURL+"/"+repository+"/"+commit+"/"+path, "", false)
+	url := c.cfg.RawBaseURL + "/" + repository + "/" + commit + "/" + path
+	for attempt := 0; ; attempt++ {
+		body, err := c.get(ctx, url, "", false)
+		if !errors.Is(err, ErrNotFound) || attempt >= len(rawBackoff) {
+			return body, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(rawBackoff[attempt]):
+		}
+	}
 }

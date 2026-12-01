@@ -113,7 +113,9 @@ only. The test covers the fixture charts in CI, and all 50 fleet charts at their
 warehouse-infra's values when `HELM_EQUIVALENCE_CHARTS` / `HELM_EQUIVALENCE_VALUES` point at a checkout;
 it was run against all 50 on 2026-11-29 with byte-equal output. A chart that
 cannot be fetched or rendered becomes a `CHART_RENDER_FAILED` finding on its system, and the import
-completes. `INTERFACE_UNSERVED` flags an interface no container serves, for a system whose containers are
+completes. A file the raw host answers 404 is re-read twice before it is given up (its cache answers
+404 for a while for a file a tree just listed), and the finding says whether the chart cannot be read
+(a file, a host) or does not render (a template). `INTERFACE_UNSERVED` flags an interface no container serves, for a system whose containers are
 known.
 
 The platform repository and its branch are configurable (`PLATFORM_REPOSITORY`, default
