@@ -39,7 +39,7 @@ var refCollections = map[string]string{fleet.TypeDomain: usecases.CollectionDoma
 	"message": usecases.CollectionMessages, fleet.TypeChannel: usecases.CollectionChannels,
 	fleet.TypeFlow: usecases.CollectionFlows, fleet.TypeEntity: usecases.CollectionEntities,
 	fleet.TypeUser: usecases.CollectionOwners, fleet.TypeTeam: usecases.CollectionOwners,
-	fleet.TypeContainer: usecases.CollectionContainers}
+	fleet.TypeContainer: usecases.CollectionContainers, fleet.TypeAgentSurface: usecases.CollectionAgentSurfaces}
 
 // refPath is the path of the resource a Ref points at ("" for an actor: no actor collection).
 func refPath(r *http.Request, typ, id string) string {

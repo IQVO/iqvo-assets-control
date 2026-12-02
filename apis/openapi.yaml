@@ -81,6 +81,8 @@ tags:
     description: 'Services inside a system: one per bounded context (ADR 0009), with its interfaces (rest, events, mcp, a2a) and containers.'
   - name: containers
     description: 'What runs each service (C4 containers): workloads derived from its rendered Helm chart or declared by its bundle, and its data stores.'
+  - name: agent-surfaces
+    description: 'The MCP tools and A2A skills of the release bundles with the authority level each declares (ADR 0010): the estate''s agent registry.'
   - name: messages
     description: 'Events, commands and queries.'
   - name: channels
@@ -565,6 +567,73 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Container'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/agent-surfaces:
+    get:
+      operationId: listAgentSurfaces
+      summary: "List agent surfaces"
+      description: "Every MCP tool and A2A skill the release bundles declare (ADR 0010), each with the authority level it declares (L1 read, L2 recommend, L3 act on approval, L4 act within an envelope; `unknown` when the bundle declares none), the release it was read from and the endpoint its card declares, filtered. Read from the imported bundles only: nothing is fetched from a live agent."
+      tags: [agent-surfaces]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: system
+          in: query
+          description: "Only surfaces of this system id (the bounded context that owns the agent)."
+          schema: {type: string}
+        - name: domain
+          in: query
+          description: "Only surfaces of the systems of this domain or subdomain id."
+          schema: {type: string}
+        - name: kind
+          in: query
+          description: "Only surfaces of this kind."
+          schema: {$ref: '#/components/schemas/AgentSurfaceKind'}
+        - name: authority
+          in: query
+          description: "Only surfaces that declare exactly this authority level (`unknown` lists the ones that declare none)."
+          schema: {$ref: '#/components/schemas/AuthorityLevel'}
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List agent surfaces."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AgentSurfaceList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/agent-surfaces/{surfaceId}:
+    get:
+      operationId: getAgentSurface
+      summary: "Get an agent surface"
+      description: "One MCP tool or A2A skill of the snapshot. An unknown id is `404 agent-surface-not-found`."
+      tags: [agent-surfaces]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/AgentSurfaceIdPath'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get an agent surface."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AgentSurface'}
         '304': {$ref: '#/components/responses/NotModified'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -1838,6 +1907,12 @@ components:
       required: true
       description: The container id (the workload's Kubernetes name, or the Secret a database DSN comes from).
       schema: {type: string}
+    AgentSurfaceIdPath:
+      name: surfaceId
+      in: path
+      required: true
+      description: The agent surface id, `<system>:<kind>:<name>` (e.g. `dock-scheduling:mcp-tool:book_appointment`).
+      schema: {type: string}
     MessageIdPath:
       name: messageId
       in: path
@@ -2297,6 +2372,44 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Container'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
+    AgentSurfaceKind:
+      type: string
+      enum: [mcp-tool, a2a-skill]
+    AuthorityLevel:
+      type: string
+      description: 'The fleet authority ladder (agent-authority rule): L1 inform, L2 recommend, L3 act on human approval, L4 act within an envelope; `unknown` when the bundle declares none.'
+      enum: [L1, L2, L3, L4, unknown]
+    AgentSurface:
+      type: object
+      description: One MCP tool or A2A skill of a system's release bundle (ADR 0010), as the bundle declares it. The authority is never inferred.
+      required: [id, name, kind, authority, release, tags, system, service, domain, evidence]
+      properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
+        id: {type: string, description: '`<system>:<kind>:<name>`.', example: 'dock-scheduling:mcp-tool:book_appointment'}
+        name: {type: string, description: 'The tool name or the skill id.'}
+        kind: {$ref: '#/components/schemas/AgentSurfaceKind'}
+        description: {type: string}
+        authority: {$ref: '#/components/schemas/AuthorityLevel'}
+        release: {type: string, description: 'The version of the bundle the record was read from.'}
+        endpoint: {type: string, description: 'The address the bundle declares for the agent: the MCP server card''s first remote or the agent card''s first supported interface, verbatim.'}
+        tags: {type: array, description: 'An A2A skill''s tags (empty for a tool).', items: {type: string}}
+        system: {$ref: '#/components/schemas/Ref'}
+        service: {$ref: '#/components/schemas/Ref'}
+        interface: {type: string, description: 'The id of the interface of the service that carries the surface.', example: dock-scheduling-mcp}
+        domain: {$ref: '#/components/schemas/Ref'}
+        evidence:
+          type: array
+          items: {$ref: '#/components/schemas/Evidence'}
+    AgentSurfaceList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/AgentSurface'}
         nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
         page: {$ref: '#/components/schemas/PageInfo'}
     ServiceList:

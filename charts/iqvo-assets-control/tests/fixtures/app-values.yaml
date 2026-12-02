@@ -21,6 +21,12 @@ mcp:
     enabled: true
     path: /api/mcp/iqvo-assets-control
 
+a2a:
+  enabled: true
+  route:
+    enabled: true
+    path: /api/a2a/iqvo-assets-control
+
 web:
   enabled: true
   config:
