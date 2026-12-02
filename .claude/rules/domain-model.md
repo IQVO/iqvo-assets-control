@@ -59,6 +59,9 @@ Decisions behind this model: docs/adr/0001 (bounded context), 0002 (sources and 
 - **Fleet model** is a value built in one pass and persisted with its snapshot; it is never edited,
   so it needs no aggregate boundary of its own. Its pure services over a `fleet.Index`: `Graph`,
   `Resources`, `ContextMapOf`, `ImpactOf`, `Search`, and `DiffOf` between two models.
+- **Agent surface** (resource type `agent-surface`, ADR 0010, migration 0006): one MCP tool or one A2A skill of a
+  system, id `<system>:<kind>:<name>` with kind `mcp-tool|a2a-skill`, read from the bundle descriptors; `authority`
+  is `L1`-`L4` as the descriptor declares it, else `unknown` (never inferred).
 - **Pushed bundle** (`internal/domain/bundle`): a validated, immutable `(application, version)` bundle
   with its sha256; one version is never replaced.
 
