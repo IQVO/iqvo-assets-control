@@ -59,6 +59,10 @@ released, so the v1 API is reshaped in place, without a compatibility layer.
   labelled "calls via REST", "consumes events from", "uses MCP tools of", "delegates via A2A to").
   One fact found in several sources is ONE relationship whose `provenance` lists every source
   (`catalog`, `declared`, `derived`, `pinned`, in that order) and whose `evidence` lists every file.
+  A catalog page's `sends` pointer to an event is sent by the service the page names; to a REST
+  operation, by the system's caller service, the one the derivation gives the bundle's calls too
+  ([ADR 0009](0009-services-and-containers.md): the page of a one-service catalog context carries
+  its REST sends, sourced from its System Assets bundle), so the page and the bundle prove one call.
 - **Flows** are derived from the bundles: interactions and subscriptions grouped by
   `business.process`, chained by their triggers. A derived flow is a graph of business steps, ONE
   per fact, titled the way EventCatalog flow steps read: "<System> publishes <Event>", "<System>
@@ -72,11 +76,13 @@ released, so the v1 API is reshaped in place, without a compatibility layer.
   rank from the entry points. Flows authored in the catalog's `flows/` are imported with their
   steps and branches.
 - **Findings** add, after the landscape's: `CATALOG_KIND_MISMATCH` (info, once per service, the
-  catalog files its operations under another kind), `CATALOG_DRIFT` (warning, once per catalogued
-  system that publishes contracts: the catalog's sends/receives disagree with the specs or bundle; a
-  catalog receive of a system's own event is not drift) and `UNOWNED_RESOURCE` (info: a domain,
-  internal system, service or message with no owner). A finding's id hashes its code, subject,
-  system and message; identical findings merge their evidence.
+  catalog files its operations under another kind), `CATALOG_DRIFT` (warning, once per system with
+  a catalog page that publishes contracts: the catalog's sends/receives disagree with the specs or
+  bundle, for the messages the catalog pages, events and REST operations (a bundle's MCP tools
+  and A2A calls have no page, so they are not compared); a catalog receive of a system's own event
+  is not drift) and `UNOWNED_RESOURCE` (info: a domain, internal system, service or message with no
+  owner; a service whose page names no owner has its system's owners). A finding's id hashes its
+  code, subject, system and message; identical findings merge their evidence.
 - **Import.** The ecosystem tarball is streamed once: for a catalog resource file only the YAML
   front matter is read (`ReadFrontMatter` stops at its closing `---`); Markdown bodies and the
   schema files next to them are never read.

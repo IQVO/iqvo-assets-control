@@ -75,10 +75,21 @@ func (b *builder) specEvidence(app, doc string) (string, []landscape.Evidence) {
 }
 
 func (b *builder) relateStructure() {
+	// The owners config/applications.yaml declares per domain: a domain the catalog defines too
+	// keeps the catalog's owners, so only a registry domain's owners are declared (the way a
+	// bundle's or the registry's owners of a system are, relateSystems).
+	declared := map[string][]string{}
+	for i := range b.l.Domains {
+		declared[b.l.Domains[i].ID] = b.l.Domains[i].Owners
+	}
 	for _, d := range b.domains {
 		ref := b.domainRef(d.ID)
 		for _, o := range d.Owners {
-			b.relate(RelOwns, o, ref, nil, "", ProvenanceCatalog, nil, nil)
+			p := ProvenanceCatalog
+			if slices.Contains(declared[d.ID], o.ID) {
+				p = ProvenanceDeclared
+			}
+			b.relate(RelOwns, o, ref, nil, "", p, nil, nil)
 		}
 		if d.Parent != nil {
 			b.relate(RelContains, *d.Parent, Ref{Type: TypeSubdomain, ID: d.ID, Version: d.Version, Name: d.Name}, nil, "",
@@ -172,7 +183,7 @@ func (b *builder) relatePointer(typ string, svc Ref, p pointer, ev []landscape.E
 			b.messages[id].Channels = addRef(b.messages[id].Channels, ref)
 		}
 		if typ == RelSends {
-			b.relate(RelSends, svc, msg, ch, tech, ProvenanceCatalog, ev, nil)
+			b.relate(RelSends, b.caller(svc, b.messages[id]), msg, ch, tech, ProvenanceCatalog, ev, nil)
 		} else {
 			b.relate(RelReceives, msg, b.receiver(svc, b.messages[id]), ch, tech, ProvenanceCatalog, ev, nil)
 		}
@@ -182,6 +193,17 @@ func (b *builder) relatePointer(typ string, svc Ref, p pointer, ev []landscape.E
 // receiver is the service a catalog receive is about: the service of the message itself when that
 // is another service of the same system (a one-service catalog context lists its REST operations
 // under its one service, ADR 0009), the catalog service otherwise.
+// caller is the service a catalog page's sends pointer to a call names: the system's caller
+// service, the one the derivation gives the bundle's calls too, so both sides of one call meet in
+// a single relationship (ADR 0009: the page of a one-service catalog context carries its REST
+// sends). An event is sent by the service the page names.
+func (b *builder) caller(svc Ref, m *Message) Ref {
+	if m.Kind != TypeEvent {
+		return b.callerService(b.services[svc.ID].System.ID)
+	}
+	return svc
+}
+
 func (b *builder) receiver(svc Ref, m *Message) Ref {
 	owner, ok := b.services[m.Service.ID]
 	if ok && m.Kind != TypeEvent && owner.ID != svc.ID && owner.System.ID == b.services[svc.ID].System.ID {

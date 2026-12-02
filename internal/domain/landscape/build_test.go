@@ -77,6 +77,45 @@ func TestRegistryRepositoryAndName(t *testing.T) {
 	}
 }
 
+// The owners a registry entry declares are the application's and the domain's owners, the way a
+// bundle's are; the catalog keeps the owners of what it defines, and a bundle overrides the registry.
+func TestRegistryOwners(t *testing.T) {
+	in := fixtureInputs()
+	in.Registry.Domains = []Domain{{ID: "ox", Name: "Operator Experience", Owners: []string{"claudioed", "platform"}},
+		{ID: "wms", Name: "duplicate", Owners: []string{"someone-else"}}}
+	in.Registry.Applications = []RegisteredApplication{{ID: "ops", Kind: KindAgent, DomainID: "ox", Purpose: "answers",
+		Owners: []string{"claudioed"}}, {ID: "site", Kind: KindExperience, DomainID: "ox", Owners: []string{}}}
+	l := Build(in)
+	ops, _ := l.Application("ops")
+	same(t, "application owners", ops.Owners, []string{"claudioed"})
+	site, _ := l.Application("site")
+	if site.Owners != nil {
+		t.Fatalf("an empty owner list is no owner list: %#v", site.Owners)
+	}
+	ox, _ := l.Domain("ox")
+	same(t, "registry domain owners", ox.Owners, []string{"claudioed", "platform"})
+	wms, _ := l.Domain("wms")
+	if wms.Owners != nil || wms.Name != "WMS" {
+		t.Fatalf("a domain the catalog defines keeps the catalog's entry, owners included: %+v", wms)
+	}
+	in = fixtureInputs()
+	in.Registry.Applications = append(in.Registry.Applications, RegisteredApplication{ID: "ops", Kind: KindAgent,
+		DomainID: "retail-network", Owners: []string{"registry-owner"}})
+	l = Build(in) // ops has no bundle: the registry's owners stand
+	ops, _ = l.Application("ops")
+	same(t, "no bundle", ops.Owners, []string{"registry-owner"})
+	bun := Bundle{Application: "ops", Version: "1.0.0", Repository: "IQVO/ops", Path: "system/1.0.0", Files: map[string]Doc{
+		BundleApplicationFile: {"application": Doc{"id": "ops", "name": "Ops", "owners": []any{"claudioed"}}}}}
+	in.Bundles = []Bundle{bun}
+	l = Build(in) // the bundle names its owners: they override the registry's (P-4)
+	ops, _ = l.Application("ops")
+	same(t, "bundle overrides", ops.Owners, []string{"claudioed"})
+	bun.Files[BundleApplicationFile] = Doc{"application": Doc{"id": "ops", "name": "Ops"}}
+	l = Build(in) // a bundle without owners keeps the registry's
+	ops, _ = l.Application("ops")
+	same(t, "bundle without owners", ops.Owners, []string{"registry-owner"})
+}
+
 func TestBundleOverridesCatalog(t *testing.T) {
 	l := fixture()
 	beta, _ := l.Application("beta")
@@ -275,6 +314,54 @@ func TestMessageTitleIsTheFallbackSummary(t *testing.T) {
 	if e, _ := l.EventType(tCreated); e.Summary != "Created title" {
 		t.Fatalf("summary = %q", e.Summary)
 	}
+}
+
+// A breaking version is a new type (`...ItemShipped.v2`, the fleet CloudEvents standard): it is
+// derived as its own event, keyed by its full type, and a consumer's declaration of it resolves
+// to a subscription of that type. The unsuffixed v1 type is not published and is no event.
+func TestVersionedTypeIsItsOwnEvent(t *testing.T) {
+	in := fixtureInputs()
+	in.Ecosystem.AsyncAPI["alpha"] = SpecFile{Path: "specs/alpha/asyncapi.yaml", Doc: Doc{
+		"asyncapi": "2.6.0", "info": Doc{"version": "2.0.0"},
+		"channels":   Doc{"warehouse.alpha.events": Doc{"publish": Doc{"message": Doc{"$ref": "#/components/messages/Shipped"}}}},
+		"components": Doc{"messages": Doc{"Shipped": Doc{"name": "ItemShipped", "summary": "An item shipped.", "payload": Doc{"type": Doc{"const": tShippedV2}}}}},
+	}}
+	in.Ecosystem.AsyncAPI["beta"] = SpecFile{Path: "specs/beta/asyncapi.yaml", Doc: Doc{
+		"channels": Doc{"warehouse.alpha.events": Doc{"subscribe": Doc{"message": typeConst(tShippedV2)}}},
+	}}
+	l := Build(in)
+	e, ok := l.EventType(tShippedV2)
+	if !ok {
+		t.Fatalf("%s is derived as an event; event types = %v", tShippedV2, eventTypesOf(&l))
+	}
+	if want := (EventType{Type: tShippedV2, Name: "ItemShipped", Entity: "item", DomainID: "wms", ProducerID: "alpha",
+		Channel: "warehouse.alpha.events", Channels: []string{"warehouse.alpha.events"}, Stream: StreamEvents,
+		ConsumerIDs: []string{"beta"}, Summary: "An item shipped.", Version: "2.0.0",
+		Schema: Doc{"type": Doc{"const": tShippedV2}}}); !reflect.DeepEqual(e, want) {
+		t.Fatalf("event = %+v\nwant   %+v", e, want)
+	}
+	if _, ok := l.EventType("com.warehouse.wms.alpha.item.ItemShipped"); ok {
+		t.Fatal("the unsuffixed v1 type is not published, so it is no event")
+	}
+	r, ok := relationBy(&l, ProvenanceDerived, TechEvent, "alpha", "beta")
+	if !ok || !reflect.DeepEqual(r.Operation.EventTypes, []string{tShippedV2}) {
+		t.Fatalf("beta's declaration of the versioned type is a subscription of that type: %+v", r)
+	}
+	for _, d := range l.Declarations {
+		for _, typ := range d.EventTypes {
+			if typ == "com.warehouse.wms.alpha.item.ItemShipped" {
+				t.Fatalf("the declaration names the full versioned type, not the unsuffixed one: %+v", d)
+			}
+		}
+	}
+}
+
+func eventTypesOf(l *Landscape) []string {
+	var out []string
+	for _, e := range l.EventTypes {
+		out = append(out, e.Type)
+	}
+	return out
 }
 
 func TestDeclarations(t *testing.T) {

@@ -49,6 +49,8 @@ two binaries: `cmd/api` (REST API + import worker) and `cmd/mcp` (the MCP server
    CSP: never 'unsafe-eval', never 'unsafe-inline'; injected styles carry the per-response nonce
    (`style-src 'self' 'nonce-$request_id'`, nginx `sub_filter` into index.html, which is no-store). Change
    `web/security-headers.conf` and the chart's copy together; QA with `web/scripts/spec-shots.mjs`.
+   Every new route or screen gets an entry (with a key-content selector) in the ROUTES list of
+   `web/scripts/e2e.mjs`; lazy chunks rely on `lib/staleChunk.ts` + the `RouteError` errorElement to survive releases.
 12. **One service per bounded context, plus Containers** (ADR 0009, supersedes ADR 0004's service-per-interface
    rule): a context's REST/events/MCP/A2A are `interfaces[]` of ONE service (id = system id); the former
    per-interface ids (`<ctx>-api|-mcp|-a2a`) answer 301 to it (Deprecation, Sunset 2027-06-01, Link
@@ -74,6 +76,9 @@ make integration  # real PostgreSQL via testcontainers (needs Docker; this servi
 make mutation     # gremlins on internal/domain/landscape (thresholds in .gremlins.yaml, measured first)
 make mutation-full # gremlins on ./internal/domain/..., one worker (the weekly CI job)
 make guide-lint   # these guides: skills load, references resolve, context budget
+# web/ (CI job `web`): npm run lint, typecheck, test, check:types, build, verify:base, then
+#   npm run build:mock && npm run e2e   # real-browser routes + stale-release recovery (scripts/e2e.mjs)
+# E2E_BASE_URL=http://localhost:8088/assets-control/ npm run e2e   # read-only live check of a running stack
 make harness-test # unit-test the agent hooks
 ```
 
