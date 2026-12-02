@@ -166,7 +166,10 @@ type Evidence struct {
 	Repository string `json:"repository"`
 	Commit     string `json:"commit,omitempty"`
 	Path       string `json:"path"`
-	Note       string `json:"note,omitempty"`
+	// Field is the RFC 6901 JSON pointer of the field of the document the finding judged (the
+	// object that lacks one it should have), empty when the whole document is the evidence.
+	Field string `json:"field,omitempty"`
+	Note  string `json:"note,omitempty"`
 }
 
 // Relation is one directed edge between two applications in flow direction.

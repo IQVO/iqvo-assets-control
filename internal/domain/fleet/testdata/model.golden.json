@@ -1003,7 +1003,7 @@
         "queries": 2,
         "channels": 2,
         "flows": 1,
-        "findings": 13
+        "findings": 14
       }
     },
     {
@@ -1181,6 +1181,32 @@
           "commit": "ec0",
           "path": "specs/gamma/asyncapi.yaml",
           "note": "gamma declares channel warehouse.alpha.events"
+        }
+      ]
+    },
+    {
+      "id": "fnd-cd9a00e89c8aa1cc",
+      "code": "AGENT_SURFACE_NO_AUTHORITY",
+      "rule": "agent-surface-no-authority",
+      "severity": "warning",
+      "subject": {
+        "type": "agent-surface",
+        "id": "beta:mcp-tool:close_task",
+        "version": "1.4.0",
+        "name": "close_task"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "mcp-tool close_task of beta declares no authority level (L1 to L4)",
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json",
+          "field": "/tools/1/_meta/com.warehouse~1authority"
         }
       ]
     },
@@ -7176,7 +7202,7 @@
       "counts": {
         "sends": 2,
         "receives": 5,
-        "findings": 7
+        "findings": 8
       }
     },
     {

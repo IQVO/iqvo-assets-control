@@ -151,7 +151,7 @@ func (d Deps) listFindings(ctx context.Context, in findingsInput) (usecases.List
 	if err != nil {
 		return zero, err
 	}
-	f := usecases.FindingFilter{Severity: strings.TrimSpace(in.Severity), Code: strings.TrimSpace(in.Code), System: strings.TrimSpace(in.System)}
+	f := usecases.FindingFilter{Severity: strings.TrimSpace(in.Severity), Code: strings.TrimSpace(in.Code), System: strings.TrimSpace(in.System), Rule: strings.TrimSpace(in.Rule)}
 	if err := oneOf("severity", f.Severity, fleet.SeverityError, fleet.SeverityWarning, fleet.SeverityInfo); err != nil {
 		return zero, err
 	}
