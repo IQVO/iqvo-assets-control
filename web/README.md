@@ -19,7 +19,32 @@ npm run preview:mock  # the mock build + the production CSP header + the mock AP
 ```
 
 `npm run lint · typecheck · test · build · verify:base` is what CI's `web` job runs, after
-`npm run check:types`.
+`npm run check:types`, followed by `npm run build:mock` and `npm run e2e`.
+
+## Browser tests (`npm run e2e`)
+
+```sh
+npm run build:mock && npm run e2e                               # the mock build, in headless Chromium
+E2E_BASE_URL=http://localhost:8088/assets-control/ npm run e2e  # the same checks against a running stack
+```
+
+`scripts/e2e.mjs` (Playwright, no test runner) builds nothing: it serves a copy of `dist-mock` the
+way the image's nginx does (SPA fallback, `index.html` no-store, the production CSP with a fresh style
+nonce, `/assets/` 404s) and opens every screen twice, on a fresh load and by in-app navigation from
+one document (sidebar and spec-tab clicks, otherwise history). Each must reach its heading and key
+content (graph canvas, table, the spec viewer or the "no document" state, ...) with no error boundary,
+no `role=alert` in `<main>`, no console error, no CSP violation and no failed (>= 400) request; after
+in-app navigation the heading must equal the fresh load's.
+
+The stale-release scenario (mock only) opens a system page, removes the `SystemSpecs-*.js` chunk from
+the served copy as a release does, and clicks the OpenAPI tab: the tab must reload exactly once
+(`sessionStorage` key `iac:stale-chunk-reload`) and render the spec page once the chunk is back; with
+the chunk still missing it must show "A new version of Assets Control is available" with a Reload
+button inside the shell, with no reload loop and no developer error page.
+
+`E2E_ONLY=spec,graph` filters routes by name, `E2E_CONCURRENCY` (default 4) sets the parallel fresh
+loads, `PW_EXECUTABLE` points at a Chromium when Playwright's pinned one is not installed
+(`npx playwright install chromium`).
 
 ## The contract
 

@@ -2,9 +2,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { loadConfig } from "./config";
+import { installStaleChunkRecovery } from "./lib/staleChunk";
 import "./styles/app.css";
 
 async function boot() {
+  installStaleChunkRecovery();
   const root = createRoot(document.getElementById("root")!);
   try {
     const cfg = await loadConfig();
