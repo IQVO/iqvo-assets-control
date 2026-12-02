@@ -4,15 +4,16 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// registerTools adds the tools: the thirteen reads of ADR 0005, the two specification reads of ADR 0008
-// and the six read-parity tools of ADR 0007, each annotated read-only, idempotent, closed-world,
-// authority L1 (the literal inlined per tool so the static authority sensor proves ReadOnlyHint), and
+// registerTools adds the tools: the thirteen reads of ADR 0005, the two specification reads of ADR 0008,
+// the six read-parity tools of ADR 0007 and the two agent-registry reads of ADR 0010, each annotated read-only,
+// idempotent, closed-world, authority L1 (the literal inlined per tool so the static authority sensor proves ReadOnlyHint), and
 // the ONE write, request_snapshot_refresh (L3). TestToolRegistryGolden pins the whole registry.
 func (d Deps) registerTools(server *mcp.Server) {
 	d.registerResourceTools(server)
 	d.registerRelationTools(server)
 	d.registerSpecificationTools(server)
 	d.registerParityTools(server)
+	d.registerAgentSurfaceTools(server)
 	d.registerRefreshTool(server)
 }
 

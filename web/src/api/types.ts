@@ -333,6 +333,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agent-surfaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List agent surfaces
+         * @description Every MCP tool and A2A skill the release bundles declare (ADR 0010), each with the authority level it declares (L1 read, L2 recommend, L3 act on approval, L4 act within an envelope; `unknown` when the bundle declares none), the release it was read from and the endpoint its card declares, filtered. Read from the imported bundles only: nothing is fetched from a live agent.
+         */
+        get: operations["listAgentSurfaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-surfaces/{surfaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an agent surface
+         * @description One MCP tool or A2A skill of the snapshot. An unknown id is `404 agent-surface-not-found`.
+         */
+        get: operations["getAgentSurface"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/messages": {
         parameters: {
             query?: never;
@@ -1409,6 +1449,50 @@ export interface components {
             nextCursor?: string;
             page?: components["schemas"]["PageInfo"];
         };
+        /** @enum {string} */
+        AgentSurfaceKind: "mcp-tool" | "a2a-skill";
+        /**
+         * @description The fleet authority ladder (agent-authority rule): L1 inform, L2 recommend, L3 act on human approval, L4 act within an envelope; `unknown` when the bundle declares none.
+         * @enum {string}
+         */
+        AuthorityLevel: "L1" | "L2" | "L3" | "L4" | "unknown";
+        /** @description One MCP tool or A2A skill of a system's release bundle (ADR 0010), as the bundle declares it. The authority is never inferred. */
+        AgentSurface: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
+            /**
+             * @description `<system>:<kind>:<name>`.
+             * @example dock-scheduling:mcp-tool:book_appointment
+             */
+            id: string;
+            /** @description The tool name or the skill id. */
+            name: string;
+            kind: components["schemas"]["AgentSurfaceKind"];
+            description?: string;
+            authority: components["schemas"]["AuthorityLevel"];
+            /** @description The version of the bundle the record was read from. */
+            release: string;
+            /** @description The address the bundle declares for the agent: the MCP server card's first remote or the agent card's first supported interface, verbatim. */
+            endpoint?: string;
+            /** @description An A2A skill's tags (empty for a tool). */
+            tags: string[];
+            system: components["schemas"]["Ref"];
+            service: components["schemas"]["Ref"];
+            /**
+             * @description The id of the interface of the service that carries the surface.
+             * @example dock-scheduling-mcp
+             */
+            interface?: string;
+            domain: components["schemas"]["Ref"];
+            evidence: components["schemas"]["Evidence"][];
+        };
+        AgentSurfaceList: {
+            snapshot: components["schemas"]["SnapshotRef"];
+            items: components["schemas"]["AgentSurface"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
+        };
         ServiceList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Service"][];
@@ -1952,6 +2036,8 @@ export interface components {
         ServiceIdPath: string;
         /** @description The container id (the workload's Kubernetes name, or the Secret a database DSN comes from). */
         ContainerIdPath: string;
+        /** @description The agent surface id, `<system>:<kind>:<name>` (e.g. `dock-scheduling:mcp-tool:book_appointment`). */
+        AgentSurfaceIdPath: string;
         /** @description The message id (URL-encoded) or its catalog id. */
         MessageIdPath: string;
         /** @description The channel id or its address. */
@@ -2017,6 +2103,10 @@ export type ContainerKind = components['schemas']['ContainerKind'];
 export type ContainerPort = components['schemas']['ContainerPort'];
 export type Container = components['schemas']['Container'];
 export type ContainerList = components['schemas']['ContainerList'];
+export type AgentSurfaceKind = components['schemas']['AgentSurfaceKind'];
+export type AuthorityLevel = components['schemas']['AuthorityLevel'];
+export type AgentSurface = components['schemas']['AgentSurface'];
+export type AgentSurfaceList = components['schemas']['AgentSurfaceList'];
 export type ServiceList = components['schemas']['ServiceList'];
 export type MessageKind = components['schemas']['MessageKind'];
 export type HttpOperation = components['schemas']['HTTPOperation'];
@@ -2082,6 +2172,7 @@ export type ParameterSystemIdPath = components['parameters']['SystemIdPath'];
 export type ParameterDomainIdPath = components['parameters']['DomainIdPath'];
 export type ParameterServiceIdPath = components['parameters']['ServiceIdPath'];
 export type ParameterContainerIdPath = components['parameters']['ContainerIdPath'];
+export type ParameterAgentSurfaceIdPath = components['parameters']['AgentSurfaceIdPath'];
 export type ParameterMessageIdPath = components['parameters']['MessageIdPath'];
 export type ParameterChannelIdPath = components['parameters']['ChannelIdPath'];
 export type ParameterFlowIdPath = components['parameters']['FlowIdPath'];
@@ -2698,6 +2789,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Container"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listAgentSurfaces: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only surfaces of this system id (the bounded context that owns the agent). */
+                system?: string;
+                /** @description Only surfaces of the systems of this domain or subdomain id. */
+                domain?: string;
+                /** @description Only surfaces of this kind. */
+                kind?: components["schemas"]["AgentSurfaceKind"];
+                /** @description Only surfaces that declare exactly this authority level (`unknown` lists the ones that declare none). */
+                authority?: components["schemas"]["AuthorityLevel"];
+                /** @description Case-insensitive text match on ids, names and summaries. */
+                q?: components["parameters"]["Q"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List agent surfaces. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSurfaceList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getAgentSurface: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The agent surface id, `<system>:<kind>:<name>` (e.g. `dock-scheduling:mcp-tool:book_appointment`). */
+                surfaceId: components["parameters"]["AgentSurfaceIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get an agent surface. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSurface"];
                 };
             };
             304: components["responses"]["NotModified"];

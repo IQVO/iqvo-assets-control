@@ -9,6 +9,13 @@ mcp:
     parentRefs:
       - name: agent-router
         namespace: envoy-gateway-system
+a2a:
+  enabled: true
+  route:
+    enabled: true
+    parentRefs:
+      - name: agent-router
+        namespace: envoy-gateway-system
 web:
   enabled: true
 gatewayApi:

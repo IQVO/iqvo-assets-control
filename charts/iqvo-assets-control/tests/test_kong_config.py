@@ -31,10 +31,11 @@ FORBIDDEN_PLUGINS = {
     "basic-auth", "key-auth", "jwt", "oauth2", "oidc", "acl",
     "hmac-auth", "ldap-auth", "mtls", "session", "request-termination",
 }
-# The two routes of this chart (no A2A in v1; the web UI is never routed here): name -> (path prefix, rewrite target).
+# The routes of this chart (the web UI is never routed here): name -> (path prefix, rewrite target).
 ROUTES = {
     "iqvo-assets-control": ("/api/iqvo-assets-control", "/"),
     "iqvo-assets-control-mcp": ("/api/mcp/iqvo-assets-control", "/mcp"),
+    "iqvo-assets-control-a2a": ("/api/a2a/iqvo-assets-control", "/"),
 }
 PLUGINS_ON = [
     "--set", "kongPlugins.cors.enabled=true",
@@ -112,6 +113,8 @@ def main() -> int:
                     target = f["urlRewrite"]["path"].get("replacePrefixMatch")
                     if name.endswith("-mcp") and target != "/mcp":
                         failures.append(f"MCP route {name} rewrites to {target!r}, expected '/mcp'")
+                    if name.endswith("-a2a") and target != "/":
+                        failures.append(f"A2A route {name} rewrites to {target!r}, expected '/'")
                     if name.endswith("-reports") and target != "/reports":
                         failures.append(f"reports route {name} rewrites to {target!r}, expected '/reports'")
 

@@ -17,6 +17,7 @@ const (
 	rowSystem    = "system"
 	rowService   = "service"
 	rowContainer = "container"
+	rowSurface   = "agent-surface"
 	rowMessage   = "message"
 	rowChannel   = "channel"
 	rowFlow      = "flow"
@@ -96,6 +97,9 @@ func modelRows(st snapshot.State, m *fleet.Model) ([]table, error) {
 			return x.ID, x.Domain.ID, x.System.ID
 		}),
 		resourceRows(&res, id, rowContainer, m.Containers, func(x *fleet.Container) (string, string, string) {
+			return x.ID, x.Domain.ID, x.System.ID
+		}),
+		resourceRows(&res, id, rowSurface, m.AgentSurfaces, func(x *fleet.AgentSurface) (string, string, string) {
 			return x.ID, x.Domain.ID, x.System.ID
 		}),
 		resourceRows(&res, id, rowMessage, m.Messages, func(x *fleet.Message) (string, string, string) {

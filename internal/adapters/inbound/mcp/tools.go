@@ -54,6 +54,9 @@ type Reads interface {
 	GetContainer(ctx context.Context, snapshot, id string) (fleet.Container, error)
 	ServiceContainers(ctx context.Context, snapshot, id string, f usecases.ContainerFilter) (usecases.List[fleet.Container], error)
 	ServiceInterfaces(ctx context.Context, snapshot, id string) (usecases.InterfaceList, error)
+	// the agent registry (agent_surfaces.go, ADR 0010)
+	ListAgentSurfaces(ctx context.Context, snapshot string, f usecases.SurfaceFilter) (usecases.List[fleet.AgentSurface], error)
+	FindCapability(ctx context.Context, snapshot string, q usecases.CapabilityQuery) (usecases.CapabilityMatches, error)
 }
 
 type snapshotInput struct {

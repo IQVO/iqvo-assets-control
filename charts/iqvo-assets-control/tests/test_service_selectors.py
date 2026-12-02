@@ -3,7 +3,7 @@
 
 `app.kubernetes.io/name` + `instance` are identical on every pod of a release, so a Service must also pin
 `app.kubernetes.io/component`. Rendered twice: the defaults (the api only) and ci/all-components-values.yaml
-(api, mcp and the web UI's frontend component). The web Service must stay ClusterIP and no route of this chart may
+(api, mcp, a2a and the web UI's frontend component). The web Service must stay ClusterIP and no route of this chart may
 target it (warehouse-infra's Nginx web gateway owns the UI's routing; html/css/js never go through Kong).
 
 Run: python3 charts/iqvo-assets-control/tests/test_service_selectors.py
@@ -52,7 +52,7 @@ def check(values: str, components: set[str]) -> list[str]:
         failures.append(f"{values}: Services select components {svc_components}, want one each of {sorted(components)}")
     for svc in services:
         name, comp = svc["metadata"]["name"], svc["spec"]["selector"].get("app.kubernetes.io/component")
-        suffix = {"api": "", "mcp": "-mcp", "frontend": "-frontend"}.get(comp)
+        suffix = {"api": "", "mcp": "-mcp", "a2a": "-a2a", "frontend": "-frontend"}.get(comp)
         if suffix is None or name != f"iqvo-assets-control{suffix}":
             failures.append(f"{values}: Service {name} selects component {comp!r}")
     for svc in services:
@@ -81,10 +81,10 @@ def check(values: str, components: set[str]) -> list[str]:
 
 
 def main() -> None:
-    failures = check("default-values.yaml", {"api"}) + check("all-components-values.yaml", {"api", "mcp", "frontend"})
+    failures = check("default-values.yaml", {"api"}) + check("all-components-values.yaml", {"api", "mcp", "a2a", "frontend"})
     if failures:
         raise SystemExit("FAIL:\n  " + "\n  ".join(failures))
-    print("ok: every Service selects exactly its own component's Deployment (api; api, mcp, frontend); all ClusterIP; no UI route")
+    print("ok: every Service selects exactly its own component's Deployment (api; api, mcp, a2a, frontend); all ClusterIP; no UI route")
 
 
 if __name__ == "__main__":

@@ -35,6 +35,10 @@ catalog's YAML front matter into the **fleet model** every read answers from:
   **interfaces** (`rest`, `events`, `mcp`, `a2a`, `web`, `worker`) keep the former per-interface service ids:
   the catalog pair `<ctx>` / `<ctx>-api` is service `<ctx>` with interfaces `<ctx>` (events) and `<ctx>-api`
   (rest). A former id answers `301` to the service until 2027-06-01.
+- **Agent surface** (ADR 0010): one MCP tool or A2A skill of a system's bundle (id `<system>:<kind>:<name>`,
+  kind `mcp-tool` | `a2a-skill`) with the authority level it declares (L1 read, L2 recommend, L3 act on
+  approval, L4 act within an envelope, else `unknown`; never inferred), its release and the endpoint its card
+  declares. It is what the registry answers "which agent can do this, at what authority" from.
 - **Container** (C4): what runs a service (`application`, `worker`, `frontend`, `agent`) or a data store it owns
   (`database`, `cache`), derived from the application's Helm chart rendered in-process with warehouse-infra's
   `helm-values/` (`_platform.yaml`, `<app>.yaml`, `kind-resources/<app>.yaml`) or declared by the bundle's
@@ -134,15 +138,18 @@ migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mc
 - **MCP** (`cmd/mcp`, ADR 0005, amended by ADR 0007): read parity with REST (every read tool authority L1)
   plus ONE write, `request_snapshot_refresh` (L3, the same use case as `POST /v1/snapshots`, attributed with
   `initiated_by`); no auth, behind the Agent Router at `/api/mcp/iqvo-assets-control` (rewritten to `/mcp`).
+- **A2A** (`cmd/a2a`, ADR 0010): the registry as a read-only agent, two L1 skills (`find_capability`,
+  `assess_change_impact`) over the same use cases; MCP adds `find_capability` and `list_agent_surfaces`
+  (L1), REST `GET /v1/agent-surfaces`. No auth, behind the Agent Router at `/api/a2a/iqvo-assets-control`.
 - **Web UI** (`web/`, React + Vite; sigma.js WebGL for the architecture graph, Cytoscape for flow diagrams): the EventCatalog-structured screens over the REST contract; its
   types are generated from `apis/openapi.yaml`. nginx, served by the web gateway at `/assets-control/`, never
   through Kong. `web/README.md`.
 
 ## Packaging
 
-One Go image builds every `cmd/*` (api and mcp); the web image is built from `web/Dockerfile`. The chart
-`charts/iqvo-assets-control/` renders the api, an optional mcp Deployment and an optional web Deployment (both
-default off) with their Gateway API routes (Kong for the api, the Agent Router for mcp, none for the UI).
+One Go image builds every `cmd/*` (api, mcp and a2a); the web image is built from `web/Dockerfile`. The chart
+`charts/iqvo-assets-control/` renders the api, optional mcp and a2a Deployments and an optional web Deployment (all
+default off) with their Gateway API routes (Kong for the api, the Agent Router for mcp and a2a, none for the UI).
 `docker-compose.yml` runs the whole application on one machine. Operations: `docs/operations/runbook.md`.
 The packaging record for the first release is `docs/before-first-release.md`.
 

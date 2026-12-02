@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Chart render assertions. Run: bash charts/iqvo-assets-control/tests/render_test.sh (needs helm and python3 + PyYAML)
 #
-# The env contract is scanned from the Go code: every variable cmd/api (and cmd/mcp, once it exists) reads is
+# The env contract is scanned from the Go code: every variable cmd/api (cmd/mcp and cmd/a2a) reads is
 # rendered for that binary, and nothing else. Until a binary is on the branch, the rendered env is compared with
 # the contract the plan declares (API_CONTRACT / MCP_CONTRACT below) and a NOTE says so; the scan takes over
 # automatically when the code lands. IAC_REPO_DIR=<checkout> scans another checkout (e.g. a feature branch).
@@ -18,6 +18,7 @@ everything=(-f "$all_file" --set config.githubApiUrl=http://gh.invalid --set con
 API_CONTRACT="DATABASE_URL ECOSYSTEM_REF ECOSYSTEM_REPOSITORY GITHUB_API_URL GITHUB_ORG GITHUB_RAW_URL GITHUB_TOKEN
 HTTP_ADDR IMPORT_INTERVAL IMPORT_POLL_INTERVAL MIGRATIONS_DATABASE_URL PLATFORM_REF PLATFORM_REPOSITORY SNAPSHOT_RETENTION"
 MCP_CONTRACT="DATABASE_URL MCP_ADDR MCP_SERVER_VERSION MIGRATIONS_DATABASE_URL"
+A2A_CONTRACT="A2A_ADDR A2A_AGENT_URL DATABASE_URL MIGRATIONS_DATABASE_URL SERVICE_VERSION"
 
 # The env names a cmd/<binary> reads: getenv/Getenv/LookupEnv literals in its non-test Go files.
 scan() {
@@ -103,10 +104,15 @@ render --set replicaCount=2 >/dev/null 2>&1 || fail "replicaCount=2 refused (the
 grace="$(grep -oE 'terminationGracePeriodSeconds: [0-9]+' <<<"$deployment" | awk '{print $2}')"
 [ "${grace:-0}" -ge 40 ] || fail "api terminationGracePeriodSeconds is ${grace:-unset}, want >= 40"
 
+# The a2a route never falls back to gatewayApi.parentRefs (Kong's): enabled without its own parentRefs must not render.
+helm template iqvo-assets-control "$chart_dir" --set database.url=postgres://x --set gatewayApi.enabled=true \
+  --set 'gatewayApi.parentRefs[0].name=kong' --set a2a.enabled=true --set a2a.route.enabled=true >/dev/null 2>&1 \
+  && fail "an a2a route without a2a.route.parentRefs rendered (it must not fall back to the Kong Gateway)"
+
 # --- default render: the api only, no route, no plugin --------------------------------------------------------
 default="$(render)"
 for kind in HTTPRoute KongPlugin Ingress; do grep -q "^kind: $kind" <<<"$default" && fail "default render has a $kind"; done
-grep -qE 'component: (mcp|frontend)' <<<"$default" && fail "default render has the mcp or web component"
+grep -qE 'component: (mcp|a2a|frontend)' <<<"$default" && fail "default render has the mcp, a2a or web component"
 
 # --- image tags: the default is "v" + appVersion, the tag the release job gives both images -------------------------
 # ghcr.io/iqvo/iqvo-assets-control:<version> WITHOUT the "v" is the Helm chart itself (the release job pushes it to
@@ -117,6 +123,8 @@ api_img="$(render --show-only templates/deployment.yaml | image_of)"
 [ "$api_img" = "ghcr.io/iqvo/iqvo-assets-control:v$app_version" ] || fail "default api image is $api_img, want :v$app_version (the image, not the chart)"
 mcp_img="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --show-only templates/mcp-deployment.yaml | image_of)"
 [ "$mcp_img" = "ghcr.io/iqvo/iqvo-assets-control:v$app_version" ] || fail "default mcp image is $mcp_img, want :v$app_version"
+a2a_img="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --show-only templates/a2a-deployment.yaml | image_of)"
+[ "$a2a_img" = "ghcr.io/iqvo/iqvo-assets-control:v$app_version" ] || fail "default a2a image is $a2a_img, want :v$app_version"
 pinned="$(render --set image.tag=ab270b6 --show-only templates/deployment.yaml | image_of)"
 [ "$pinned" = "ghcr.io/iqvo/iqvo-assets-control:ab270b6" ] || fail "image.tag is not used verbatim: $pinned"
 web_pinned="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set web.config.apiBaseUrl=http://localhost:8000/api/iqvo-assets-control \
@@ -125,7 +133,7 @@ web_pinned="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --se
 
 # --- all components: api + mcp routes (no UI route), three plugins ---------------------------------------------
 all="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file")"
-[ "$(grep -c '^kind: HTTPRoute' <<<"$all")" = 2 ] || fail "want 2 HTTPRoutes (api on Kong, mcp on the Agent Router)"
+[ "$(grep -c '^kind: HTTPRoute' <<<"$all")" = 3 ] || fail "want 3 HTTPRoutes (api on Kong, mcp and a2a on the Agent Router)"
 [ "$(grep -c '^kind: KongPlugin' <<<"$all")" = 3 ] || fail "want 3 KongPlugins"
 grep -q '^kind: Ingress' <<<"$all" && fail "the chart renders an Ingress"
 
@@ -153,6 +161,36 @@ assert d["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] > 10 + 20,
 PY
 v="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set mcp.serverVersion=9.9.9 --show-only templates/mcp-deployment.yaml)"
 grep -A1 'name: MCP_SERVER_VERSION' <<<"$v" | grep -q '"9.9.9"' || fail "mcp.serverVersion does not reach MCP_SERVER_VERSION"
+
+# --- a2a: exactly its env contract, read-only (ADR 0010): no importer configuration, no token, no auth ------------
+a2a_file="$(mktemp)"
+helm template iqvo-assets-control "$chart_dir" -f "$all_file" --show-only templates/a2a-deployment.yaml > "$a2a_file"
+a2a_want="$(want a2a 5 "$A2A_CONTRACT")"
+python3 - "$a2a_file" "$a2a_want" "$(grep '^appVersion' "$chart_dir/Chart.yaml" | tr -d '"' | awk '{print $2}')" <<'PY' || { rm -f "$a2a_file"; fail "a2a Deployment"; }
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1]))
+want, app_version = sys.argv[2].split(), sys.argv[3]
+c = d["spec"]["template"]["spec"]["containers"][0]
+env = {e["name"]: e for e in c["env"]}
+assert sorted(env) == sorted(want), f"a2a renders {sorted(env)}, cmd/a2a reads {sorted(want)}"
+assert c["command"] == ["/app/a2a"], c["command"]
+assert "envFrom" not in c, "the a2a container mounts the api ConfigMap"
+assert not any(n.startswith(("GITHUB_", "KAFKA_", "AUTH")) for n in env), f"a2a renders a write/auth variable: {sorted(env)}"
+assert env["A2A_ADDR"]["value"] == ":8093", env["A2A_ADDR"]
+assert env["SERVICE_VERSION"]["value"] == app_version, f"SERVICE_VERSION {env['SERVICE_VERSION']}, want {app_version}"
+url = env["A2A_AGENT_URL"]["value"]
+assert url == "http://iqvo-assets-control-a2a.default.svc.cluster.local:8093/", f"A2A_AGENT_URL {url}: absolute, the in-cluster Service by default"
+for name in ("DATABASE_URL", "MIGRATIONS_DATABASE_URL"):
+    ref = env[name]["valueFrom"]["secretKeyRef"]
+    assert ref["name"] == "iqvo-assets-control-db" and ref["key"] == name, env[name]
+assert c["ports"][0]["containerPort"] == 8093, c["ports"]
+assert c["lifecycle"]["preStop"]["sleep"]["seconds"] == 10, c.get("lifecycle")
+assert d["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] > 10 + 20, "grace <= preStop sleep + HTTP drain"
+PY
+rm -f "$a2a_file"
+v="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set a2a.serverVersion=9.9.9 --set a2a.agentUrl=http://gw.invalid/api/a2a/x/ --show-only templates/a2a-deployment.yaml)"
+grep -A1 'name: SERVICE_VERSION' <<<"$v" | grep -q '"9.9.9"' || fail "a2a.serverVersion does not reach SERVICE_VERSION"
+grep -A1 'name: A2A_AGENT_URL' <<<"$v" | grep -q '"http://gw.invalid/api/a2a/x/"' || fail "a2a.agentUrl does not reach A2A_AGENT_URL"
 
 # --- web: its own nginx workload, config.json from a ConfigMap, never routed by this chart ---------------------
 web_file="$(mktemp)"
@@ -208,13 +246,18 @@ traces = platform["kongPlugins"]["opentelemetry"]["tracesEndpoint"]
 assert plugins["opentelemetry"]["config"]["traces_endpoint"] == traces
 routes = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "HTTPRoute"}
 want_refs = {"iqvo-assets-control": platform["gatewayApi"]["parentRefs"],
-             "iqvo-assets-control-mcp": platform["mcp"]["route"]["parentRefs"]}
+             "iqvo-assets-control-mcp": platform["mcp"]["route"]["parentRefs"],
+             "iqvo-assets-control-a2a": platform["a2a"]["route"]["parentRefs"]}
 assert sorted(routes) == sorted(want_refs), f"HTTPRoutes {sorted(routes)}"
 for name, refs in want_refs.items():
     assert routes[name]["spec"]["parentRefs"] == refs, f"{name} parentRefs {routes[name]['spec']['parentRefs']}, want {refs}"
 assert routes["iqvo-assets-control-mcp"]["spec"]["parentRefs"][0]["name"] == "agent-router"
+a2a_route = routes["iqvo-assets-control-a2a"]
+assert a2a_route["spec"]["parentRefs"][0]["name"] == "agent-router"
+assert not any(k.startswith("konghq.com/") for k in (a2a_route["metadata"].get("annotations") or {})), "the a2a route carries a Kong annotation"
+assert a2a_route["spec"]["rules"][0]["timeouts"]["request"] == "0s", a2a_route["spec"]["rules"][0].get("timeouts")
 deps = sorted(d["metadata"]["name"] for d in docs if d.get("kind") == "Deployment")
-assert deps == ["iqvo-assets-control", "iqvo-assets-control-frontend", "iqvo-assets-control-mcp"], deps
+assert deps == ["iqvo-assets-control", "iqvo-assets-control-a2a", "iqvo-assets-control-frontend", "iqvo-assets-control-mcp"], deps
 PY
 rm -f "$p_file"
 

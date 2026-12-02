@@ -143,6 +143,8 @@ func idOf(v any) (string, bool) {
 		return x.ID, true
 	case *fleet.Container:
 		return x.ID, true
+	case *fleet.AgentSurface:
+		return x.ID, true
 	case *fleet.Interface:
 		return x.ID, true
 	case *SnapshotView:
