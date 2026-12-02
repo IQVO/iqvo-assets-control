@@ -13,10 +13,16 @@
 // worker's ports or the bundle store.
 package architecture
 
-// agentSurfaces is every read-only agent surface of the service: the MCP server (no A2A agent here).
+// agentSurfaces is every read-only agent surface of the service: the MCP server and the A2A agent
+// (ADR 0010, read-only: its Reads seam is two of the MCP reads, the write of the MCP surface is not a skill).
 var agentSurfaces = []agentSurface{
 	{name: "mcp", adapterDir: "../adapters/inbound/mcp", cmdDir: "../../cmd/mcp", reads: agentReads, forbidSibling: "/internal/adapters/inbound/a2a"},
+	{name: "a2a", adapterDir: "../adapters/inbound/a2a", cmdDir: "../../cmd/a2a", reads: a2aReads, forbidSibling: "/internal/adapters/inbound/mcp"},
 }
+
+// a2aReads is the exact method set of the A2A adapter's Reads seam (inbound/a2a/server.go): the use cases
+// of find_capability and assess_change_impact, nothing else.
+var a2aReads = []string{"FindCapability", "Impact"}
 
 // agentReads is the exact method set of the MCP adapter's Reads seam (inbound/mcp/tools.go).
 var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "GetSystem", "Impact", "ListChannels",
