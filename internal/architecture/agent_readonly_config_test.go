@@ -26,7 +26,8 @@ var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "G
 	"ListSnapshots", "GetSnapshot", "Diff", "ContextMap", "Graph", "Relationships", "SystemServices", "SystemFindings",
 	"DomainSystems", "OwnerSystems", "ChannelMessages", "MessageVersions", "MessageProducers", "MessageConsumers",
 	"GetSpecification", "ListSpecifications", // the specification reads (inbound/mcp/specifications.go, ADR 0008)
-	"ListContainers", "GetContainer", "ServiceContainers", "ServiceInterfaces"} // the containers (inbound/mcp/containers.go, ADR 0009)
+	"ListContainers", "GetContainer", "ServiceContainers", "ServiceInterfaces", // the containers (inbound/mcp/containers.go, ADR 0009)
+	"ListAgentSurfaces", "FindCapability"} // the agent registry (inbound/mcp/agent_surfaces.go, ADR 0010)
 
 // agentGuardedPackages maps the import-path SUFFIX of each guarded package to its allowlist key.
 var agentGuardedPackages = map[string]string{
@@ -47,6 +48,7 @@ var agentAllowedSelectors = map[string][]string{
 		"PageResources", "PageSnapshots", "CollectionDomains", "CollectionSystems", "CollectionServices",
 		"CollectionMessages", "CollectionChannels", "CollectionFlows", "CollectionEntities", "CollectionOwners",
 		"ContainerFilter", "InterfaceList", "CollectionContainers", // ADR 0009
+		"SurfaceFilter", "CapabilityQuery", "CapabilityMatches", "CollectionAgentSurfaces", // ADR 0010
 		// the ONE write's wiring (ADR 0007): the requester; its method is guarded by agentRepoWriteVerbs
 		"NewSnapshotRequester", "SnapshotRequester"},
 	"ports": {},
