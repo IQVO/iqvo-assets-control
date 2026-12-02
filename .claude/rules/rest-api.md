@@ -44,7 +44,7 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
   successors above). `GET /v1/context-map` without `system` (the fleet map) is not deprecated.
 - `GET /v1/graph?lens&focus&depth&detail&types&provenance&streams` -> `Graph`
 - `GET /v1/context-map` -> `ContextMap` (the fleet map)
-- `GET /v1/findings?severity&code&system` -> `ListFindings`
+- `GET /v1/findings?severity&code&rule&system` -> `ListFindings` (`rule` is an id or a prefix such as `agent-`)
 - `GET /v1/search?q` -> `Search` (best 50)
 
 Every read takes `?snapshot=<id>|latest` (default `latest`) and answers the snapshot it read
