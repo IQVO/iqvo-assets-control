@@ -287,16 +287,19 @@ jobs:
         run: spectral lint apis/openapi.yaml --ruleset .spectral.yaml --fail-severity=warn
 
   # ============================================================
-  # CLASSIFICATION: WEB UI (web/: lint, typecheck, unit tests, build)
+  # CLASSIFICATION: WEB UI (web/: lint, typecheck, unit tests, build, browser tests)
   # Same shape as the harness template's web job. The UI is a standalone app
   # (no ui-kit sibling), so there is no second checkout. verify:base builds
   # with VITE_BASE=/assets-control/ and proves the app loads under the web
   # gateway's path prefix (assets, config.json, chunks, SPA deep links).
+  # e2e drives the mock build in headless Chromium (scripts/e2e.mjs): every
+  # screen on a fresh load and by in-app navigation, plus a release removing a
+  # lazy chunk under an open tab.
   # Not a required check (branch protection is the orchestrator's call).
   # ============================================================
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -315,6 +318,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run verify:base
+      - name: Mock build (MSW over the recorded fixtures) for the browser tests
+        run: npm run build:mock
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests (every screen, fresh load + in-app navigation, stale-release recovery)
+        run: npm run e2e
 
   # ============================================================
   # CLASSIFICATION: CONTRACT PINS (compared with the producer's develop)

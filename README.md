@@ -61,7 +61,7 @@ internal/adapters/inbound/mcp    MCP tools, resource, prompt and server card (of
 internal/adapters/outbound/github    ecosystem tarball (catalog front matter streamed), goja catalog, bundles, pins
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
                                      the READ ONLY pool of cmd/mcp
-internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications
+internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications and domains, owners included
 web/                             the web UI (React, Vite, sigma.js WebGL graph); src/api/types.ts is GENERATED from apis/openapi.yaml
 apis/                            openapi.yaml (REST v1), mcp/server-card.json
 migrations/                      golang-migrate SQL, run at boot by both binaries
@@ -97,7 +97,7 @@ producing context, and a type is produced by the owner of the channel it is decl
 (`deploy/compose/edge.conf`).
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.4)
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.5)
 GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it

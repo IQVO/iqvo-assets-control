@@ -47,6 +47,12 @@
           "id": "com.warehouse.wms.alpha.item.ItemLost",
           "version": "1.2.0",
           "name": "ItemLost"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+          "version": "1.2.0",
+          "name": "ItemShipped"
         }
       ],
       "producers": [
@@ -137,6 +143,12 @@
           "id": "com.warehouse.wms.alpha.item.ItemCreated",
           "version": "1.2.0",
           "name": "ItemCreated"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+          "version": "1.2.0",
+          "name": "ItemShipped"
         }
       ],
       "producers": [
@@ -802,7 +814,13 @@
       "name": "Operator Experience",
       "version": "",
       "subdomains": [],
-      "owners": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
       "counts": {
         "systems": 1,
         "services": 1,
@@ -811,7 +829,7 @@
         "queries": 0,
         "channels": 0,
         "flows": 0,
-        "findings": 4
+        "findings": 1
       }
     },
     {
@@ -901,12 +919,12 @@
       "counts": {
         "systems": 1,
         "services": 1,
-        "events": 6,
+        "events": 7,
         "commands": 3,
         "queries": 2,
         "channels": 2,
         "flows": 2,
-        "findings": 6
+        "findings": 7
       }
     }
   ],
@@ -955,6 +973,12 @@
           "id": "com.warehouse.wms.alpha.item.ItemLost",
           "version": "1.2.0",
           "name": "ItemLost"
+        },
+        {
+          "type": "event",
+          "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+          "version": "1.2.0",
+          "name": "ItemShipped"
         }
       ]
     },
@@ -1421,15 +1445,21 @@
       "evidence": []
     },
     {
-      "id": "fnd-4a09d413c41e88a9",
-      "code": "UNOWNED_RESOURCE",
+      "id": "fnd-4649bbbaa140b3a3",
+      "code": "ORPHAN_EVENT_REASONED",
       "severity": "info",
       "subject": {
-        "type": "domain",
-        "id": "operator-experience",
-        "name": "Operator Experience"
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
       },
-      "message": "domain operator-experience has no owner",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "message": "com.warehouse.wms.alpha.item.ItemShipped.v2 is published by alpha on warehouse.alpha.events and no application consumes it; reason: analytics channel",
       "evidence": []
     },
     {
@@ -1492,24 +1522,6 @@
       "evidence": []
     },
     {
-      "id": "fnd-ebf3ed2d1b082829",
-      "code": "UNOWNED_RESOURCE",
-      "severity": "info",
-      "subject": {
-        "type": "service",
-        "id": "console",
-        "version": "0.1.0",
-        "name": "Console"
-      },
-      "system": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "message": "service console has no owner",
-      "evidence": []
-    },
-    {
       "id": "fnd-6ba737f4269ab173",
       "code": "UNOWNED_RESOURCE",
       "severity": "info",
@@ -1541,23 +1553,6 @@
         "name": "Wes Work Planning"
       },
       "message": "service wes-work-planning has no owner",
-      "evidence": []
-    },
-    {
-      "id": "fnd-2f8b00dce92842a4",
-      "code": "UNOWNED_RESOURCE",
-      "severity": "info",
-      "subject": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "system": {
-        "type": "system",
-        "id": "console",
-        "name": "Console"
-      },
-      "message": "system console has no owner",
       "evidence": []
     },
     {
@@ -3040,6 +3035,89 @@
           "name": "Claudio"
         }
       ]
+    },
+    {
+      "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+      "kind": "event",
+      "catalogId": "alpha-ItemShipped",
+      "name": "ItemShipped",
+      "version": "1.2.0",
+      "versions": [
+        "1.2.0",
+        "2.0.0"
+      ],
+      "summary": "An item shipped.",
+      "system": {
+        "type": "system",
+        "id": "alpha",
+        "name": "Alpha"
+      },
+      "service": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "interface": "alpha",
+      "domain": {
+        "type": "domain",
+        "id": "wms",
+        "version": "1.0.0",
+        "name": "Warehouse Management"
+      },
+      "entity": {
+        "type": "entity",
+        "id": "alpha.item",
+        "name": "item"
+      },
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        },
+        {
+          "type": "channel",
+          "id": "warehouse.alpha.analytics",
+          "name": "warehouse.alpha.analytics"
+        }
+      ],
+      "stream": "events",
+      "schema": {
+        "properties": {
+          "type": {
+            "const": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "noConsumerReason": "analytics channel",
+      "producers": [
+        {
+          "type": "service",
+          "id": "alpha",
+          "version": "1.2.0",
+          "name": "Alpha"
+        }
+      ],
+      "consumers": [],
+      "triggers": [],
+      "triggeredBy": [],
+      "flows": [],
+      "owners": [
+        {
+          "type": "team",
+          "id": "platform",
+          "name": "platform"
+        },
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "catalogUrl": "/catalog/docs/events/alpha-ItemShipped/2.0.0"
     }
   ],
   "owners": [
@@ -3124,6 +3202,25 @@
           "path": "catalog.contexts.mjs"
         }
       ]
+    },
+    {
+      "id": "rsh-0352eb1b1cd31f0d",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "service",
+        "id": "console",
+        "version": "0.1.0",
+        "name": "Console"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
     },
     {
       "id": "rsh-04b66654b535c57e",
@@ -3361,6 +3458,25 @@
       "evidence": []
     },
     {
+      "id": "rsh-18028961d3febfcd",
+      "type": "owns",
+      "from": {
+        "type": "team",
+        "id": "platform",
+        "name": "platform"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
       "id": "rsh-1a57273281271b12",
       "type": "owns",
       "from": {
@@ -3589,6 +3705,38 @@
           "repository": "IQVO/warehouse-infra",
           "commit": "inf",
           "path": "helm-values/alpha.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-30f9451a13f0ab35",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
         }
       ]
     },
@@ -4024,6 +4172,57 @@
       ]
     },
     {
+      "id": "rsh-68261d112e9d1d4b",
+      "type": "transports",
+      "from": {
+        "type": "channel",
+        "id": "warehouse.alpha.analytics",
+        "name": "warehouse.alpha.analytics"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "technology": "event",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
+      "id": "rsh-69d0a4189ac97e7f",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "provenance": [
+        "catalog"
+      ],
+      "evidence": []
+    },
+    {
       "id": "rsh-6dc86d5b70968d75",
       "type": "sends",
       "from": {
@@ -4197,6 +4396,45 @@
       ]
     },
     {
+      "id": "rsh-77a1ab6e8ddc8806",
+      "type": "sends",
+      "from": {
+        "type": "service",
+        "id": "alpha",
+        "version": "1.2.0",
+        "name": "Alpha"
+      },
+      "to": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "channel": {
+        "type": "channel",
+        "id": "alphaEvents",
+        "name": "Alpha events"
+      },
+      "technology": "event",
+      "via": "alpha",
+      "provenance": [
+        "catalog",
+        "derived"
+      ],
+      "evidence": [
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "domains/wms/services/alpha/index.mdx"
+        },
+        {
+          "repository": "IQVO/ecosystem",
+          "commit": "ec0",
+          "path": "specs/alpha/asyncapi.yaml"
+        }
+      ]
+    },
+    {
       "id": "rsh-78ad5adf56cd6738",
       "type": "sends",
       "from": {
@@ -4267,6 +4505,24 @@
           "note": "wes-work-planning produces the types"
         }
       ]
+    },
+    {
+      "id": "rsh-82ae0f512d870fb5",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "system",
+        "id": "console",
+        "name": "Console"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
     },
     {
       "id": "rsh-8a2e80186203df4b",
@@ -4994,6 +5250,24 @@
       ]
     },
     {
+      "id": "rsh-e8fd7de7e12badb0",
+      "type": "owns",
+      "from": {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      },
+      "to": {
+        "type": "domain",
+        "id": "operator-experience",
+        "name": "Operator Experience"
+      },
+      "provenance": [
+        "declared"
+      ],
+      "evidence": []
+    },
+    {
       "id": "rsh-e950d9f3e916e15f",
       "type": "receives",
       "from": {
@@ -5436,6 +5710,24 @@
           },
           "via": "alpha",
           "provenance": [
+            "derived"
+          ]
+        },
+        {
+          "message": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+            "version": "1.2.0",
+            "name": "ItemShipped"
+          },
+          "channel": {
+            "type": "channel",
+            "id": "alphaEvents",
+            "name": "Alpha events"
+          },
+          "via": "alpha",
+          "provenance": [
+            "catalog",
             "derived"
           ]
         }
@@ -6278,7 +6570,13 @@
       },
       "summary": "UI",
       "specifications": [],
-      "owners": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
       "sends": [],
       "receives": [
         {
@@ -6646,9 +6944,9 @@
         }
       ],
       "counts": {
-        "sends": 6,
+        "sends": 7,
         "receives": 5,
-        "findings": 6
+        "findings": 7
       }
     },
     {
@@ -6829,7 +7127,13 @@
       "standard": {
         "level": "catalog"
       },
-      "owners": [],
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
       "actors": [],
       "services": [
         {
@@ -6845,7 +7149,7 @@
       "counts": {
         "sends": 0,
         "receives": 1,
-        "findings": 3
+        "findings": 1
       }
     },
     {

@@ -14,21 +14,26 @@ import (
 //
 //   domains wms (owned, with subdomain storage) and wes (unowned); services alpha (events,
 //   with a versioned copy), alpha-api (REST) and console (web); events ItemCreated (a
-//   versioned copy and its Analytics twin) and ItemGhost (catalog only: drift); queries
+//   versioned copy and its Analytics twin), ItemShipped.v2 (a breaking version: the unsuffixed
+//   catalog page and its Analytics twin name it) and ItemGhost (catalog only: drift); queries
 //   listItems (GET), createItem (POST: kind mismatch) and purgeItems (DELETE, catalog only);
 //   channel alphaEvents on warehouse.alpha.events; user claudioed; team platform (with an
 //   unknown member); flow intake-flow with branches.
+//
+// The registry (config/applications.yaml) declares domain operator-experience and application
+// console, each owned by claudioed the way the catalog's OWNERS do.
 
 const (
-	tCreated  = "com.warehouse.wms.alpha.item.ItemCreated"
-	tDeleted  = "com.warehouse.wms.alpha.item.ItemDeleted"
-	tArchived = "com.warehouse.wms.alpha.item.ItemArchived"
-	tCounted  = "com.warehouse.wms.alpha.item.ItemCounted"
-	tMissing  = "com.warehouse.wms.alpha.item.ItemMissing"
-	tLost     = "com.warehouse.wms.alpha.item.ItemLost"
-	tDone     = "com.warehouse.wes.beta.task.TaskDone"
-	tWave     = "com.warehouse.wes.work-planning.wave.WaveReleased"
-	tOffer    = "com.retailnetwork.commerce.gamma.offer.OfferPublished"
+	tCreated   = "com.warehouse.wms.alpha.item.ItemCreated"
+	tDeleted   = "com.warehouse.wms.alpha.item.ItemDeleted"
+	tArchived  = "com.warehouse.wms.alpha.item.ItemArchived"
+	tCounted   = "com.warehouse.wms.alpha.item.ItemCounted"
+	tMissing   = "com.warehouse.wms.alpha.item.ItemMissing"
+	tLost      = "com.warehouse.wms.alpha.item.ItemLost"
+	tDone      = "com.warehouse.wes.beta.task.TaskDone"
+	tWave      = "com.warehouse.wes.work-planning.wave.WaveReleased"
+	tOffer     = "com.retailnetwork.commerce.gamma.offer.OfferPublished"
+	tShippedV2 = "com.warehouse.wms.alpha.item.ItemShipped.v2"
 )
 
 func typeConst(t string) landscape.Doc {
@@ -43,6 +48,8 @@ func alphaSpec() landscape.Doc {
 			"warehouse.alpha.events": landscape.Doc{
 				"publish": landscape.Doc{"operationId": "publishAlphaEvents", "summary": "alpha facts", "message": landscape.Doc{"oneOf": []any{
 					landscape.Doc{"$ref": "#/components/messages/Created"},
+					// the breaking version of ItemShipped: the v1 type is no longer published
+					landscape.Doc{"$ref": "#/components/messages/Shipped"},
 					landscape.Doc{"name": "ItemDeleted", "x-no-consumer-reason": "audit only", "payload": landscape.Doc{"properties": landscape.Doc{"type": landscape.Doc{"enum": []any{tDeleted}}}}},
 					typeConst(tArchived),
 					typeConst(tLost),
@@ -52,12 +59,17 @@ func alphaSpec() landscape.Doc {
 			},
 			"warehouse.alpha.analytics": landscape.Doc{
 				"x-no-consumer-reason": "analytics channel",
-				"subscribe":            landscape.Doc{"message": landscape.Doc{"oneOf": []any{typeConst(tCreated), typeConst(tCounted)}}},
+				"subscribe":            landscape.Doc{"message": landscape.Doc{"oneOf": []any{typeConst(tCreated), typeConst(tCounted), typeConst(tShippedV2)}}},
 			},
 		},
-		"components": landscape.Doc{"messages": landscape.Doc{"Created": landscape.Doc{"name": "ItemCreated", "summary": "An item was created.",
-			"description": "Raised on create.", "payload": landscape.Doc{"$ref": "#/components/schemas/Created"}}},
-			"schemas": landscape.Doc{"Created": landscape.Doc{"type": "object", "properties": landscape.Doc{"type": landscape.Doc{"type": "string", "const": tCreated}}}}},
+		"components": landscape.Doc{"messages": landscape.Doc{
+			"Created": landscape.Doc{"name": "ItemCreated", "summary": "An item was created.",
+				"description": "Raised on create.", "payload": landscape.Doc{"$ref": "#/components/schemas/Created"}},
+			"Shipped": landscape.Doc{"name": "ItemShipped", "summary": "An item shipped.", "payload": landscape.Doc{"$ref": "#/components/schemas/Shipped"}},
+		}, "schemas": landscape.Doc{
+			"Created": landscape.Doc{"type": "object", "properties": landscape.Doc{"type": landscape.Doc{"type": "string", "const": tCreated}}},
+			"Shipped": landscape.Doc{"type": "object", "properties": landscape.Doc{"type": landscape.Doc{"type": "string", "const": tShippedV2}}},
+		}},
 	}
 }
 
@@ -95,6 +107,39 @@ func gammaSpec() landscape.Doc {
 			"receiveItem": landscape.Doc{"action": "receive", "channel": landscape.Doc{"$ref": "#/channels/alphaIn"}, "messages": []any{landscape.Doc{"$ref": "#/channels/alphaIn/messages/Created"}}},
 		},
 	}
+}
+
+func deltaAsyncAPI() landscape.Doc {
+	return landscape.Doc{"asyncapi": "2.6.0", "channels": landscape.Doc{}}
+}
+
+func deltaOpenAPI() landscape.Doc {
+	return landscape.Doc{"openapi": "3.0.3", "info": landscape.Doc{"version": "1.0.0"}, "paths": landscape.Doc{
+		"/v1/things": landscape.Doc{"get": landscape.Doc{"operationId": "listThings", "summary": "List things"}},
+	}}
+}
+
+// deltaBundle calls alpha's REST API; delta's catalog page (one service, both contracts, ADR 0009)
+// carries the call as a sends pointer.
+func deltaBundle() landscape.Bundle {
+	return landscape.Bundle{Application: "delta", Version: "1.0.0", Repository: "IQVO/delta", Ref: "develop", Commit: "cafe", Path: "system/1.0.0",
+		Files: map[string]landscape.Doc{
+			landscape.BundleApplicationFile: {
+				"application": landscape.Doc{"id": "delta", "name": "Delta", "kind": "bounded-context", "description": " Lists things. ",
+					"repository": "https://github.com/IQVO/delta", "owners": []any{"claudioed"}},
+				"subdomain":      landscape.Doc{"id": "wes"},
+				"boundedContext": landscape.Doc{"classification": "Supporting", "tier": "WES, supporting", "purpose": "Lists things.", "publishes": []any{"warehouse.delta.events"}},
+			},
+			landscape.BundleAssetsFile: {"assets": []any{
+				landscape.Doc{"id": "delta/openapi", "kind": "openapi", "path": "apis/openapi.yaml", "spec": landscape.Doc{"version": "3.1.0"}, "version": "1.0.0", "exposure": "rest"},
+			}},
+			"apis/openapi.yaml": deltaOpenAPI(),
+			landscape.BundleInteractionsFile: {"interactions": []any{
+				landscape.Doc{"id": "create-item", "technology": "rest", "operation": landscape.Doc{"asset": "alpha/openapi", "id": "createItem",
+					"rest": landscape.Doc{"method": "POST", "path": "/v1/items"}},
+					"business": landscape.Doc{"process": "intake", "useCase": "CreateItem"}},
+			}},
+		}}
 }
 
 func workPlanningSpec() landscape.Doc {
@@ -178,8 +223,10 @@ func landscapeInputs() landscape.Inputs {
 			NoConsumerReasons: map[string]string{tArchived: "  allowlisted  "},
 		},
 		Registry: landscape.Registry{
-			Domains:      []landscape.Domain{{ID: "operator-experience", Name: "Operator Experience"}, {ID: "wms", Name: "duplicate"}},
-			Applications: []landscape.RegisteredApplication{{ID: "console", Kind: landscape.KindExperience, DomainID: "operator-experience", Purpose: "UI"}, {ID: "alpha", Kind: landscape.KindPlatform}},
+			Domains: []landscape.Domain{{ID: "operator-experience", Name: "Operator Experience", Owners: []string{"claudioed"}},
+				{ID: "wms", Name: "duplicate"}},
+			Applications: []landscape.RegisteredApplication{{ID: "console", Kind: landscape.KindExperience, DomainID: "operator-experience", Purpose: "UI",
+				Owners: []string{"claudioed"}}, {ID: "alpha", Kind: landscape.KindPlatform}},
 		},
 		Bundles: []landscape.Bundle{betaBundle()},
 		Pins: []landscape.PinSet{
@@ -220,6 +267,9 @@ func catalogEntries() []landscape.CatalogEntry {
 			"sends": []any{
 				landscape.Doc{"id": "alpha-ItemCreated", "version": "1.2.0", "to": []any{landscape.Doc{"id": "alphaEvents"}}},
 				landscape.Doc{"id": "alpha-ItemCreatedAnalytics", "to": []any{landscape.Doc{"id": "warehouse.alpha.analytics"}}},
+				// the catalog files the breaking version under the unsuffixed page
+				landscape.Doc{"id": "alpha-ItemShipped", "version": "2.0.0", "to": []any{landscape.Doc{"id": "alphaEvents"}}},
+				landscape.Doc{"id": "alpha-ItemShippedAnalytics", "to": []any{landscape.Doc{"id": "warehouse.alpha.analytics"}}},
 				landscape.Doc{"id": "alpha-ItemGhost"},
 				landscape.Doc{"id": "not-in-the-catalog"},
 			},
@@ -236,6 +286,10 @@ func catalogEntries() []landscape.CatalogEntry {
 			landscape.Doc{"id": "alpha-ItemCreated", "version": "1.0.0"}),
 		entry(landscape.EntryEvent, ap+"events/alpha-ItemCreatedAnalytics/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemCreatedAnalytics",
 			"version": "1.2.0"}),
+		entry(landscape.EntryEvent, ap+"events/alpha-ItemShipped/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemShipped",
+			"name": "ItemShipped (v2)", "version": "2.0.0", "summary": "Shipped, settled.", "owners": []any{"claudioed"}}),
+		entry(landscape.EntryEvent, ap+"events/alpha-ItemShippedAnalytics/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemShippedAnalytics",
+			"version": "2.0.0"}),
 		entry(landscape.EntryEvent, ap+"events/alpha-ItemGhost/index.mdx", "wms", "alpha", "", landscape.Doc{"id": "alpha-ItemGhost",
 			"name": "ItemGhost", "version": "0.0.1", "summary": "Only the catalog knows it."}),
 		entry(landscape.EntryEvent, "domains/operator-experience/services/console/events/beta-TaskDone/index.mdx", "operator-experience", "console", "",
@@ -267,6 +321,33 @@ func catalogEntries() []landscape.CatalogEntry {
 				landscape.Doc{"id": "end", "title": "Done"},
 			}}),
 	}
+}
+
+// deltaEntries are delta's catalog pages: ONE service carrying both contracts (ADR 0009), its
+// REST call to alpha as a sends pointer on that page, its REST operation under the same service.
+func deltaEntries() []landscape.CatalogEntry {
+	return []landscape.CatalogEntry{
+		entry(landscape.EntryService, "domains/wes/services/delta/index.mdx", "wes", "", "", landscape.Doc{"id": "delta", "name": "Delta", "version": "1.0.0",
+			"summary": "Lists things.", "owners": []any{"claudioed"},
+			"specifications": []any{landscape.Doc{"type": "asyncapi", "path": "asyncapi.yaml"}, landscape.Doc{"type": "openapi", "path": "openapi.yaml"}},
+			"sends":          []any{landscape.Doc{"id": "alpha-api-createItem", "version": "0.3.0"}},
+			"receives":       []any{landscape.Doc{"id": "delta-api-listThings"}}}),
+		entry(landscape.EntryQuery, "domains/wes/services/delta/queries/delta-api-listThings/index.mdx", "wes", "delta", "", landscape.Doc{"id": "delta-api-listThings",
+			"version": "1.0.0", "operation": landscape.Doc{"method": "GET", "path": "/v1/things"}}),
+	}
+}
+
+// oneServiceInputs are the fixture inputs plus delta, a one-service catalog context whose bundle
+// calls alpha's REST API exactly as its page says.
+func oneServiceInputs() landscape.Inputs {
+	in := fixtureInputs()
+	in.Ecosystem.Catalog.Contexts = append(in.Ecosystem.Catalog.Contexts,
+		landscape.CatalogContext{ID: "delta", Subdomain: "wes", Classification: "Supporting", Topics: []string{"warehouse.delta.events"}})
+	in.Ecosystem.AsyncAPI["delta"] = landscape.SpecFile{Path: "specs/delta/asyncapi.yaml", Doc: deltaAsyncAPI()}
+	in.Ecosystem.OpenAPI["delta"] = []landscape.SpecFile{{Path: "specs/delta/openapi.yaml", Doc: deltaOpenAPI()}}
+	in.Ecosystem.Entries = append(in.Ecosystem.Entries, deltaEntries()...)
+	in.Bundles = append(in.Bundles, deltaBundle())
+	return in
 }
 
 // fixtureInputs are the landscape inputs with the catalog front matter.

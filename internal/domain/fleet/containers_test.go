@@ -218,6 +218,25 @@ func TestContainerFindings(t *testing.T) {
 	})
 }
 
+// TestAChartThatCannotBeReadIsNotSaidNotToRender: the finding says whether the chart was not read
+// (a file, a host) or did not render (a template).
+func TestAChartThatCannotBeReadIsNotSaidNotToRender(t *testing.T) {
+	in := fixtureInputs()
+	unread := rendered("gamma")
+	unread.Error, unread.Unread = "charts/gamma/templates/_helpers.tpl: github: not found", true
+	in.Deployments = []landscape.Deployment{unread}
+	l := landscape.Build(in)
+	m := Build(&l, in)
+	got := []string{}
+	for _, f := range m.Findings {
+		if f.Code == ChartRenderFailed {
+			got = append(got, f.Message)
+		}
+	}
+	same(t, "chart findings", got, []string{
+		"the chart charts/gamma of IQVO/gamma cannot be read: charts/gamma/templates/_helpers.tpl: github: not found"})
+}
+
 func TestTheGraphExpandsAServiceIntoItsContainers(t *testing.T) {
 	m := fixture()
 	ix := NewIndex(&m)

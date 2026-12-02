@@ -52,13 +52,16 @@ const (
 	LevelCatalog = "catalog"
 )
 
-// Domain is an EventCatalog domain or subdomain.
+// Domain is an EventCatalog domain or subdomain, or one config/applications.yaml declares. The
+// Owners of a registry domain are the catalog's user or team ids it names (the catalog's front
+// matter owns the owners of a domain it defines).
 type Domain struct {
 	ID          string
 	Name        string
 	Summary     string
 	Description string
 	TypeOrg     string
+	Owners      []string
 }
 
 // Standard is how an application is described: by a System Assets bundle or by the catalog only.

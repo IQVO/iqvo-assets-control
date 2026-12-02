@@ -2,6 +2,7 @@ package appconfig_test
 
 import (
 	"context"
+	"reflect"
 	"testing"
 
 	"github.com/IQVO/iqvo-assets-control/config"
@@ -27,6 +28,63 @@ func TestTheCommittedRegistryParses(t *testing.T) {
 	if ids["iqvo-assets-control"] != "platform/platform" || ids["warehouse-ops-agent"] != "agent/operator-experience" ||
 		ids["payment-provider-simulator"] != "test-double/storefront" {
 		t.Fatalf("ids = %v", ids)
+	}
+}
+
+// Every entry of the committed registry names its owner, mirroring the catalog's OWNERS: an entry
+// without one would be an UNOWNED_RESOURCE finding of the fleet it is served from.
+func TestEveryCommittedEntryHasAnOwner(t *testing.T) {
+	r, err := appconfig.Parse(config.Applications)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, _ := r.Registry(context.Background())
+	for _, d := range reg.Domains {
+		if !reflect.DeepEqual(d.Owners, []string{"claudioed"}) {
+			t.Fatalf("domain %s owners = %v, want [claudioed]", d.ID, d.Owners)
+		}
+	}
+	for _, a := range reg.Applications {
+		if !reflect.DeepEqual(a.Owners, []string{"claudioed"}) {
+			t.Fatalf("application %s owners = %v, want [claudioed]", a.ID, a.Owners)
+		}
+	}
+}
+
+func TestParseOwners(t *testing.T) {
+	src := `
+domains:
+  - id: d
+    name: D
+    owners: [" claudioed ", "", "claudioed", platform]
+applications:
+  - id: a
+    kind: agent
+    domain: d
+    owners: [someone]
+  - id: b
+    kind: agent
+    domain: d
+    owners: [" "]
+  - id: c
+    kind: agent
+    domain: d
+`
+	r, err := appconfig.Parse([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, _ := r.Registry(context.Background())
+	want := []string{"claudioed", "platform"} // trimmed, no blank, no repeat
+	if !reflect.DeepEqual(reg.Domains[0].Owners, want) {
+		t.Fatalf("domain owners = %v, want %v", reg.Domains[0].Owners, want)
+	}
+	got := map[string][]string{}
+	for _, a := range reg.Applications {
+		got[a.ID] = a.Owners
+	}
+	if !reflect.DeepEqual(got["a"], []string{"someone"}) || got["b"] != nil || got["c"] != nil {
+		t.Fatalf("application owners = %v: a blank or an absent list is no owner", got)
 	}
 }
 
