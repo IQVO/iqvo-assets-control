@@ -88,6 +88,11 @@ Fleet (`internal/domain/fleet/findings.go`, ADR 0004): `CATALOG_KIND_MISMATCH` (
 Containers (`internal/domain/fleet/containers.go`, ADR 0009): `CHART_RENDER_FAILED` (warning, a chart that
 cannot be fetched or rendered; the import completes), `CONTAINER_DRIFT` (warning, declared vs derived),
 `INTERFACE_UNSERVED` (warning, an interface no known container serves).
+Agent surfaces (`internal/domain/fleet/agent_findings*.go`, ADR 0011, report-only, each carries a kebab-case `rule`):
+`AGENT_SURFACE_NO_AUTHORITY` (warning), `AGENT_WRITE_BELOW_L3` (warning, info on a name-only signal),
+`A2A_TOO_MANY_SKILLS` (warning), `A2A_SKILL_WITHOUT_MCP_WRITE` (warning, info on an undeclared name pairing),
+`CONTEXT_MCP_WITHOUT_AGENT` (info; `agentGovernance.mcpOnly` in `config/applications.yaml` exempts the MCP-only contexts).
+Filter by `rule` (an id or a prefix: `agent-`, `a2a-`, `context-`) on REST and MCP.
 
 ## Process
 
