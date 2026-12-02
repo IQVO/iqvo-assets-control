@@ -77,6 +77,10 @@ None. The service publishes and consumes no events in v1 (ADR 0001, no Kafka).
 - Fleet (`internal/domain/fleet/findings.go`, ADR 0004): CATALOG_KIND_MISMATCH (once per service),
   CATALOG_DRIFT (once per catalogued system with contracts), UNOWNED_RESOURCE; containers (ADR 0009, warning):
   CHART_RENDER_FAILED, CONTAINER_DRIFT (declared vs derived), INTERFACE_UNSERVED.
+- Agent surfaces (ADR 0011, report-only, warning or info, never fail an import; each carries a kebab-case
+  `rule` beside `code`): `agent-surface-no-authority`, `agent-write-below-l3`, `a2a-too-many-skills`,
+  `a2a-skill-without-mcp-write`, `context-mcp-without-agent` (exemptions: `agentGovernance.mcpOnly` in
+  `config/applications.yaml`).
 
 ## Key use cases (internal/application/usecases)
 
