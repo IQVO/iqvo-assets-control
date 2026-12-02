@@ -17,8 +17,9 @@ type ServiceFilter struct{ System, Domain, Kind string }
 // MessageFilter filters ListMessages.
 type MessageFilter struct{ Kind, Domain, System, Service, Channel, Q string }
 
-// FindingFilter filters ListFindings.
-type FindingFilter struct{ Severity, Code, System string }
+// FindingFilter filters ListFindings. Rule is a rule id or a prefix of one (agent-, a2a-, context-):
+// only the findings of the agent-surface rules (ADR 0011) carry one.
+type FindingFilter struct{ Severity, Code, System, Rule string }
 
 func matchQ(q string, fields ...string) bool {
 	if q == "" {

@@ -112,7 +112,7 @@ func (s *Reader) ListFindings(ctx context.Context, sel string, f FindingFilter) 
 		if x.System != nil {
 			sys = x.System.ID
 		}
-		return eq(f.Severity, x.Severity) && eq(f.Code, x.Code) && eq(f.System, sys)
+		return eq(f.Severity, x.Severity) && eq(f.Code, x.Code) && eq(f.System, sys) && (f.Rule == "" || strings.HasPrefix(x.Rule, f.Rule))
 	})
 	return List[fleet.Finding]{Snapshot: refOf(snap), Items: items}, nil
 }

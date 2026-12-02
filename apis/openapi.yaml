@@ -1112,6 +1112,7 @@ paths:
           in: query
           description: "Only this finding code."
           schema: {type: string}
+        - $ref: '#/components/parameters/FindingRule'
         - name: system
           in: query
           description: "Only findings about this system id."
@@ -1244,6 +1245,7 @@ paths:
           in: query
           description: "Only this finding code."
           schema: {type: string}
+        - $ref: '#/components/parameters/FindingRule'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -1847,6 +1849,11 @@ paths:
 
 components:
   parameters:
+    FindingRule:
+      name: rule
+      in: query
+      description: "Only the findings of this rule id, or of the rules whose id starts with it (`agent-`, `a2a-`, `context-`; ADR 0011). Lower-case letters, digits and hyphens; findings without a rule never match."
+      schema: {type: string, maxLength: 64, pattern: '^[a-z0-9-]*$', example: 'agent-'}
     Snapshot:
       name: snapshot
       in: query
@@ -2065,7 +2072,7 @@ components:
       enum: [rest, event, mcp, a2a]
     ResourceType:
       type: string
-      enum: [domain, subdomain, system, service, event, command, query, channel, flow, entity, user, team, actor, container]
+      enum: [domain, subdomain, system, service, event, command, query, channel, flow, entity, user, team, actor, container, agent-surface]
     ServiceKind:
       type: string
       description: '`context` is the one service of a bounded context (ADR 0009); the per-interface kinds filter by interface.'
@@ -2732,6 +2739,10 @@ components:
       properties:
         id: {type: string}
         code: {type: string, example: CATALOG_DRIFT}
+        rule:
+          type: string
+          description: 'The rule id of an agent-surface governance finding (ADR 0011), the kebab-case form of its code; absent on every other finding.'
+          example: agent-surface-no-authority
         severity: {$ref: '#/components/schemas/Severity'}
         subject: {$ref: '#/components/schemas/Ref'}
         system: {$ref: '#/components/schemas/Ref'}
@@ -2947,6 +2958,7 @@ components:
         repository: {type: string}
         commit: {type: string}
         path: {type: string}
+        field: {type: string, description: 'RFC 6901 JSON pointer of the field of the document the finding judged (ADR 0011).', example: /tools/1/_meta/com.warehouse~1authority}
         note: {type: string}
 
     SpecificationKind:

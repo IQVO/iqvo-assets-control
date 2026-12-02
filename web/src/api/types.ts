@@ -1212,7 +1212,7 @@ export interface components {
         /** @enum {string} */
         Technology: "rest" | "event" | "mcp" | "a2a";
         /** @enum {string} */
-        ResourceType: "domain" | "subdomain" | "system" | "service" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor" | "container";
+        ResourceType: "domain" | "subdomain" | "system" | "service" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor" | "container" | "agent-surface";
         /**
          * @description `context` is the one service of a bounded context (ADR 0009); the per-interface kinds filter by interface.
          * @enum {string}
@@ -1721,6 +1721,11 @@ export interface components {
             id: string;
             /** @example CATALOG_DRIFT */
             code: string;
+            /**
+             * @description The rule id of an agent-surface governance finding (ADR 0011), the kebab-case form of its code; absent on every other finding.
+             * @example agent-surface-no-authority
+             */
+            rule?: string;
             severity: components["schemas"]["Severity"];
             subject: components["schemas"]["Ref"];
             system?: components["schemas"]["Ref"];
@@ -1877,6 +1882,11 @@ export interface components {
             repository: string;
             commit?: string;
             path: string;
+            /**
+             * @description RFC 6901 JSON pointer of the field of the document the finding judged (ADR 0011).
+             * @example /tools/1/_meta/com.warehouse~1authority
+             */
+            field?: string;
             note?: string;
         };
         /** @enum {string} */
@@ -2014,6 +2024,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Only the findings of this rule id, or of the rules whose id starts with it (`agent-`, `a2a-`, `context-`; ADR 0011). Lower-case letters, digits and hyphens; findings without a rule never match. */
+        FindingRule: string;
         /** @description A snapshot id, or `latest` (the newest completed snapshot). */
         Snapshot: string;
         /** @description The snapshot id. */
@@ -2161,6 +2173,7 @@ export type ResponseConflict = components['responses']['Conflict'];
 export type ResponseUnprocessable = components['responses']['Unprocessable'];
 export type ResponseInternal = components['responses']['Internal'];
 export type ResponseUnavailable = components['responses']['Unavailable'];
+export type ParameterFindingRule = components['parameters']['FindingRule'];
 export type ParameterSnapshot = components['parameters']['Snapshot'];
 export type ParameterSnapshotId = components['parameters']['SnapshotId'];
 export type ParameterQ = components['parameters']['Q'];
@@ -3440,6 +3453,8 @@ export interface operations {
                 severity?: components["schemas"]["Severity"];
                 /** @description Only this finding code. */
                 code?: string;
+                /** @description Only the findings of this rule id, or of the rules whose id starts with it (`agent-`, `a2a-`, `context-`; ADR 0011). Lower-case letters, digits and hyphens; findings without a rule never match. */
+                rule?: components["parameters"]["FindingRule"];
                 /** @description Only findings about this system id. */
                 system?: string;
                 /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
@@ -3607,6 +3622,8 @@ export interface operations {
                 severity?: components["schemas"]["Severity"];
                 /** @description Only this finding code. */
                 code?: string;
+                /** @description Only the findings of this rule id, or of the rules whose id starts with it (`agent-`, `a2a-`, `context-`; ADR 0011). Lower-case letters, digits and hyphens; findings without a rule never match. */
+                rule?: components["parameters"]["FindingRule"];
                 /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
                 limit?: components["parameters"]["Limit"];
                 /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */

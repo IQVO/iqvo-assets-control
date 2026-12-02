@@ -97,6 +97,18 @@ Feature: The fleet in EventCatalog's primitives
     And there are 13 "ORPHAN_EVENT_REASONED" findings
     And there is no "CATALOG_DRIFT" finding about "system:product-master"
 
+  Scenario Outline: a bundle that declares every authority and a paired write raises no agent-surface governance finding (ADR 0011)
+    When an import is requested and run
+    Then there are 0 "<code>" findings
+
+    Examples:
+      | code                        |
+      | AGENT_SURFACE_NO_AUTHORITY  |
+      | AGENT_WRITE_BELOW_L3        |
+      | A2A_TOO_MANY_SKILLS         |
+      | A2A_SKILL_WITHOUT_MCP_WRITE |
+      | CONTEXT_MCP_WITHOUT_AGENT   |
+
   Scenario: a pushed bundle outranks the one on GitHub at the next import
     Given "warehouse-planning" pushes its bundle as version "2.0.6"
     When an import is requested and run
