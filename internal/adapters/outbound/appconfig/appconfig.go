@@ -36,6 +36,12 @@ type file struct {
 		Tags       []string `yaml:"tags"`
 		Owners     []string `yaml:"owners"`
 	} `yaml:"applications"`
+	AgentGovernance struct {
+		MCPOnly []struct {
+			ID     string `yaml:"id"`
+			Reason string `yaml:"reason"`
+		} `yaml:"mcpOnly"`
+	} `yaml:"agentGovernance"`
 }
 
 // Registry is a parsed, validated config/applications.yaml.
@@ -69,7 +75,29 @@ func Parse(content []byte) (*Registry, error) {
 		r.Applications = append(r.Applications, landscape.RegisteredApplication{ID: a.ID, Name: a.Name, Kind: a.Kind,
 			DomainID: a.Domain, Purpose: a.Purpose, Repository: a.Repository, Tags: a.Tags, Owners: owners(a.Owners)})
 	}
+	mcpOnly, err := mcpOnlyContexts(f)
+	if err != nil {
+		return nil, err
+	}
+	r.MCPOnly = mcpOnly
 	return &Registry{r: r}, nil
+}
+
+// mcpOnlyContexts reads agentGovernance.mcpOnly (ADR 0011): every entry names a system and the
+// reason (an ADR) it has no A2A agent on purpose, and no system repeats.
+func mcpOnlyContexts(f file) ([]landscape.MCPOnly, error) {
+	var out []landscape.MCPOnly
+	for _, e := range f.AgentGovernance.MCPOnly {
+		id, reason := strings.TrimSpace(e.ID), strings.TrimSpace(e.Reason)
+		if id == "" || reason == "" {
+			return nil, fmt.Errorf("config/applications.yaml: agentGovernance.mcpOnly entry %q needs an id and a reason", id)
+		}
+		if slices.ContainsFunc(out, func(x landscape.MCPOnly) bool { return x.ID == id }) {
+			return nil, fmt.Errorf("config/applications.yaml: agentGovernance.mcpOnly lists %q twice", id)
+		}
+		out = append(out, landscape.MCPOnly{ID: id, Reason: reason})
+	}
+	return out, nil
 }
 
 // owners normalises an `owners` list: trimmed, no blank, no repeat, nil when nothing is left.

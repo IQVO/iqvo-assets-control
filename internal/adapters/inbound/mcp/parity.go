@@ -28,6 +28,7 @@ type listResourcesInput struct {
 	Kind       string `json:"kind,omitempty" jsonschema:"optional filter: a service kind (services: context, api, events, mcp, a2a, web, worker), a container kind (containers: application, worker, frontend, agent, database, cache) or a message kind (messages: event, command, query)"`
 	Severity   string `json:"severity,omitempty" jsonschema:"optional filter (findings): error, warning or info"`
 	Code       string `json:"code,omitempty" jsonschema:"optional filter (findings): a finding code such as ORPHAN_EVENT"`
+	Rule       string `json:"rule,omitempty" jsonschema:"optional filter (findings): a rule id or a prefix of one, such as agent-, a2a- or context- (the agent-surface governance findings)"`
 	Q          string `json:"q,omitempty" jsonschema:"optional filter (systems, messages): text in the id, name or summary"`
 	pageArgs
 	Snapshot string `json:"snapshot,omitempty" jsonschema:"optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import"`
@@ -47,6 +48,7 @@ type listRelatedInput struct {
 	Kind       string `json:"kind,omitempty" jsonschema:"optional filter (systems/services, channels/messages): a service or message kind"`
 	Severity   string `json:"severity,omitempty" jsonschema:"optional filter (systems/findings): error, warning or info"`
 	Code       string `json:"code,omitempty" jsonschema:"optional filter (systems/findings): a finding code"`
+	Rule       string `json:"rule,omitempty" jsonschema:"optional filter (systems/findings): a rule id or a prefix of one, such as agent-, a2a- or context-"`
 	Scope      string `json:"scope,omitempty" jsonschema:"optional filter (domains/systems): internal or external"`
 	Q          string `json:"q,omitempty" jsonschema:"optional filter (domains/systems): text in the id, name or summary"`
 	pageArgs

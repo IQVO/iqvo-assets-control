@@ -111,6 +111,7 @@ type impactInput struct {
 type findingsInput struct {
 	Severity string `json:"severity,omitempty" jsonschema:"optional: error, warning or info"`
 	Code     string `json:"code,omitempty" jsonschema:"optional: a finding code, e.g. ORPHAN_EVENT or CATALOG_DRIFT"`
+	Rule     string `json:"rule,omitempty" jsonschema:"optional: a rule id or a prefix of one: agent-, a2a- or context- for the agent-surface governance findings (e.g. agent-surface-no-authority)"`
 	System   string `json:"system,omitempty" jsonschema:"optional: only the findings about this system id"`
 	Snapshot string `json:"snapshot,omitempty" jsonschema:"optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import"`
 }

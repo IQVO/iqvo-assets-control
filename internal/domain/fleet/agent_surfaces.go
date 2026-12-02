@@ -95,25 +95,29 @@ func SurfaceID(system, kind, name string) string { return system + ":" + kind + 
 func (b *builder) buildAgentSurfaces(m *Model) {
 	m.AgentSurfaces = []AgentSurface{}
 	seen := map[string]bool{}
+	facts := newAgentFacts()
 	for i := range m.Services { // ordered by id: the records come out sorted by system
 		svc := &m.Services[i]
 		bun := b.bundleOf(svc.System.ID)
 		if bun == nil {
 			continue
 		}
-		rd := surfaceReader{svc: svc, bun: bun, seen: seen, out: &m.AgentSurfaces}
-		for _, e := range list(bun.Files[landscape.BundleAssetsFile]["assets"]) {
+		rd := surfaceReader{svc: svc, bun: bun, seen: seen, out: &m.AgentSurfaces, facts: facts}
+		for i, e := range list(bun.Files[landscape.BundleAssetsFile]["assets"]) {
 			entry := obj(e)
 			switch str(entry["kind"]) {
 			case landscape.AssetMCP:
 				docs := obj(entry["documents"])
+				facts.noteAsset(svc, bun, i, entry, false)
 				rd.mcp(str(docs["primitives"]), str(docs["serverCard"]))
 			case landscape.AssetA2A:
+				facts.noteAsset(svc, bun, i, entry, true)
 				rd.a2a(str(entry["path"]))
 			}
 		}
 	}
 	sortBy(m.AgentSurfaces, func(s AgentSurface) string { return s.ID })
+	m.Findings = sortFindings(dedupe(append(m.Findings, b.agentFindings(m, facts)...)))
 }
 
 type surfaceReader struct {
@@ -121,6 +125,8 @@ type surfaceReader struct {
 	bun  *landscape.Bundle
 	seen map[string]bool
 	out  *[]AgentSurface
+	// facts record where each surface was read from and the signals the AC-F2 rules judge.
+	facts *agentFacts
 }
 
 // doc is a document of the bundle by its path relative to the version folder.
@@ -141,12 +147,14 @@ func (r surfaceReader) iface(kind string) string {
 	return ""
 }
 
-func (r surfaceReader) add(kind, name, authority, endpoint string, primitive landscape.Doc, tags []string, evidencePath string) {
+func (r surfaceReader) add(kind, name, authority, endpoint string, primitive landscape.Doc, tags []string, evidencePath string, fact surfaceFact) {
 	id := SurfaceID(r.svc.System.ID, kind, name)
 	if name == "" || r.seen[id] {
 		return
 	}
 	r.seen[id] = true
+	fact.evidence = landscape.Evidence{Repository: r.bun.Repository, Commit: r.bun.Commit, Path: evidencePath}
+	r.facts.surface[id] = fact
 	ifaceKind := InterfaceMCP
 	if kind == SurfaceA2ASkill {
 		ifaceKind = InterfaceA2A
@@ -170,9 +178,10 @@ func (r surfaceReader) mcp(primitives, serverCard string) {
 	if remotes := list(card["remotes"]); len(remotes) > 0 {
 		endpoint = str(obj(remotes[0])["url"])
 	}
-	for _, t := range list(doc["tools"]) {
+	for i, t := range list(doc["tools"]) {
 		tool := obj(t)
-		r.add(SurfaceMCPTool, str(tool["name"]), normalizeAuthority(str(obj(tool["_meta"])[authorityMetaKey])), endpoint, tool, nil, evidence)
+		r.add(SurfaceMCPTool, str(tool["name"]), normalizeAuthority(str(obj(tool["_meta"])[authorityMetaKey])), endpoint, tool, nil, evidence,
+			toolFact(tool, i))
 	}
 }
 
@@ -184,7 +193,8 @@ func (r surfaceReader) a2a(card string) {
 	if ifaces := list(doc["supportedInterfaces"]); len(ifaces) > 0 {
 		endpoint = str(obj(ifaces[0])["url"])
 	}
-	for _, s := range list(doc["skills"]) {
+	r.facts.noteCard(r.svc.System.ID, r.bun.Version, landscape.Evidence{Repository: r.bun.Repository, Commit: r.bun.Commit, Path: evidence}, list(doc["skills"]))
+	for i, s := range list(doc["skills"]) {
 		skill := obj(s)
 		tags := strs(skill["tags"])
 		level := normalizeAuthority(str(obj(skill["metadata"])[authorityMetaKey]))
@@ -193,7 +203,7 @@ func (r surfaceReader) a2a(card string) {
 				level = normalizeAuthority(v)
 			}
 		}
-		r.add(SurfaceA2ASkill, str(skill["id"]), level, endpoint, skill, tags, evidence)
+		r.add(SurfaceA2ASkill, str(skill["id"]), level, endpoint, skill, tags, evidence, skillFact(skill, tags, i))
 	}
 }
 

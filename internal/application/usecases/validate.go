@@ -51,7 +51,23 @@ func eachOneOf(name string, vs []string, allowed ...string) error {
 func (f SystemFilter) valid() error  { return oneOf("scope", f.Scope, scopes...) }
 func (f ServiceFilter) valid() error { return oneOf("kind", f.Kind, serviceKinds...) }
 func (f MessageFilter) valid() error { return oneOf("kind", f.Kind, messageKinds...) }
-func (f FindingFilter) valid() error { return oneOf("severity", f.Severity, severities...) }
+func (f FindingFilter) valid() error {
+	if err := oneOf("severity", f.Severity, severities...); err != nil {
+		return err
+	}
+	return ruleShape(f.Rule)
+}
+
+// maxRuleLength bounds a rule id filter.
+const maxRuleLength = 64
+
+// ruleShape accepts a rule id or prefix: lower-case letters, digits and hyphens ("" included).
+func ruleShape(v string) error {
+	if len(v) > maxRuleLength || strings.ContainsFunc(v, func(r rune) bool { return (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' }) {
+		return &InvalidParameterError{Name: "rule", Reason: "must be a rule id or a prefix of one, such as agent- or a2a-skill-without-mcp-write"}
+	}
+	return nil
+}
 
 // valid checks the graph's enum and list values (lens and detail are checked where they are read).
 func (p GraphParams) valid() error {

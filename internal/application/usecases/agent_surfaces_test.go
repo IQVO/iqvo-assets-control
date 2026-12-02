@@ -42,7 +42,10 @@ func surfaceModel() *fleet.Model {
 	return m
 }
 
-func surfaceReader(t *testing.T) *usecases.Reader {
+func surfaceReader(t *testing.T) *usecases.Reader { return readerOf(t, surfaceModel()) }
+
+// readerOf is a Reader over a store holding one completed snapshot of m.
+func readerOf(t *testing.T, m *fleet.Model) *usecases.Reader {
 	t.Helper()
 	store := memory.NewStore()
 	sn, err := snapshot.Request("snap-1", t0, "")
@@ -55,7 +58,7 @@ func surfaceReader(t *testing.T) *usecases.Reader {
 	if err := sn.Complete(t0, []snapshot.Source{{Kind: snapshot.SourceEcosystem, Repository: "IQVO/ecosystem", Ref: "develop", Commit: "c"}}, snapshot.Stats{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SaveCompleted(context.Background(), sn, surfaceModel()); err != nil {
+	if err := store.SaveCompleted(context.Background(), sn, m); err != nil {
 		t.Fatal(err)
 	}
 	r, err := usecases.NewReader(store, store)
