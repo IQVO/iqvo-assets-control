@@ -19,7 +19,8 @@
     "shots": "node scripts/shots.mjs",
     "gen:types": "openapi-typescript ../apis/openapi.yaml --root-types --root-types-no-schema-prefix -o src/api/types.ts",
     "check:types": "node scripts/check-types.mjs",
-    "perf:graph": "node scripts/graph-perf.mjs"
+    "perf:graph": "node scripts/graph-perf.mjs",
+    "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
     "@asyncapi/parser": "^3.6.6",
