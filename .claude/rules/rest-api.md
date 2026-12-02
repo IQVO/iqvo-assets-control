@@ -30,6 +30,7 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
 - `GET /v1/messages?kind&domain&system&service&channel&q`, `GET /v1/messages/{messageId}?version=` ->
   `ListMessages` (without schemas), `GetMessage` (a CloudEvents type, a message id or a catalog id)
 - `GET /v1/channels`, `GET /v1/channels/{channelId}` -> `ListChannels`, `GetChannel` (id or address)
+- `GET /v1/agent-surfaces?system&domain&kind&authority&q`, `GET /v1/agent-surfaces/{surfaceId}` -> `ListAgentSurfaces`, `GetAgentSurface`
 - `GET /v1/flows`, `GET /v1/flows/{flowId}` -> `ListFlows`, `GetFlow`
 - `GET /v1/entities`, `GET /v1/entities/{entityId}` -> `ListEntities`, `GetEntity`
 - `GET /v1/owners`, `GET /v1/owners/{ownerId}` -> `ListOwners`, `GetOwner`
@@ -43,7 +44,7 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
   successors above). `GET /v1/context-map` without `system` (the fleet map) is not deprecated.
 - `GET /v1/graph?lens&focus&depth&detail&types&provenance&streams` -> `Graph`
 - `GET /v1/context-map` -> `ContextMap` (the fleet map)
-- `GET /v1/findings?severity&code&system` -> `ListFindings`
+- `GET /v1/findings?severity&code&rule&system` -> `ListFindings` (`rule` is an id or a prefix such as `agent-`)
 - `GET /v1/search?q` -> `Search` (best 50)
 
 Every read takes `?snapshot=<id>|latest` (default `latest`) and answers the snapshot it read

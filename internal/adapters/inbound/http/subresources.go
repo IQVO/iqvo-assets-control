@@ -62,7 +62,7 @@ func (h *Handler) subresourceRoutes() map[string]http.HandlerFunc {
 	}, serviceSelf)
 	routes["GET /v1/systems/{systemId}/findings"] = listRoute(h, func(r *http.Request) (usecases.List[fleet.Finding], error) {
 		return svc.SystemFindings(r.Context(), snapshotParam(r), r.PathValue("systemId"), usecases.FindingFilter{
-			Severity: q(r, "severity"), Code: q(r, "code")})
+			Severity: q(r, "severity"), Code: q(r, "code"), Rule: q(r, "rule")})
 	}, nil)
 	routes["GET /v1/domains/{domainId}/systems"] = listRoute(h, func(r *http.Request) (usecases.List[fleet.System], error) {
 		return svc.DomainSystems(r.Context(), snapshotParam(r), r.PathValue("domainId"), usecases.SystemFilter{

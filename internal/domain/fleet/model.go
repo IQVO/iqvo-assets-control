@@ -311,8 +311,11 @@ type Relationship struct {
 
 // Finding is a drift or consistency fact about one resource.
 type Finding struct {
-	ID       string               `json:"id"`
-	Code     string               `json:"code"`
+	ID   string `json:"id"`
+	Code string `json:"code"`
+	// Rule is the kebab-case rule id of an agent-surface governance finding (ADR 0011), such as
+	// agent-surface-no-authority; empty for every other finding. Code is its UPPER_SNAKE form.
+	Rule     string               `json:"rule,omitempty"`
 	Severity string               `json:"severity"`
 	Subject  Ref                  `json:"subject"`
 	System   *Ref                 `json:"system,omitempty"`

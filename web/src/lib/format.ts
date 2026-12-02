@@ -67,6 +67,7 @@ export const TYPE_LABEL: Record<ResourceType | "container", [string, string]> = 
   team: ["Team", "Teams"],
   actor: ["Actor", "Actors"],
   container: ["Container", "Containers"],
+  "agent-surface": ["Agent surface", "Agent surfaces"],
 };
 export const typeLabel = (t: string, many = false) => TYPE_LABEL[t as ResourceType]?.[many ? 1 : 0] ?? t;
 

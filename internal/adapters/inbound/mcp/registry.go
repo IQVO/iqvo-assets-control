@@ -113,8 +113,9 @@ func (d Deps) registerRelationTools(server *mcp.Server) {
 		Meta:        authorityMeta(authorityL1)}, d.getImpact)
 	addTool(server, &mcp.Tool{Name: "list_findings",
 		Description: "List the drift findings of the snapshot (ORPHAN_EVENT, DANGLING_SUBSCRIPTION, UNDECLARED_DEPENDENCY, " +
-			"CATALOG_DRIFT, CATALOG_KIND_MISMATCH, UNOWNED_RESOURCE, ...), most severe first, each with its subject, " +
-			"system, message and evidence. Filters: severity, code, system. An unknown system fails with " +
+			"CATALOG_DRIFT, CATALOG_KIND_MISMATCH, UNOWNED_RESOURCE, ... and the agent-surface governance rules, ADR 0011), most " +
+			"severe first, each with its subject, system, message and evidence (descriptor path and field). Filters: severity, " +
+			"code, system, rule (a rule id or a prefix: agent-, a2a-, context-). An unknown system fails with " +
 			"system-not-found. Read-only.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1)}, d.listFindings)

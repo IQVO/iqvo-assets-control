@@ -35,6 +35,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | Specification documents per system (storage, REST, MCP, viewer pages, CSP nonce) | [ADR 0008](docs/adr/0008-specification-documents.md) |
 | One service per bounded context, its interfaces, and its containers rendered from Helm charts | [ADR 0009](docs/adr/0009-services-and-containers.md) |
 | The estate's agent registry: agent surfaces, `find_capability`, the read-only A2A agent | [ADR 0010](docs/adr/0010-agent-registry.md), [A2A agent](#a2a-agent) |
+| Agent-surface governance findings (no authority, write below L3, too many skills, A2A write without MCP write, MCP without agent), report-only | [ADR 0011](docs/adr/0011-agent-surface-governance-findings.md) |
 | The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
 | Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
 | Packaging record that gates the first release | [docs/before-first-release.md](docs/before-first-release.md) |
@@ -369,6 +370,7 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
 8. [0008 Specification documents per system](docs/adr/0008-specification-documents.md)
 9. [0009 Services and containers](docs/adr/0009-services-and-containers.md)
 10. [0010 The estate's agent registry](docs/adr/0010-agent-registry.md)
+11. [0011 Agent-surface governance findings](docs/adr/0011-agent-surface-governance-findings.md)
 
 ## License
 

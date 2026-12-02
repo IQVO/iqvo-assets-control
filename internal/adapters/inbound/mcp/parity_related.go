@@ -11,7 +11,7 @@ import (
 // relationFilters are the relations list_related answers per parent collection and the filters
 // each takes (the REST sub-collections' query parameters). Every collection answers relationships.
 var relationFilters = map[string]map[string][]string{
-	usecases.CollectionSystems:    {"services": {"kind"}, "findings": {"severity", "code"}},
+	usecases.CollectionSystems:    {"services": {"kind"}, "findings": {"severity", "code", "rule"}},
 	usecases.CollectionDomains:    {"systems": {"scope", "q"}},
 	usecases.CollectionOwners:     {"systems": {}},
 	usecases.CollectionChannels:   {"messages": {"kind"}},
@@ -58,7 +58,7 @@ func relatedCall(in listRelatedInput) (relatedArgs, error) {
 		return a, err
 	}
 	a.f = map[string]string{"kind": strings.TrimSpace(in.Kind), "severity": strings.TrimSpace(in.Severity),
-		"code": strings.TrimSpace(in.Code), "scope": strings.TrimSpace(in.Scope), "q": strings.TrimSpace(in.Q)}
+		"code": strings.TrimSpace(in.Code), "rule": strings.TrimSpace(in.Rule), "scope": strings.TrimSpace(in.Scope), "q": strings.TrimSpace(in.Q)}
 	if err := onlyFilters(a.collection+"/"+a.relation, allowed, a.f); err != nil {
 		return a, err
 	}
@@ -86,7 +86,7 @@ func (d Deps) readRelated(ctx context.Context, a relatedArgs) (relatedPage, erro
 		l, err := r.SystemServices(ctx, a.sel, a.id, usecases.ServiceFilter{Kind: f["kind"]})
 		return relatedList(nil, l, err, a.p)
 	case "systems/findings":
-		l, err := r.SystemFindings(ctx, a.sel, a.id, usecases.FindingFilter{Severity: f["severity"], Code: f["code"]})
+		l, err := r.SystemFindings(ctx, a.sel, a.id, usecases.FindingFilter{Severity: f["severity"], Code: f["code"], Rule: f["rule"]})
 		return relatedList(nil, l, err, a.p)
 	case "domains/systems":
 		l, err := r.DomainSystems(ctx, a.sel, a.id, usecases.SystemFilter{Scope: f["scope"], Q: f["q"]})
