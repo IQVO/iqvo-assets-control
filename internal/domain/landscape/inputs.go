@@ -124,6 +124,15 @@ type RegisteredApplication struct {
 type Registry struct {
 	Domains      []Domain
 	Applications []RegisteredApplication
+	// MCPOnly are the systems that intentionally have an MCP server and no A2A agent (ADR 0011):
+	// they never raise context-mcp-without-agent.
+	MCPOnly []MCPOnly
+}
+
+// MCPOnly is one system exempt from context-mcp-without-agent, with the reason (an ADR) it is.
+type MCPOnly struct {
+	ID     string
+	Reason string
 }
 
 // Bundle is one decoded `system/<version>/` folder (from GitHub or pushed).
