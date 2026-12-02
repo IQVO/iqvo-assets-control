@@ -66,6 +66,7 @@ func Build(l *landscape.Landscape, in landscape.Inputs) Model {
 	m.Findings = b.findings(&m)
 	m.mergeServices()
 	b.buildContainers(&m)
+	b.buildAgentSurfaces(&m)
 	m.backfill()
 	return m
 }

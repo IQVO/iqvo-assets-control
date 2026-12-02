@@ -166,11 +166,13 @@ func betaBundle() landscape.Bundle {
 			}},
 			"asyncapi/asyncapi.yaml": betaSpec(),
 			"mcp/primitives.json": {"tools": []any{
-				landscape.Doc{"name": "get_task", "title": "Get a task", "annotations": landscape.Doc{"readOnlyHint": true}, "_meta": landscape.Doc{"com.warehouse/authority": "L1"}},
+				landscape.Doc{"name": "get_task", "title": "Get a task", "description": "Fetch one task by id.", "annotations": landscape.Doc{"readOnlyHint": true}, "_meta": landscape.Doc{"com.warehouse/authority": "L1"}},
 				landscape.Doc{"name": "close_task", "description": "Close a task. Then more."},
 			}, "resources": []any{landscape.Doc{"uri": "beta://tasks", "name": "tasks"}}, "resourceTemplates": []any{landscape.Doc{"uriTemplate": "beta://tasks/{id}"}},
 				"prompts": []any{landscape.Doc{"name": "triage"}}},
-			"a2a/agent-card.json": {"skills": []any{landscape.Doc{"id": "plan", "name": "Plan work", "tags": []any{"read", "authority:L2"}}}},
+			"mcp/server-card.json": {"name": "beta", "remotes": []any{landscape.Doc{"type": "streamable-http", "url": "http://localhost:8010/api/mcp/beta"}}},
+			"a2a/agent-card.json": {"supportedInterfaces": []any{landscape.Doc{"url": "http://beta-a2a.warehouse-systems.svc.cluster.local:8093/", "protocolBinding": "JSONRPC"}},
+				"skills": []any{landscape.Doc{"id": "plan", "name": "Plan work", "description": "Plan the work of a wave.", "tags": []any{"read", "authority:L2"}}}},
 			landscape.BundleInteractionsFile: {
 				"interactions": []any{
 					landscape.Doc{"id": "create-item", "technology": "rest", "operation": landscape.Doc{"asset": "alpha/openapi", "id": "createItem",

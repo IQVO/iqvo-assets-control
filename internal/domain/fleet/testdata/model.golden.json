@@ -11,6 +11,116 @@
       "name": "planner"
     }
   ],
+  "agentSurfaces": [
+    {
+      "id": "beta:a2a-skill:plan",
+      "name": "plan",
+      "kind": "a2a-skill",
+      "description": "Plan the work of a wave.",
+      "authority": "L2",
+      "release": "1.4.0",
+      "endpoint": "http://beta-a2a.warehouse-systems.svc.cluster.local:8093/",
+      "tags": [
+        "read",
+        "authority:L2"
+      ],
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service"
+      },
+      "interface": "beta-a2a",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/a2a/agent-card.json"
+        }
+      ]
+    },
+    {
+      "id": "beta:mcp-tool:close_task",
+      "name": "close_task",
+      "kind": "mcp-tool",
+      "description": "Close a task. Then more.",
+      "authority": "unknown",
+      "release": "1.4.0",
+      "endpoint": "http://localhost:8010/api/mcp/beta",
+      "tags": [],
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service"
+      },
+      "interface": "beta-mcp",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json"
+        }
+      ]
+    },
+    {
+      "id": "beta:mcp-tool:get_task",
+      "name": "get_task",
+      "kind": "mcp-tool",
+      "description": "Fetch one task by id.",
+      "authority": "L1",
+      "release": "1.4.0",
+      "endpoint": "http://localhost:8010/api/mcp/beta",
+      "tags": [],
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service"
+      },
+      "interface": "beta-mcp",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json"
+        }
+      ]
+    }
+  ],
   "channels": [
     {
       "id": "alphaEvents",

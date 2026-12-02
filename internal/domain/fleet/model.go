@@ -322,10 +322,12 @@ type Finding struct {
 
 // Model is the fleet as of one snapshot.
 type Model struct {
-	Domains       []Domain
-	Systems       []System
-	Services      []Service
-	Containers    []Container
+	Domains    []Domain
+	Systems    []System
+	Services   []Service
+	Containers []Container
+	// AgentSurfaces are the MCP tools and A2A skills of the systems' bundles (ADR 0010).
+	AgentSurfaces []AgentSurface
 	Messages      []Message
 	Channels      []Channel
 	Flows         []Flow

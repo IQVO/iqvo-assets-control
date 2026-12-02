@@ -38,7 +38,8 @@
       "tags": [
         "planning",
         "capacity",
-        "read"
+        "read",
+        "authority:L1"
       ]
     },
     {
@@ -54,7 +55,8 @@
       "tags": [
         "planning",
         "capacity-plan",
-        "write"
+        "write",
+        "authority:L3"
       ]
     }
   ],
