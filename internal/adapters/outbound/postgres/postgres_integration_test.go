@@ -125,6 +125,10 @@ func TestImportRoundTripsThroughPostgres(t *testing.T) {
 	if len(got.Systems) < 40 || slices.Contains(sizes, 0) {
 		t.Fatalf("model sizes (systems, services, messages, channels, flows, owners, entities, relationships, findings) = %v", sizes)
 	}
+	// ADR 0010: the 13 tools and 2 skills of the fixture's warehouse-planning bundle survive the round trip
+	if len(got.AgentSurfaces) != 15 || got.AgentSurfaces[0].Authority == "" {
+		t.Fatalf("agent surfaces = %d, want the 15 of warehouse-planning, each with an authority", len(got.AgentSurfaces))
+	}
 	if g, w := asJSON(t, got), asJSON(t, want); g != w {
 		_ = os.WriteFile(filepath.Join(os.TempDir(), "iac-got.json"), []byte(g), 0o600)
 		_ = os.WriteFile(filepath.Join(os.TempDir(), "iac-want.json"), []byte(w), 0o600)

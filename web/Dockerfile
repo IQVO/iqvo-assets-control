@@ -27,7 +27,7 @@ ENV VITE_BASE=${VITE_BASE}
 RUN npm run build && printf 'ok\n' > dist/healthz
 
 # --- runtime stage ---
-FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS runtime
 # apk upgrade picks up CVE fixes published since the base image was rebuilt;
 # the explicit floors match warehouse-console's runtime stage (trivy HIGHs).
 USER root

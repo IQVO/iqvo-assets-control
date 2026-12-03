@@ -7,7 +7,7 @@
 // relationship is its own line: an EVENT link is dashed and points from the
 // publisher to the consumer; REST / MCP / A2A links are solid and point from
 // the caller to the callee. A pair with event and REST links gets two lines.
-import type { Actor, ContextMap, SystemRelationship, Technology } from "../api/types";
+import type { Actor, ContextMap, DependencyMessage, SystemRelationship, Technology } from "../api/types";
 
 export type LinkKind = Technology | "actor";
 export type Level = 1 | 2 | 3;
@@ -20,6 +20,19 @@ export const LINK_LABEL: Record<LinkKind, string> = {
   a2a: "delegates via A2A",
   actor: "uses",
 };
+/** What one line carries, counted when the snapshot names its messages ("consumes 4 events"). */
+export function linkLabel(kind: LinkKind, n: number): string {
+  if (kind === "actor" || n === 0) return LINK_LABEL[kind];
+  const s = n === 1 ? "" : "s";
+  if (kind === "event") return `consumes ${n} event${s}`;
+  return `${n} ${kind.toUpperCase()} call${s}`;
+}
+
+/** The messages one technology of a relationship carries (events, or the operations called). */
+export function messagesOf(r: Pick<SystemRelationship, "messages"> | undefined, kind: LinkKind): DependencyMessage[] {
+  return kind === "actor" || !r ? [] : r.messages.filter((m) => m.technology === kind);
+}
+
 /** Asynchronous links are dashed; synchronous ones solid. */
 export const isAsync = (k: LinkKind) => k === "event";
 
@@ -69,6 +82,8 @@ export type Edge = {
   label: string;
   /** "X consumes events from Y" etc., for titles and screen readers */
   sentence: string;
+  /** what the line carries (empty for actors and for a dependency no message proves) */
+  messages: DependencyMessage[];
   /** path drawn from the card to the viewed system */
   d: string;
   pill: { x: number; y: number; w: number };
@@ -135,7 +150,8 @@ export function layoutContextMap(map: ContextMap, level: Level, g: Geometry = GE
   const xR = xC + centerW + lane;
   const width = xR + cardW + PAD;
   // every stub ends at the same x (after the widest pill), so the curves keep the cards' order: no crossings
-  const widest = Math.max(0, ...[...left, ...right].flatMap((n) => kindsOf(n).map((k) => pillWidth(LINK_LABEL[k]))));
+  const labelOf = (n: CardNode, k: LinkKind) => linkLabel(k, messagesOf(n.rel, k).length);
+  const widest = Math.max(0, ...[...left, ...right].flatMap((n) => kindsOf(n).map((k) => pillWidth(labelOf(n, k)))));
   const stubLen = Math.min(lane - 40, 14 + widest + 12);
   const height = innerH + PAD * 2;
 
@@ -171,7 +187,7 @@ export function layoutContextMap(map: ContextMap, level: Level, g: Geometry = GE
         const provider = side === "left" ? self : other;
         const toProvider = flowsToProvider(kind);
         const toCenter = side === "left" ? toProvider : !toProvider;
-        const label = LINK_LABEL[kind];
+        const label = labelOf(n, kind);
         const w = pillWidth(label);
         let d: string;
         let pill: Edge["pill"];
@@ -186,7 +202,7 @@ export function layoutContextMap(map: ContextMap, level: Level, g: Geometry = GE
           d = `M${x1},${sy} H${stub} ${curve(stub, sy, xC + centerW, py)}`;
           pill = { x: xR - 14 - w, y: sy - PILL_H / 2, w };
         }
-        edges.push({ key: `${n.key}|${kind}`, card: n.key, kind, toCenter, label, sentence: sentence(kind, dependent, provider), d, pill });
+        edges.push({ key: `${n.key}|${kind}`, card: n.key, kind, toCenter, label, sentence: sentence(kind, dependent, provider), messages: messagesOf(n.rel, kind), d, pill });
       });
     }
   };

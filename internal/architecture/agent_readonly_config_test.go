@@ -13,10 +13,16 @@
 // worker's ports or the bundle store.
 package architecture
 
-// agentSurfaces is every read-only agent surface of the service: the MCP server (no A2A agent here).
+// agentSurfaces is every read-only agent surface of the service: the MCP server and the A2A agent
+// (ADR 0010, read-only: its Reads seam is two of the MCP reads, the write of the MCP surface is not a skill).
 var agentSurfaces = []agentSurface{
 	{name: "mcp", adapterDir: "../adapters/inbound/mcp", cmdDir: "../../cmd/mcp", reads: agentReads, forbidSibling: "/internal/adapters/inbound/a2a"},
+	{name: "a2a", adapterDir: "../adapters/inbound/a2a", cmdDir: "../../cmd/a2a", reads: a2aReads, forbidSibling: "/internal/adapters/inbound/mcp"},
 }
+
+// a2aReads is the exact method set of the A2A adapter's Reads seam (inbound/a2a/server.go): the use cases
+// of find_capability and assess_change_impact, nothing else.
+var a2aReads = []string{"FindCapability", "Impact"}
 
 // agentReads is the exact method set of the MCP adapter's Reads seam (inbound/mcp/tools.go).
 var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "GetSystem", "Impact", "ListChannels",
@@ -26,7 +32,8 @@ var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "G
 	"ListSnapshots", "GetSnapshot", "Diff", "ContextMap", "Graph", "Relationships", "SystemServices", "SystemFindings",
 	"DomainSystems", "OwnerSystems", "ChannelMessages", "MessageVersions", "MessageProducers", "MessageConsumers",
 	"GetSpecification", "ListSpecifications", // the specification reads (inbound/mcp/specifications.go, ADR 0008)
-	"ListContainers", "GetContainer", "ServiceContainers", "ServiceInterfaces"} // the containers (inbound/mcp/containers.go, ADR 0009)
+	"ListContainers", "GetContainer", "ServiceContainers", "ServiceInterfaces", // the containers (inbound/mcp/containers.go, ADR 0009)
+	"ListAgentSurfaces", "FindCapability"} // the agent registry (inbound/mcp/agent_surfaces.go, ADR 0010)
 
 // agentGuardedPackages maps the import-path SUFFIX of each guarded package to its allowlist key.
 var agentGuardedPackages = map[string]string{
@@ -47,6 +54,7 @@ var agentAllowedSelectors = map[string][]string{
 		"PageResources", "PageSnapshots", "CollectionDomains", "CollectionSystems", "CollectionServices",
 		"CollectionMessages", "CollectionChannels", "CollectionFlows", "CollectionEntities", "CollectionOwners",
 		"ContainerFilter", "InterfaceList", "CollectionContainers", // ADR 0009
+		"SurfaceFilter", "CapabilityQuery", "CapabilityMatches", "CollectionAgentSurfaces", // ADR 0010
 		// the ONE write's wiring (ADR 0007): the requester; its method is guarded by agentRepoWriteVerbs
 		"NewSnapshotRequester", "SnapshotRequester"},
 	"ports": {},

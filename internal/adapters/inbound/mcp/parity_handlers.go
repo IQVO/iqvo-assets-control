@@ -17,7 +17,7 @@ var collectionFilters = map[string][]string{
 	usecases.CollectionServices: {"system", "domain", "kind"}, usecases.CollectionContainers: {"system", "service", "kind"},
 	usecases.CollectionMessages: {"kind", "domain", "system", "service", "channel", "q"},
 	usecases.CollectionChannels: {}, usecases.CollectionFlows: {}, usecases.CollectionEntities: {},
-	usecases.CollectionOwners: {}, "findings": {"severity", "code", "system"}, "snapshots": {},
+	usecases.CollectionOwners: {}, "findings": {"severity", "code", "system", "rule"}, "snapshots": {},
 }
 
 func sortedKeys[V any](m map[string]V) []string {
@@ -82,7 +82,7 @@ func (d Deps) listResources(ctx context.Context, in listResourcesInput) (resourc
 		return resourcePage{}, err
 	}
 	f := map[string]string{"domain": in.Domain, "system": in.System, "service": in.Service, "channel": in.Channel,
-		"scope": in.Scope, "kind": in.Kind, "severity": in.Severity, "code": in.Code, "q": in.Q}
+		"scope": in.Scope, "kind": in.Kind, "severity": in.Severity, "code": in.Code, "rule": in.Rule, "q": in.Q}
 	for k, v := range f {
 		f[k] = strings.TrimSpace(v)
 	}
@@ -133,7 +133,7 @@ func (d Deps) readCollection(ctx context.Context, c, sel string, f map[string]st
 		l, err := r.ListOwners(ctx, sel)
 		return listPage(c, l, err, p)
 	case "findings":
-		l, err := r.ListFindings(ctx, sel, usecases.FindingFilter{Severity: f["severity"], Code: f["code"], System: f["system"]})
+		l, err := r.ListFindings(ctx, sel, usecases.FindingFilter{Severity: f["severity"], Code: f["code"], System: f["system"], Rule: f["rule"]})
 		return listPage(c, l, err, p)
 	}
 	return d.snapshotPage(ctx, p)

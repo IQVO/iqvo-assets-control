@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { ContextMap, FlowStep, SystemRelationship } from "../api/types";
-import { CARD_H, defaultLevel, GEOMETRY, isAsync, layoutContextMap, linkKinds, mapWidth, pillWidth, sentence } from "./contextMap";
+import type { ContextMap, DependencyMessage, FlowStep, SystemRelationship } from "../api/types";
+import { CARD_H, defaultLevel, GEOMETRY, isAsync, layoutContextMap, linkKinds, linkLabel, mapWidth, messagesOf, pillWidth, sentence } from "./contextMap";
 import { stepLink, STEP_LINK_LABEL } from "./flow";
 
 const ref = (id: string) => ({ type: "system" as const, id, name: id.replace(/-/g, " ") });
-const rel = (id: string, technologies: SystemRelationship["technologies"]): SystemRelationship => ({ system: ref(id), label: "", technologies, provenance: ["declared"], relationshipIds: [] });
+const rel = (id: string, technologies: SystemRelationship["technologies"], messages: DependencyMessage[] = []): SystemRelationship => ({ system: ref(id), label: "", technologies, provenance: ["declared"], relationshipIds: [], messages });
+const msg = (type: "event" | "command" | "query", name: string, technology: DependencyMessage["technology"]): DependencyMessage => ({ type, id: name, name, technology });
 const map = (over: Partial<ContextMap> = {}): ContextMap =>
   ({
     snapshot: { id: "s", completedAt: "", sources: [] },
@@ -66,6 +67,22 @@ describe("system context map layout (owner rule: the line says how they talk)", 
     expect(defaultLevel(map())).toBe(2);
     const many = Array.from({ length: 9 }, (_, i) => rel(`s${i}`, ["event"]));
     expect(defaultLevel(map({ downstream: many }))).toBe(1);
+  });
+
+  it("counts what each line carries and names it in the line's title", () => {
+    const carried = [msg("event", "SlotRegistered", "event"), msg("event", "SlotRetired", "event"), msg("query", "getSlot", "rest")];
+    const L = layoutContextMap(map({ upstream: [rel("facility-layout", ["event", "rest"], carried)] }), 2);
+    const pair = L.edges.filter((e) => e.card === "out:facility-layout");
+    expect(pair.map((e) => e.label)).toEqual(["consumes 2 events", "1 REST call"]);
+    expect(pair[0].messages.map((m) => m.name)).toEqual(["SlotRegistered", "SlotRetired"]);
+    expect(messagesOf(rel("x", ["mcp"], carried), "mcp")).toEqual([]);
+    expect(messagesOf(undefined, "actor")).toEqual([]);
+    expect(linkLabel("event", 0)).toBe("consumes events");
+    expect(linkLabel("mcp", 3)).toBe("3 MCP calls");
+    expect(linkLabel("actor", 2)).toBe("uses");
+    // the widest counted label still fits its pill
+    expect(pillWidth(linkLabel("event", 99))).toBeLessThanOrEqual(132);
+    expect(pillWidth(linkLabel("event", 99))).toBe(Math.round("consumes 99 events".length * 5.9 + 22));
   });
 
   it("orders the technologies of a relationship", () => {

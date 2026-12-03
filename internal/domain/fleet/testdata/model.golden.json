@@ -11,6 +11,116 @@
       "name": "planner"
     }
   ],
+  "agentSurfaces": [
+    {
+      "id": "beta:a2a-skill:plan",
+      "name": "plan",
+      "kind": "a2a-skill",
+      "description": "Plan the work of a wave.",
+      "authority": "L2",
+      "release": "1.4.0",
+      "endpoint": "http://beta-a2a.warehouse-systems.svc.cluster.local:8093/",
+      "tags": [
+        "read",
+        "authority:L2"
+      ],
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service"
+      },
+      "interface": "beta-a2a",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/a2a/agent-card.json"
+        }
+      ]
+    },
+    {
+      "id": "beta:mcp-tool:close_task",
+      "name": "close_task",
+      "kind": "mcp-tool",
+      "description": "Close a task. Then more.",
+      "authority": "unknown",
+      "release": "1.4.0",
+      "endpoint": "http://localhost:8010/api/mcp/beta",
+      "tags": [],
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service"
+      },
+      "interface": "beta-mcp",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json"
+        }
+      ]
+    },
+    {
+      "id": "beta:mcp-tool:get_task",
+      "name": "get_task",
+      "kind": "mcp-tool",
+      "description": "Fetch one task by id.",
+      "authority": "L1",
+      "release": "1.4.0",
+      "endpoint": "http://localhost:8010/api/mcp/beta",
+      "tags": [],
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "service": {
+        "type": "service",
+        "id": "beta",
+        "version": "0.9.0",
+        "name": "Beta Service"
+      },
+      "interface": "beta-mcp",
+      "domain": {
+        "type": "domain",
+        "id": "wes",
+        "version": "0.1.0",
+        "name": "WES"
+      },
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json"
+        }
+      ]
+    }
+  ],
   "channels": [
     {
       "id": "alphaEvents",
@@ -893,7 +1003,7 @@
         "queries": 2,
         "channels": 2,
         "flows": 1,
-        "findings": 13
+        "findings": 14
       }
     },
     {
@@ -1071,6 +1181,32 @@
           "commit": "ec0",
           "path": "specs/gamma/asyncapi.yaml",
           "note": "gamma declares channel warehouse.alpha.events"
+        }
+      ]
+    },
+    {
+      "id": "fnd-cd9a00e89c8aa1cc",
+      "code": "AGENT_SURFACE_NO_AUTHORITY",
+      "rule": "agent-surface-no-authority",
+      "severity": "warning",
+      "subject": {
+        "type": "agent-surface",
+        "id": "beta:mcp-tool:close_task",
+        "version": "1.4.0",
+        "name": "close_task"
+      },
+      "system": {
+        "type": "system",
+        "id": "beta",
+        "name": "Beta Service"
+      },
+      "message": "mcp-tool close_task of beta declares no authority level (L1 to L4)",
+      "evidence": [
+        {
+          "repository": "IQVO/beta",
+          "commit": "beef",
+          "path": "system/1.4.0/mcp/primitives.json",
+          "field": "/tools/1/_meta/com.warehouse~1authority"
         }
       ]
     },
@@ -6922,6 +7058,22 @@
             "rsh-6141a35cd7f90526",
             "rsh-9032b552a68d31ed",
             "rsh-f2c9ec196a92226b"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            },
+            {
+              "type": "command",
+              "id": "alpha-api-createItem",
+              "version": "0.3.0",
+              "name": "createItem",
+              "technology": "rest"
+            }
           ]
         },
         {
@@ -6940,6 +7092,15 @@
           ],
           "relationshipIds": [
             "rsh-bfd56052faebe522"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            }
           ]
         }
       ],
@@ -7025,6 +7186,22 @@
             "rsh-6141a35cd7f90526",
             "rsh-9032b552a68d31ed",
             "rsh-f2c9ec196a92226b"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            },
+            {
+              "type": "command",
+              "id": "alpha-api-createItem",
+              "version": "0.3.0",
+              "name": "createItem",
+              "technology": "rest"
+            }
           ]
         },
         {
@@ -7042,7 +7219,8 @@
           ],
           "relationshipIds": [
             "rsh-ca03e1383c4c21e8"
-          ]
+          ],
+          "messages": []
         },
         {
           "system": {
@@ -7059,6 +7237,14 @@
           ],
           "relationshipIds": [
             "rsh-fd752e657dcae26c"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+              "name": "WaveReleased",
+              "technology": "event"
+            }
           ]
         }
       ],
@@ -7066,7 +7252,7 @@
       "counts": {
         "sends": 2,
         "receives": 5,
-        "findings": 7
+        "findings": 8
       }
     },
     {
@@ -7103,7 +7289,8 @@
           ],
           "relationshipIds": [
             "rsh-ca03e1383c4c21e8"
-          ]
+          ],
+          "messages": []
         }
       ],
       "counts": {
@@ -7199,6 +7386,15 @@
           ],
           "relationshipIds": [
             "rsh-bfd56052faebe522"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            }
           ]
         }
       ],
@@ -7257,6 +7453,14 @@
           ],
           "relationshipIds": [
             "rsh-fd752e657dcae26c"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+              "name": "WaveReleased",
+              "technology": "event"
+            }
           ]
         }
       ],

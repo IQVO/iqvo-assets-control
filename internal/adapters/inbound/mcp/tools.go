@@ -54,6 +54,9 @@ type Reads interface {
 	GetContainer(ctx context.Context, snapshot, id string) (fleet.Container, error)
 	ServiceContainers(ctx context.Context, snapshot, id string, f usecases.ContainerFilter) (usecases.List[fleet.Container], error)
 	ServiceInterfaces(ctx context.Context, snapshot, id string) (usecases.InterfaceList, error)
+	// the agent registry (agent_surfaces.go, ADR 0010)
+	ListAgentSurfaces(ctx context.Context, snapshot string, f usecases.SurfaceFilter) (usecases.List[fleet.AgentSurface], error)
+	FindCapability(ctx context.Context, snapshot string, q usecases.CapabilityQuery) (usecases.CapabilityMatches, error)
 }
 
 type snapshotInput struct {
@@ -108,6 +111,7 @@ type impactInput struct {
 type findingsInput struct {
 	Severity string `json:"severity,omitempty" jsonschema:"optional: error, warning or info"`
 	Code     string `json:"code,omitempty" jsonschema:"optional: a finding code, e.g. ORPHAN_EVENT or CATALOG_DRIFT"`
+	Rule     string `json:"rule,omitempty" jsonschema:"optional: a rule id or a prefix of one: agent-, a2a- or context- for the agent-surface governance findings (e.g. agent-surface-no-authority)"`
 	System   string `json:"system,omitempty" jsonschema:"optional: only the findings about this system id"`
 	Snapshot string `json:"snapshot,omitempty" jsonschema:"optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import"`
 }

@@ -3,10 +3,12 @@ package appconfig_test
 import (
 	"context"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/IQVO/iqvo-assets-control/config"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/appconfig"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 )
 
 func TestTheCommittedRegistryParses(t *testing.T) {
@@ -102,5 +104,47 @@ func TestParseRejects(t *testing.T) {
 				t.Fatal("accepted")
 			}
 		})
+	}
+}
+
+// ADR 0011: the systems that are MCP-only on purpose are listed, each with the ADR that says why.
+func TestTheCommittedRegistryExemptsTheMCPOnlyContextsWithTheirReason(t *testing.T) {
+	r, err := appconfig.Parse(config.Applications)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, _ := r.Registry(context.Background())
+	got := map[string]string{}
+	for _, e := range reg.MCPOnly {
+		got[e.ID] = e.Reason
+	}
+	if len(got) != 2 || !strings.Contains(got["equipment-emulator"], "ADR 0007") || !strings.Contains(got["payment-provider-simulator"], "ADR 0006") {
+		t.Fatalf("mcpOnly = %v", got)
+	}
+}
+
+func TestParseMCPOnly(t *testing.T) {
+	head := "applications:\n  - id: a\n    kind: agent\n    domain: d\ndomains:\n  - id: d\n    name: D\n"
+	r, err := appconfig.Parse([]byte(head + "agentGovernance:\n  mcpOnly:\n    - id: \" a \"\n      reason: \" ADR 1 \"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, _ := r.Registry(context.Background())
+	if !reflect.DeepEqual(reg.MCPOnly, []landscape.MCPOnly{{ID: "a", Reason: "ADR 1"}}) {
+		t.Fatalf("mcpOnly = %#v", reg.MCPOnly)
+	}
+	for name, body := range map[string]string{
+		"no id":     "agentGovernance:\n  mcpOnly:\n    - reason: r\n",
+		"no reason": "agentGovernance:\n  mcpOnly:\n    - id: a\n",
+		"repeated":  "agentGovernance:\n  mcpOnly:\n    - {id: a, reason: r}\n    - {id: a, reason: s}\n",
+	} {
+		if _, err := appconfig.Parse([]byte(head + body)); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+	if r, err := appconfig.Parse([]byte(head)); err != nil {
+		t.Fatal(err)
+	} else if reg, _ := r.Registry(context.Background()); len(reg.MCPOnly) != 0 {
+		t.Fatalf("no section, no exemption: %v", reg.MCPOnly)
 	}
 }

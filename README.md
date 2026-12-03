@@ -34,6 +34,8 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | The MCP server | [ADR 0005](docs/adr/0005-read-only-mcp-server.md), [ADR 0007](docs/adr/0007-mcp-read-parity-and-snapshot-refresh.md), [MCP server](#mcp-server) |
 | Specification documents per system (storage, REST, MCP, viewer pages, CSP nonce) | [ADR 0008](docs/adr/0008-specification-documents.md) |
 | One service per bounded context, its interfaces, and its containers rendered from Helm charts | [ADR 0009](docs/adr/0009-services-and-containers.md) |
+| The estate's agent registry: agent surfaces, `find_capability`, the read-only A2A agent | [ADR 0010](docs/adr/0010-agent-registry.md), [A2A agent](#a2a-agent) |
+| Agent-surface governance findings (no authority, write below L3, too many skills, A2A write without MCP write, MCP without agent), report-only | [ADR 0011](docs/adr/0011-agent-surface-governance-findings.md) |
 | The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
 | Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
 | Packaging record that gates the first release | [docs/before-first-release.md](docs/before-first-release.md) |
@@ -49,6 +51,7 @@ Hexagonal, enforced by `internal/architecture/architecture_test.go` (`make arch-
 ```
 cmd/api                          wiring: REST server + import worker
 cmd/mcp                          wiring: the read-only MCP server (Streamable HTTP, stateless, :8090)
+cmd/a2a                          wiring: the read-only A2A agent (JSON-RPC over HTTP, stateless, :8093)
 internal/domain/landscape        derivation layer (catalog + specs, bundles, pins): apps, assets, relations
 internal/domain/fleet            the EventCatalog model, lenses, Resources, context map, impact, diff, search
 internal/domain/snapshot         the Snapshot aggregate (pending -> importing -> completed | failed)
@@ -58,14 +61,15 @@ internal/application/ports       SnapshotRepository, ModelReader, SourceFetcher,
 internal/application/usecases    import, push, and every read
 internal/adapters/inbound/http   REST (net/http ServeMux, problem+json)
 internal/adapters/inbound/mcp    MCP tools, resource, prompt and server card (official MCP Go SDK)
+internal/adapters/inbound/a2a    the A2A agent: Agent Card and the two L1 skills (a2a-go v2)
 internal/adapters/outbound/github    ecosystem tarball (catalog front matter streamed), goja catalog, bundles, pins
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
-                                     the READ ONLY pool of cmd/mcp
+                                     the READ ONLY pool of cmd/mcp and cmd/a2a
 internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications and domains, owners included
 web/                             the web UI (React, Vite, sigma.js WebGL graph); src/api/types.ts is GENERATED from apis/openapi.yaml
 apis/                            openapi.yaml (REST v1), mcp/server-card.json
-migrations/                      golang-migrate SQL, run at boot by both binaries
-charts/iqvo-assets-control/      the Helm chart: api, optional mcp, optional web (see Helm chart)
+migrations/                      golang-migrate SQL, run at boot by every binary
+charts/iqvo-assets-control/      the Helm chart: api, optional mcp, a2a, web (see Helm chart)
 ```
 
 A cmd/ binary never imports the in-memory test double (`TestRuntimeBinaryHasNoInMemoryAdapters`).
@@ -97,7 +101,7 @@ producing context, and a type is produced by the owner of the channel it is decl
 (`deploy/compose/edge.conf`).
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.5)
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.6)
 GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
@@ -191,12 +195,39 @@ names another, and calls the same use case as the REST route beside it; lists pa
 | `get_specification` | `system_id`, `kind`, `source?`, `path?`, `snapshot?` | `GetSpecification` (`GET /v1/systems/{id}/specifications/{kind}`; JSON text, capped at 128 KiB) |
 | `list_containers` | `system?`, `service?`, `kind?`, `snapshot?` | `ListContainers` (`GET /v1/containers`, ADR 0009) |
 | `get_container` | `id`, `snapshot?` | `GetContainer` (`GET /v1/containers/{id}`) |
+| `find_capability` | `q`, `kind?`, `max_authority?`, `limit?`, `snapshot?` | `FindCapability` (ranked agent surfaces, ADR 0010) |
+| `list_agent_surfaces` | `context?`, `kind?`, `authority?`, `system?`, `q?`, `limit?`, `cursor?`, `snapshot?` | `ListAgentSurfaces` (`GET /v1/agent-surfaces`, ADR 0010) |
 
 Resource templates `iqvo-assets-control://systems/{systemId}` and `iqvo-assets-control://systems/{systemId}/specifications/{kind}`; prompt `assess_change_impact(target)`.
 Errors use the REST codes (`system-not-found`, `snapshot-not-found`, `invalid-parameter`, ...). The
 registry is pinned by `internal/adapters/inbound/mcp/testdata/tool_registry.golden.json`. No auth, like
 every fleet endpoint; the chart's mcp component is off by default and routed through the Agent Router
 ([MCP deployment](#mcp-deployment)).
+
+## A2A agent
+
+`cmd/a2a` ([ADR 0010](docs/adr/0010-agent-registry.md)) is the registry's read-only Agent2Agent agent (JSON-RPC over
+HTTP, stateless) at `/` and `/a2a` on `:8093`, with `/healthz` and the Agent Card at
+`GET /.well-known/agent-card.json`. Two L1 skills, called with a data part `{"skill": ..., "arguments": {...}}`
+(camelCase arguments, unknown ones refused) and answered with `{skill, data | problem}`:
+
+| Skill | Arguments | Use case |
+|---|---|---|
+| `find_capability` | `q`, `kind?`, `maxAuthority?`, `limit?`, `snapshot?` | `FindCapability`: which MCP tool or A2A skill can do it, at what declared authority, behind which address |
+| `assess_change_impact` | `target` (`<type>:<id>`), `depth?`, `snapshot?` | `Impact`: the dependents of a target, with distance and proof |
+
+It has no write use case, no publisher and no import queue, and reads through a READ ONLY pool. No auth, like
+every fleet endpoint.
+
+### Configuration (`cmd/a2a`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `A2A_ADDR` | `:8093` | A2A listen address |
+| `A2A_AGENT_URL` | (required) | the absolute http(s) URL of the agent's JSON-RPC endpoint, advertised on the Agent Card |
+| `SERVICE_VERSION` | (required) | the Agent Card's version (the chart version) |
+| `DATABASE_URL` | (required) | PostgreSQL, every statement READ ONLY |
+| `MIGRATIONS_DATABASE_URL` | `DATABASE_URL` | the role that runs migrations/ at boot |
 
 ## Web UI
 
@@ -224,7 +255,8 @@ default and warehouse-infra's values switch them on for the REST route.
 Spec: [apis/openapi.yaml](apis/openapi.yaml) (OpenAPI 3.0.3, linted with the fleet REST guideline
 ruleset). Routes: snapshots (list, request, get, diff), system-bundles (push), domains, systems,
 services, messages, channels, flows, entities, owners, resources (the Resources table), graph (lenses),
-context-map, impact, findings, search; every read takes `?snapshot=` (default `latest`).
+context-map, impact, findings, search, agent-surfaces (the MCP tools and A2A skills of the bundles with their
+declared authority, `GET /v1/agent-surfaces`, ADR 0010); every read takes `?snapshot=` (default `latest`).
 Each system's specification documents (OpenAPI, AsyncAPI, MCP server card and primitives, A2A agent card;
 stored per snapshot, content-addressed, checked against the bundle's SHA256SUMS) are
 `GET /v1/systems/{id}/specifications` and `.../specifications/{kind}` ([ADR 0008](docs/adr/0008-specification-documents.md)).
@@ -246,7 +278,7 @@ chart refuses to render without a database. In the cluster `DATABASE_URL`, `MIGR
 warehouse-infra's values set them; the `database.url` literal is for a throwaway cluster. The pod runs
 as a non-root user with a read-only root filesystem, no privilege escalation and no capabilities; the
 termination grace period is 45 s (HTTP drains for 20 s, then the worker's current pass; the chart
-refuses less than 30). The images are `ghcr.io/iqvo/iqvo-assets-control` (one image, both binaries) and
+refuses less than 30). The images are `ghcr.io/iqvo/iqvo-assets-control` (one image, every binary) and
 `ghcr.io/iqvo/iqvo-assets-control-web`; CI tags both `latest`, `<short sha>` and, per release, `v<version>`
 (the release notes name them). The chart's default `image.tag` (empty) is `v` + its `appVersion`, i.e. the
 released image: `ghcr.io/iqvo/iqvo-assets-control:0.1.0` (no `v`) is the Helm chart itself, which the
@@ -257,6 +289,7 @@ deployed; warehouse-infra pins a short-SHA tag instead.
 |---|---|---|---|
 | REST | Kong | `/api/iqvo-assets-control` (prefix stripped) | api `:8080` |
 | MCP | Agent Router | `/api/mcp/iqvo-assets-control` (rewritten to `/mcp`) | mcp `:8090` |
+| A2A | Agent Router | `/api/a2a/iqvo-assets-control` (rewritten to `/`) | a2a `:8093` |
 | Web UI | web gateway (warehouse-infra, outside the chart) | `/assets-control/` | web `:80` -> `:8080` |
 
 `gatewayApi.enabled` needs `gatewayApi.parentRefs` (the Kong Gateway of the cluster). The Kong plugins
@@ -271,6 +304,14 @@ selectors, Kong configuration) run in CI as `helm-lint` and `chart-tests`.
 required by the binary; empty means the chart's `appVersion`. `mcp.route.enabled` adds the Agent Router
 route; no Kong annotation, no credential plugin. The pod's probes are `GET /healthz`. Like every fleet
 MCP server it is read-only (authority L1) and unauthenticated.
+
+### A2A deployment
+
+`a2a.enabled` adds the `cmd/a2a` Deployment and Service `<release>-a2a` (default off). `a2a.agentUrl` is
+`A2A_AGENT_URL` (empty: the release's in-cluster Service address); `a2a.serverVersion` is `SERVICE_VERSION`
+(empty: `appVersion`). `a2a.route.enabled` adds the Agent Router route with `timeouts.request: "0s"`, no Kong
+annotation and `a2a.route.parentRefs` from warehouse-infra's `_platform.yaml` (the chart refuses an enabled
+route without them; it never falls back to Kong's). Read-only and unauthenticated like the MCP server.
 
 ### Web UI deployment
 
@@ -328,6 +369,8 @@ internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full`
 7. [0007 MCP read parity and the snapshot refresh](docs/adr/0007-mcp-read-parity-and-snapshot-refresh.md)
 8. [0008 Specification documents per system](docs/adr/0008-specification-documents.md)
 9. [0009 Services and containers](docs/adr/0009-services-and-containers.md)
+10. [0010 The estate's agent registry](docs/adr/0010-agent-registry.md)
+11. [0011 Agent-surface governance findings](docs/adr/0011-agent-surface-governance-findings.md)
 
 ## License
 

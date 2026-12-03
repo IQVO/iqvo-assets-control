@@ -59,6 +59,9 @@ Decisions behind this model: docs/adr/0001 (bounded context), 0002 (sources and 
 - **Fleet model** is a value built in one pass and persisted with its snapshot; it is never edited,
   so it needs no aggregate boundary of its own. Its pure services over a `fleet.Index`: `Graph`,
   `Resources`, `ContextMapOf`, `ImpactOf`, `Search`, and `DiffOf` between two models.
+- **Agent surface** (resource type `agent-surface`, ADR 0010, migration 0006): one MCP tool or one A2A skill of a
+  system, id `<system>:<kind>:<name>` with kind `mcp-tool|a2a-skill`, read from the bundle descriptors; `authority`
+  is `L1`-`L4` as the descriptor declares it, else `unknown` (never inferred).
 - **Pushed bundle** (`internal/domain/bundle`): a validated, immutable `(application, version)` bundle
   with its sha256; one version is never replaced.
 
@@ -74,6 +77,10 @@ None. The service publishes and consumes no events in v1 (ADR 0001, no Kafka).
 - Fleet (`internal/domain/fleet/findings.go`, ADR 0004): CATALOG_KIND_MISMATCH (once per service),
   CATALOG_DRIFT (once per catalogued system with contracts), UNOWNED_RESOURCE; containers (ADR 0009, warning):
   CHART_RENDER_FAILED, CONTAINER_DRIFT (declared vs derived), INTERFACE_UNSERVED.
+- Agent surfaces (ADR 0011, report-only, warning or info, never fail an import; each carries a kebab-case
+  `rule` beside `code`): `agent-surface-no-authority`, `agent-write-below-l3`, `a2a-too-many-skills`,
+  `a2a-skill-without-mcp-write`, `context-mcp-without-agent` (exemptions: `agentGovernance.mcpOnly` in
+  `config/applications.yaml`).
 
 ## Key use cases (internal/application/usecases)
 

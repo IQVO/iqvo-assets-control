@@ -1,6 +1,6 @@
 # iqvo-assets-control: the api Deployment (REST :8080 + the import worker, which claims queued imports with
 # FOR UPDATE SKIP LOCKED, so more than one replica is safe), an optional read-only mcp Deployment (:8090, Agent
-# Router), an optional web Deployment (the static UI, nginx-unprivileged :8080, served by warehouse-infra's Nginx
+# Router), an optional read-only a2a Deployment (:8093, Agent Router, ADR 0010), an optional web Deployment (the static UI, nginx-unprivileged :8080, served by warehouse-infra's Nginx
 # web gateway at /assets-control/, NEVER through Kong), a ConfigMap (api env), a Secret for the database, and
 # default-off Gateway API routes with their Kong plugins. PostgreSQL is mandatory (ADR 0003: no in-memory store);
 # the chart refuses to render without a database. Nothing here publishes or consumes Kafka (D2).
@@ -99,6 +99,31 @@ mcp:
       request: "0s"
     # warehouse-infra's _platform.yaml supplies the shared agent-router Gateway here (ADR 0015). No fallback to
     # gatewayApi.parentRefs (that is the Kong Gateway: MCP is not Kong's).
+    parentRefs: []
+# The read-only A2A agent (cmd/a2a, ADR 0010): the estate's agent registry answers other agents. Two L1 skills,
+# find_capability and assess_change_impact; no write use case, no publisher, a READ ONLY database pool. Default OFF:
+# warehouse-infra turns it on.
+a2a:
+  enabled: false
+  addr: ":8093"
+  replicaCount: 1
+  # SERVICE_VERSION (the Agent Card's version; cmd/a2a refuses to boot when empty). Empty = the chart's appVersion.
+  serverVersion: ""
+  # A2A_AGENT_URL, the absolute URL the Agent Card advertises (cmd/a2a refuses to boot without one). Empty = this
+  # release's in-cluster Service (http://<fullname>-a2a.<namespace>.svc.cluster.local:8093/); set the Agent Router's
+  # address when clients dial it through the gateway.
+  agentUrl: ""
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  route:
+    enabled: false
+    path: /api/a2a/iqvo-assets-control
+    # Route timeout (HTTPRoute rule timeouts.request). "0s" disables it: Envoy's 15s default would cut long calls.
+    timeouts:
+      request: "0s"
+    # warehouse-infra's _platform.yaml supplies the shared agent-router Gateway here (ADR 0014). No fallback to
+    # gatewayApi.parentRefs (that is the Kong Gateway: A2A is not Kong's).
     parentRefs: []
 # The static web UI (web/Dockerfile: nginx-unprivileged on 8080, uid 101, built with VITE_BASE=/assets-control/).
 # Its own Deployment and ClusterIP Service; NO route in this chart: warehouse-infra's Nginx web gateway proxies

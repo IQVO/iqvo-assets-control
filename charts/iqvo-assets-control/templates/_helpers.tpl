@@ -20,6 +20,11 @@
 {{- printf "%s-mcp" (include "iqvo-assets-control.fullname" .) | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
+{{/* The read-only A2A agent component: <fullname>-a2a (ADR 0010). */}}
+{{- define "iqvo-assets-control.a2aFullname" -}}
+{{- printf "%s-a2a" (include "iqvo-assets-control.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
 {{/* The web UI component: <fullname>-frontend (the web gateway proxies only to *-frontend Services). */}}
 {{- define "iqvo-assets-control.webFullname" -}}
 {{- printf "%s-frontend" (include "iqvo-assets-control.fullname" .) | trunc 63 | trimSuffix "-" }}
@@ -63,6 +68,17 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/* MCP_SERVER_VERSION: mcp.serverVersion, else appVersion (never empty: cmd/mcp refuses an empty one). */}}
 {{- define "iqvo-assets-control.mcpServerVersion" -}}
 {{- .Values.mcp.serverVersion | default .Chart.AppVersion }}
+{{- end }}
+
+{{/* SERVICE_VERSION (the Agent Card's version): a2a.serverVersion, else appVersion (never empty: cmd/a2a refuses an empty one). */}}
+{{- define "iqvo-assets-control.a2aServerVersion" -}}
+{{- .Values.a2a.serverVersion | default .Chart.AppVersion }}
+{{- end }}
+
+{{/* A2A_AGENT_URL: the absolute URL the Agent Card advertises. a2a.agentUrl when set (the Agent Router's address),
+     else this release's in-cluster Service DNS. */}}
+{{- define "iqvo-assets-control.a2aAgentUrl" -}}
+{{- .Values.a2a.agentUrl | default (printf "http://%s.%s.svc.cluster.local:%s/" (include "iqvo-assets-control.a2aFullname" .) .Release.Namespace (include "iqvo-assets-control.port" .Values.a2a.addr)) }}
 {{- end }}
 
 {{- define "iqvo-assets-control.databaseSecretName" -}}

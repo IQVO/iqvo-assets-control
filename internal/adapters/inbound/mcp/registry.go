@@ -4,15 +4,16 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// registerTools adds the tools: the thirteen reads of ADR 0005, the two specification reads of ADR 0008
-// and the six read-parity tools of ADR 0007, each annotated read-only, idempotent, closed-world,
-// authority L1 (the literal inlined per tool so the static authority sensor proves ReadOnlyHint), and
+// registerTools adds the tools: the thirteen reads of ADR 0005, the two specification reads of ADR 0008,
+// the six read-parity tools of ADR 0007 and the two agent-registry reads of ADR 0010, each annotated read-only,
+// idempotent, closed-world, authority L1 (the literal inlined per tool so the static authority sensor proves ReadOnlyHint), and
 // the ONE write, request_snapshot_refresh (L3). TestToolRegistryGolden pins the whole registry.
 func (d Deps) registerTools(server *mcp.Server) {
 	d.registerResourceTools(server)
 	d.registerRelationTools(server)
 	d.registerSpecificationTools(server)
 	d.registerParityTools(server)
+	d.registerAgentSurfaceTools(server)
 	d.registerRefreshTool(server)
 }
 
@@ -112,8 +113,9 @@ func (d Deps) registerRelationTools(server *mcp.Server) {
 		Meta:        authorityMeta(authorityL1)}, d.getImpact)
 	addTool(server, &mcp.Tool{Name: "list_findings",
 		Description: "List the drift findings of the snapshot (ORPHAN_EVENT, DANGLING_SUBSCRIPTION, UNDECLARED_DEPENDENCY, " +
-			"CATALOG_DRIFT, CATALOG_KIND_MISMATCH, UNOWNED_RESOURCE, ...), most severe first, each with its subject, " +
-			"system, message and evidence. Filters: severity, code, system. An unknown system fails with " +
+			"CATALOG_DRIFT, CATALOG_KIND_MISMATCH, UNOWNED_RESOURCE, ... and the agent-surface governance rules, ADR 0011), most " +
+			"severe first, each with its subject, system, message and evidence (descriptor path and field). Filters: severity, " +
+			"code, system, rule (a rule id or a prefix: agent-, a2a-, context-). An unknown system fails with " +
 			"system-not-found. Read-only.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1)}, d.listFindings)

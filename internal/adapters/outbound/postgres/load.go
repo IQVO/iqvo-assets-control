@@ -26,13 +26,15 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 	}
 	// every collection is empty rather than nil, as the import builds it
 	m := &fleet.Model{Domains: []fleet.Domain{}, Systems: []fleet.System{}, Services: []fleet.Service{}, Containers: []fleet.Container{},
-		Messages: []fleet.Message{}, Channels: []fleet.Channel{}, Flows: []fleet.Flow{}, Entities: []fleet.Entity{},
+		AgentSurfaces: []fleet.AgentSurface{},
+		Messages:      []fleet.Message{}, Channels: []fleet.Channel{}, Flows: []fleet.Flow{}, Entities: []fleet.Entity{},
 		Owners: []fleet.Owner{}, Actors: []fleet.Actor{}, Relationships: []fleet.Relationship{}, Findings: []fleet.Finding{}}
 	targets := map[string]func(json.RawMessage) error{
 		rowDomain:    appendDoc(&m.Domains),
 		rowSystem:    appendDoc(&m.Systems),
 		rowService:   appendDoc(&m.Services),
 		rowContainer: appendDoc(&m.Containers),
+		rowSurface:   appendDoc(&m.AgentSurfaces),
 		rowMessage:   appendDoc(&m.Messages),
 		rowChannel:   appendDoc(&m.Channels),
 		rowFlow:      appendDoc(&m.Flows),
@@ -64,6 +66,7 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 		return nil, err
 	}
 	m.EnsureServiceLists()
+	m.LinkDependencyMessages() // also on snapshots stored before the field existed
 	return m, nil
 }
 

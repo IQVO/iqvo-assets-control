@@ -22,6 +22,7 @@ type Index struct {
 	// interfaces maps the id of an interface that is not its service's own id to the service id.
 	interfaces map[string]string
 	containers map[string]*Container
+	surfaces   map[string]*AgentSurface
 }
 
 // NewIndex indexes a model.
@@ -54,6 +55,7 @@ func NewIndex(m *Model) *Index {
 	}
 	ix.interfaces = map[string]string{}
 	ix.containers = indexByID(m.Containers, func(c *Container) string { return c.ID })
+	ix.surfaces = indexByID(m.AgentSurfaces, func(a *AgentSurface) string { return a.ID })
 	for i := range m.Containers {
 		c := &m.Containers[i]
 		ix.refs[c.Ref().Key()], ix.parents[c.Ref().Key()] = c.Ref(), c.Service
@@ -164,6 +166,12 @@ func (ix *Index) Flow(id string) (*Flow, bool)       { f, ok := ix.flows[id]; re
 func (ix *Index) Entity(id string) (*Entity, bool)   { e, ok := ix.entities[id]; return e, ok }
 func (ix *Index) Owner(id string) (*Owner, bool)     { o, ok := ix.owners[id]; return o, ok }
 func (ix *Index) Domain(id string) (*Domain, bool)   { d, ok := ix.domains[id]; return d, ok }
+
+// AgentSurface looks an agent surface up by id.
+func (ix *Index) AgentSurface(id string) (*AgentSurface, bool) {
+	a, ok := ix.surfaces[id]
+	return a, ok
+}
 
 // Container looks a container up by id.
 func (ix *Index) Container(id string) (*Container, bool) { c, ok := ix.containers[id]; return c, ok }

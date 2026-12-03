@@ -87,3 +87,13 @@ applications:
     domain: platform
     purpose: Design-time architecture registry and map of the fleet, built from the ecosystem catalog and the System Assets standard.
     owners: [claudioed]
+
+# Agent-surface governance (ADR 0011). A system that has an MCP server and no A2A agent raises the
+# info finding `context-mcp-without-agent`, unless it is listed here with the ADR that says it is MCP-only
+# on purpose. Add an entry only with such an ADR; the id is the system id.
+agentGovernance:
+  mcpOnly:
+    - id: equipment-emulator
+      reason: "equipment-emulator ADR 0007 (MCP surface for agents): the MCP server lives inside cmd/emulator beside the emulated world, whose state is in its memory; no A2A agent, no sibling calls."
+    - id: payment-provider-simulator
+      reason: "payment-provider-simulator ADR 0006 (MCP surface for test agents): a test double with scenario reads and a token mint; MCP only, no A2A agent."

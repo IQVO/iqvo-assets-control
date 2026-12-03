@@ -61,7 +61,7 @@ func systemFilter(r *http.Request) usecases.SystemFilter {
 }
 
 func findingFilter(r *http.Request) usecases.FindingFilter {
-	return usecases.FindingFilter{Severity: q(r, "severity"), Code: q(r, "code"), System: q(r, "system")}
+	return usecases.FindingFilter{Severity: q(r, "severity"), Code: q(r, "code"), System: q(r, "system"), Rule: q(r, "rule")}
 }
 
 // collectionRoutes are the list and detail routes of every resource collection.
