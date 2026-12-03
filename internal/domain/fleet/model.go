@@ -123,6 +123,16 @@ type SystemRelationship struct {
 	Technologies    []string `json:"technologies"`
 	Provenance      []string `json:"provenance"`
 	RelationshipIDs []string `json:"relationshipIds"`
+	// Messages are what the dependency carries: the events the dependent consumes from the
+	// provider, and the commands and queries it sends the provider (LinkDependencyMessages).
+	Messages []DependencyMessage `json:"messages"`
+}
+
+// DependencyMessage is one message a system dependency carries, with the technology it travels
+// over (one of the dependency's technologies).
+type DependencyMessage struct {
+	Ref
+	Technology string `json:"technology"`
 }
 
 // SystemCounts counts a system's messages and findings.

@@ -20,7 +20,7 @@ describe("system context map", () => {
     expect(rest.every((g) => g.classList.contains("cme--sync"))).toBe(true);
     // every line has a label pill and an arrowhead
     for (const g of [...events, ...rest]) {
-      expect(g.querySelector(".cme__pill text")?.textContent).toMatch(/consumes events|calls via REST/);
+      expect(g.querySelector(".cme__pill text")?.textContent).toMatch(/^(consumes (\d+ )?events?|calls via REST|\d+ REST calls?)$/);
       const line = g.querySelector(".cme__line")!;
       expect(line.getAttribute("marker-end") ?? line.getAttribute("marker-start")).toMatch(/^url\(#/);
     }
@@ -39,6 +39,24 @@ describe("system context map", () => {
     await userEvent.hover(card);
     await waitFor(() => expect(svg.querySelectorAll("g.cme.is-on").length).toBeGreaterThan(0));
     expect(svg.querySelectorAll("g.cme.is-dim").length).toBeGreaterThan(0);
+  });
+});
+
+describe("system events: what a system consumes and publishes", () => {
+  it("lists the consumed events under their publisher, the published ones with their consumers", async () => {
+    renderRoute("/systems/warehouse-planning");
+    const section = await screen.findByRole("region", { name: /^Events/ });
+    const consumes = within(section).getByRole("region", { name: /^Consumes/ });
+    expect(within(consumes).getByRole("link", { name: "Dock Scheduling" })).toBeInTheDocument();
+    expect(within(consumes).getByRole("link", { name: /DockAppointmentBooked/ })).toBeInTheDocument();
+    const publishes = within(section).getByRole("region", { name: /^Publishes/ });
+    await waitFor(() => expect(within(publishes).getAllByText(/consumed by|no consumer/).length).toBeGreaterThan(0));
+  });
+
+  it("the dependency lists name the events each line carries", async () => {
+    renderRoute("/systems/warehouse-planning");
+    const upstream = await screen.findByRole("region", { name: /^Depends on/ });
+    expect(within(upstream).getByRole("link", { name: /DockAppointmentBooked/ })).toBeInTheDocument();
   });
 });
 

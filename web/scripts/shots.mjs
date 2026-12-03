@@ -40,6 +40,7 @@ const ROUTES = [
   ["domain-detail", "/domains/wms"],
   ["systems", "/systems"],
   ["system-detail", "/systems/inventory-storage"],
+  ["system-events", "/systems/warehouse-planning"],
   ["system-resources", "/systems/inventory-storage?tab=resources"],
   ["services", "/services"],
   ["service-detail", "/services/facility-layout"],

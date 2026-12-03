@@ -9,11 +9,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useApi } from "../api/hooks";
-import type { ContextMap as CMap, System, SystemList, SystemRelationship } from "../api/types";
-import { defaultLevel, fitWidth, GEOMETRY, isAsync, layoutContextMap, linkKinds, mapWidth, sentence, type CardNode, type Edge, type Level, type LinkKind } from "../lib/contextMap";
+import type { ContextMap as CMap, DependencyMessage, System, SystemList, SystemRelationship } from "../api/types";
+import { defaultLevel, fitWidth, GEOMETRY, isAsync, layoutContextMap, linkKinds, mapWidth, messagesOf, sentence, type CardNode, type Edge, type Level, type LinkKind } from "../lib/contextMap";
 import { refPath } from "../lib/paths";
 import { IconAgent, IconEntities, IconEvents, IconFindings, IconFit, IconMinus, IconPerson, IconPlus, IconServices } from "./Icons";
-import { ProvChips, RefLink, Seg, TechTag, withSnapshot } from "./ui";
+import { ProvChips, RefChip, RefLink, Seg, TechTag, withSnapshot } from "./ui";
 
 /** prefers-reduced-motion, live. */
 export function useReducedMotion(): boolean {
@@ -144,12 +144,15 @@ function CardBody({ n, s, level, self }: { n: CardNode; s?: System; level: Level
   );
 }
 
+/** The line's sentence plus what it carries, for the hover title. */
+const edgeTitle = (e: Edge) => (e.messages.length ? `${e.sentence}: ${e.messages.map((m) => m.name).join(", ")}` : e.sentence);
+
 function EdgePath({ e, on, dim, still, ids }: { e: Edge; on: boolean; dim: boolean; still: boolean; ids: string }) {
   const cls = `cme cme--${e.kind}${isAsync(e.kind) ? " cme--async" : " cme--sync"}${e.toCenter ? "" : " cme--rev"}${on ? " is-on" : ""}${dim ? " is-dim" : ""}`;
   const marker = `url(#${ids}-${e.kind})`;
   return (
     <g className={cls} data-kind={e.kind}>
-      <title>{e.sentence}</title>
+      <title>{edgeTitle(e)}</title>
       <path d={e.d} className="cme__line" markerEnd={e.toCenter ? marker : undefined} markerStart={e.toCenter ? undefined : marker} />
       {on && !still && !isAsync(e.kind) && (
         <circle r="3.6" className="cme__dot">
@@ -298,7 +301,7 @@ export function ContextMap({ map }: { map: CMap }) {
     const href = n.kind === "system" && n.rel ? refPath(n.rel.system) : undefined;
     const cls = `cmc cmc--${n.kind}${s?.scope === "external" ? " cmc--ext" : ""} cmc--l${level}${nodeDim(n.key) ? " is-dim" : ""}${active === n.key ? " is-on" : ""}`;
     const pos = { left: n.x, top: n.y, width: n.w, height: n.h };
-    const tip = n.kind === "actor" ? `${n.name} (${n.actor!.kind}) uses ${map.system.name}` : `${n.name}: ${L.edges.filter((e) => e.card === n.key).map((e) => e.sentence).join("; ")}`;
+    const tip = n.kind === "actor" ? `${n.name} (${n.actor!.kind}) uses ${map.system.name}` : `${n.name}: ${L.edges.filter((e) => e.card === n.key).map(edgeTitle).join("; ")}`;
     return href ? (
       <a
         key={n.key}
@@ -403,7 +406,7 @@ export function ContextMap({ map }: { map: CMap }) {
   );
 }
 
-/** The relationships as a list: one line in its style per way the two systems talk. */
+/** The relationships as a list: one line in its style per way the two systems talk, with what it carries. */
 export function RelationshipList({ items, empty, side, self }: { items: SystemRelationship[]; empty: string; side: "dependsOn" | "dependedOnBy"; self: string }) {
   if (!items.length) return <p className="muted">{empty}</p>;
   return (
@@ -417,14 +420,38 @@ export function RelationshipList({ items, empty, side, self }: { items: SystemRe
           <ul className="rel__links">
             {linkKinds(r).map((k) => (
               <li key={k}>
-                <LinkSample kind={k} />
-                <TechTag t={k} />
-                <span className="muted">{side === "dependsOn" ? sentence(k, self, r.system.name) : sentence(k, r.system.name, self)}</span>
+                <span className="rel__line">
+                  <LinkSample kind={k} />
+                  <TechTag t={k} />
+                  <span className="muted">{side === "dependsOn" ? sentence(k, self, r.system.name) : sentence(k, r.system.name, self)}</span>
+                </span>
+                <CarriedMessages messages={messagesOf(r, k)} kind={k} />
               </li>
             ))}
           </ul>
         </li>
       ))}
     </ul>
+  );
+}
+
+const CARRIED_MAX = 8;
+
+/** The events (or operations) one line carries, as chips; long lists fold behind "Show all". */
+export function CarriedMessages({ messages, kind }: { messages: DependencyMessage[]; kind: LinkKind }) {
+  const [all, setAll] = useState(false);
+  if (!messages.length) return <span className="rel__msgs muted">{kind === "event" ? "No event named in this snapshot." : "No operation named in this snapshot."}</span>;
+  const shown = all ? messages : messages.slice(0, CARRIED_MAX);
+  return (
+    <span className="rel__msgs chips" aria-label={`${messages.length} ${kind === "event" ? "events" : "operations"}`}>
+      {shown.map((m) => (
+        <RefChip key={`${m.type}:${m.id}`} r={m} />
+      ))}
+      {messages.length > CARRIED_MAX && (
+        <button type="button" className="linkbtn" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${messages.length}`}
+        </button>
+      )}
+    </span>
   );
 }

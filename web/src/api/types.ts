@@ -1305,6 +1305,12 @@ export interface components {
             technologies: components["schemas"]["Technology"][];
             provenance: components["schemas"]["Provenance"][];
             relationshipIds: string[];
+            /** @description What the dependency carries, sorted by technology then name: the events the dependent system consumes from the provider, and the commands and queries it sends the provider. A message is listed only when both its ends name the same technology, one the dependency has; empty when no message proves the dependency. */
+            messages: components["schemas"]["DependencyMessage"][];
+        };
+        /** @description One message a system dependency carries, with the technology it travels over. */
+        DependencyMessage: components["schemas"]["Ref"] & {
+            technology: components["schemas"]["Technology"];
         };
         Standard: {
             /** @enum {string} */
@@ -2102,6 +2108,7 @@ export type Domain = components['schemas']['Domain'];
 export type DomainList = components['schemas']['DomainList'];
 export type Actor = components['schemas']['Actor'];
 export type SystemRelationship = components['schemas']['SystemRelationship'];
+export type DependencyMessage = components['schemas']['DependencyMessage'];
 export type Standard = components['schemas']['Standard'];
 export type System = components['schemas']['System'];
 export type SystemList = components['schemas']['SystemList'];

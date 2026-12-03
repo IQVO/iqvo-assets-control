@@ -1801,6 +1801,39 @@
                 "label": {
                   "type": "string"
                 },
+                "messages": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "technology": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "name",
+                      "technology"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
                 "provenance": {
                   "items": {
                     "type": "string"
@@ -1857,7 +1890,8 @@
                 "label",
                 "technologies",
                 "provenance",
-                "relationshipIds"
+                "relationshipIds",
+                "messages"
               ],
               "type": "object"
             },
@@ -1947,6 +1981,39 @@
                 "label": {
                   "type": "string"
                 },
+                "messages": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "technology": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "name",
+                      "technology"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
                 "provenance": {
                   "items": {
                     "type": "string"
@@ -2003,7 +2070,8 @@
                 "label",
                 "technologies",
                 "provenance",
-                "relationshipIds"
+                "relationshipIds",
+                "messages"
               ],
               "type": "object"
             },
@@ -4571,6 +4639,39 @@
                 "label": {
                   "type": "string"
                 },
+                "messages": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "technology": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "name",
+                      "technology"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
                 "provenance": {
                   "items": {
                     "type": "string"
@@ -4627,7 +4728,8 @@
                 "label",
                 "technologies",
                 "provenance",
-                "relationshipIds"
+                "relationshipIds",
+                "messages"
               ],
               "type": "object"
             },
@@ -4643,6 +4745,39 @@
                 "label": {
                   "type": "string"
                 },
+                "messages": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "technology": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "name",
+                      "technology"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
                 "provenance": {
                   "items": {
                     "type": "string"
@@ -4699,7 +4834,8 @@
                 "label",
                 "technologies",
                 "provenance",
-                "relationshipIds"
+                "relationshipIds",
+                "messages"
               ],
               "type": "object"
             },
@@ -6883,6 +7019,39 @@
                       "label": {
                         "type": "string"
                       },
+                      "messages": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "technology": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "name",
+                            "technology"
+                          ],
+                          "type": "object"
+                        },
+                        "type": [
+                          "null",
+                          "array"
+                        ]
+                      },
                       "provenance": {
                         "items": {
                           "type": "string"
@@ -6939,7 +7108,8 @@
                       "label",
                       "technologies",
                       "provenance",
-                      "relationshipIds"
+                      "relationshipIds",
+                      "messages"
                     ],
                     "type": "object"
                   },
@@ -6955,6 +7125,39 @@
                       "label": {
                         "type": "string"
                       },
+                      "messages": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "technology": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "name",
+                            "technology"
+                          ],
+                          "type": "object"
+                        },
+                        "type": [
+                          "null",
+                          "array"
+                        ]
+                      },
                       "provenance": {
                         "items": {
                           "type": "string"
@@ -7011,7 +7214,8 @@
                       "label",
                       "technologies",
                       "provenance",
-                      "relationshipIds"
+                      "relationshipIds",
+                      "messages"
                     ],
                     "type": "object"
                   },

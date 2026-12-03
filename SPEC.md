@@ -57,7 +57,10 @@ catalog's YAML front matter into the **fleet model** every read answers from:
   (message -> message) and
   `dependsOn` (system -> system, one per technology). One fact found in several sources is ONE relationship whose
   `provenance` lists every source (`catalog`, `declared`, `derived`, `pinned`, in that order) and whose
-  `evidence` lists every file.
+  `evidence` lists every file. A system's `dependsOn` / `dependedOnBy` entries aggregate those per system pair
+  and list the `messages` each carries (the events the dependent consumes from the provider, the commands and
+  queries it sends the provider), derived from the `sends` / `receives` relationships whose ends name the same
+  technology; the loader re-derives them, so snapshots stored before the field have them too.
 
 On top of EventCatalog: **Snapshot** (history and diff), **Provenance** and **Evidence** on every relationship,
 **Finding** (drift) and **Impact**. Graph lenses (`all`, `domains`, `systems`, `services`, `teams`,

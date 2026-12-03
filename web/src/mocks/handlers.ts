@@ -3,6 +3,7 @@
 // real landscape (landscape.ts).
 import { delay, http, HttpResponse } from "msw";
 import type { Snapshot } from "../api/types";
+import { withDependencyMessages } from "./dependencyMessages";
 import { Landscape, ProblemError, type Fixtures } from "./landscape";
 import { specificationBody, specificationRefs } from "./specs";
 
@@ -13,7 +14,8 @@ const problem = (status: number, code: string, title: string, detail?: string) =
 
 type Ctx = { url: URL; params: Record<string, string | readonly string[] | undefined> };
 
-export function createHandlers(fx: Fixtures, opts: { base?: string; scenario?: () => MockScenario } = {}) {
+export function createHandlers(recorded: Fixtures, opts: { base?: string; scenario?: () => MockScenario } = {}) {
+  const fx = withDependencyMessages(recorded); // fixtures recorded before SystemRelationship.messages
   // ADR 0009: a per-interface service id of v1 (`<ctx>-api`) -> the service whose interface it is
   const legacy = new Map(fx.services.flatMap((s) => (s.interfaces ?? []).filter((i) => i.id !== s.id).map((i) => [i.id, s.id] as const)));
   const IFACE_OF_KIND: Record<string, string> = { api: "rest", events: "events", mcp: "mcp", a2a: "a2a", web: "web", worker: "worker" };

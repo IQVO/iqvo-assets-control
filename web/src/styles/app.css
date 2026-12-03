@@ -832,8 +832,32 @@ a.card:focus-visible, a.dcard:focus-visible { outline-offset: 3px; }
 .rels .lsample--a2a { --lc: var(--teal); }
 .rels .lsample--actor, .flowlegend .lsample--actor { --lc: var(--muted); }
 .rel__who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; }
-.rel__links { display: grid; gap: 0.2rem; }
-.rel__links li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.55rem; font-size: 0.8rem; }
+.rel__links { display: grid; gap: 0.45rem; }
+.rel__links > li { display: grid; gap: 0.3rem; }
+.rel__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.55rem; font-size: 0.8rem; }
+/* what a line carries: its events or operations, indented under the line sample */
+.rel__msgs { padding-left: 1.6rem; font-size: 0.8rem; }
+.rel__msgs .linkbtn { font-size: 0.75rem; }
+
+/* system page: the event interface (consumes / publishes) */
+.sysev__title { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.92rem; font-weight: 650; }
+.sysev__title .count, .sysev__who .count { font-family: var(--f-mono); font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+.sysev__list { display: grid; }
+.sysev__row { display: grid; gap: 0.35rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.sysev__row:first-child { border-top: 0; padding-top: 0.1rem; }
+.sysev__who { display: flex; align-items: baseline; gap: 0.4rem; font-weight: 600; }
+.sysev__who .muted { font-weight: 400; font-size: 0.8rem; }
+/* published events: the event chips and their consumers line up in two columns (subgrid) */
+.sysev__list--pub { grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.75rem; }
+.sysev__row--pub { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.sysev__to { display: flex; align-items: baseline; gap: 0.4rem; font-size: 0.8rem; min-width: 0; }
+.sysev__cons { display: flex; flex-wrap: wrap; gap: 0.1rem 0.4rem; min-width: 0; }
+.sysev__row--pub > .chip { justify-self: start; }
+.sysev__arrow { color: var(--muted); }
+@container rpage (max-width: 560px) {
+  .sysev__list--pub { grid-template-columns: minmax(0, 1fr); }
+  .sysev__row--pub { gap: 0.3rem; }
+}
 
 /* message page: the arrow says async (dashed) or sync (solid) */
 .flowarrow .flowarrow__line { fill: none; stroke: var(--l-rest); stroke-width: 1.6; }
