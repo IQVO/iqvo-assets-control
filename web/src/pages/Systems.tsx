@@ -3,9 +3,10 @@ import { useParams, useSearchParams } from "react-router-dom";
 import type { ContainerList } from "../api/containers";
 import { useApi } from "../api/hooks";
 import { containerMix, ContainerGrid } from "../components/C4";
-import type { ContextMap as CMap, DomainList, FlowList, System, SystemList } from "../api/types";
+import type { ContextMap as CMap, DomainList, FlowList, MessageList, System, SystemList } from "../api/types";
 import { ContextMap, RelationshipList } from "../components/ContextMap";
 import { ResourcePage } from "../components/ResourcePage";
+import { consumedCount, consumedEvents, SystemEvents } from "../components/SystemEvents";
 import { SpecTabs } from "../components/spec/SpecTabs";
 import { Async, DomainChip, Empty, Num, PageHeader, Pager, RefChips, RefLink, SLink, SortTh, usePaged, type SortState } from "../components/ui";
 import { repoUrl, SYSTEM_KIND_LABEL } from "../lib/format";
@@ -165,6 +166,7 @@ export default function SystemPage() {
   // ADR 0009: what the system's services run (an API without containers yet answers 404: none shown)
   const cs = useApi<ContainerList>("/v1/containers", { system: id });
   const containers = cs.data?.items ?? [];
+  const published = useApi<MessageList>("/v1/messages", { system: id, kind: "event" });
   return (
     <Async state={s} skeleton="page">
       {(x) => (
@@ -182,8 +184,8 @@ export default function SystemPage() {
             { label: "Containers", value: cs.data ? containers.length : cs.error ? "—" : "…" },
             { label: "Depends on", value: x.dependsOn.length },
             { label: "Depended on by", value: x.dependedOnBy.length },
-            { label: "Sends", value: x.counts.sends },
-            { label: "Receives", value: x.counts.receives },
+            { label: "Events consumed", value: consumedCount(consumedEvents(x)) },
+            { label: "Events published", value: published.data ? published.data.items.length : published.error ? "—" : "…" },
             { label: "Entities", value: x.entities.length },
             { label: "Findings", value: x.counts.findings, to: `/findings?system=${encodeURIComponent(x.id)}`, attn: x.counts.findings > 0 },
           ]}
@@ -214,6 +216,7 @@ export default function SystemPage() {
             { label: "Findings", value: x.counts.findings ? <SLink to={`/findings?system=${encodeURIComponent(x.id)}`}>{x.counts.findings}</SLink> : "0" },
           ]}
         >
+          <SystemEvents system={x} published={published} />
           <section className="section" aria-labelledby="svc-title">
             <h2 className="section-title" id="svc-title">
               Services <span className="count">{x.services.length}</span>

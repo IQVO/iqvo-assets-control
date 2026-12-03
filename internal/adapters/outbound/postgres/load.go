@@ -66,6 +66,7 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 		return nil, err
 	}
 	m.EnsureServiceLists()
+	m.LinkDependencyMessages() // also on snapshots stored before the field existed
 	return m, nil
 }
 

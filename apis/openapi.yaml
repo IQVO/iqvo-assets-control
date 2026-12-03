@@ -2175,7 +2175,7 @@ components:
         name: {type: string}
     SystemRelationship:
       type: object
-      required: [system, label, technologies, provenance, relationshipIds]
+      required: [system, label, technologies, provenance, relationshipIds, messages]
       properties:
         system: {$ref: '#/components/schemas/Ref'}
         label: {type: string, example: calls via REST}
@@ -2188,6 +2188,22 @@ components:
         relationshipIds:
           type: array
           items: {type: string}
+        messages:
+          type: array
+          description: >-
+            What the dependency carries, sorted by technology then name: the events the dependent system
+            consumes from the provider, and the commands and queries it sends the provider. A message is
+            listed only when both its ends name the same technology, one the dependency has; empty when no
+            message proves the dependency.
+          items: {$ref: '#/components/schemas/DependencyMessage'}
+    DependencyMessage:
+      description: One message a system dependency carries, with the technology it travels over.
+      allOf:
+        - {$ref: '#/components/schemas/Ref'}
+        - type: object
+          required: [technology]
+          properties:
+            technology: {$ref: '#/components/schemas/Technology'}
     Standard:
       type: object
       required: [level]

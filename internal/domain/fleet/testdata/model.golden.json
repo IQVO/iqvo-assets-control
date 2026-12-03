@@ -7058,6 +7058,22 @@
             "rsh-6141a35cd7f90526",
             "rsh-9032b552a68d31ed",
             "rsh-f2c9ec196a92226b"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            },
+            {
+              "type": "command",
+              "id": "alpha-api-createItem",
+              "version": "0.3.0",
+              "name": "createItem",
+              "technology": "rest"
+            }
           ]
         },
         {
@@ -7076,6 +7092,15 @@
           ],
           "relationshipIds": [
             "rsh-bfd56052faebe522"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            }
           ]
         }
       ],
@@ -7161,6 +7186,22 @@
             "rsh-6141a35cd7f90526",
             "rsh-9032b552a68d31ed",
             "rsh-f2c9ec196a92226b"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            },
+            {
+              "type": "command",
+              "id": "alpha-api-createItem",
+              "version": "0.3.0",
+              "name": "createItem",
+              "technology": "rest"
+            }
           ]
         },
         {
@@ -7178,7 +7219,8 @@
           ],
           "relationshipIds": [
             "rsh-ca03e1383c4c21e8"
-          ]
+          ],
+          "messages": []
         },
         {
           "system": {
@@ -7195,6 +7237,14 @@
           ],
           "relationshipIds": [
             "rsh-fd752e657dcae26c"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+              "name": "WaveReleased",
+              "technology": "event"
+            }
           ]
         }
       ],
@@ -7239,7 +7289,8 @@
           ],
           "relationshipIds": [
             "rsh-ca03e1383c4c21e8"
-          ]
+          ],
+          "messages": []
         }
       ],
       "counts": {
@@ -7335,6 +7386,15 @@
           ],
           "relationshipIds": [
             "rsh-bfd56052faebe522"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            }
           ]
         }
       ],
@@ -7393,6 +7453,14 @@
           ],
           "relationshipIds": [
             "rsh-fd752e657dcae26c"
+          ],
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+              "name": "WaveReleased",
+              "technology": "event"
+            }
           ]
         }
       ],

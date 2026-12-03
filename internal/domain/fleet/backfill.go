@@ -23,6 +23,7 @@ func (m *Model) backfill() {
 		ix.channelEnds(&m.Channels[i])
 	}
 	m.systemDependencies(ix.systems)
+	m.LinkDependencyMessages()
 	m.counts(ix.services, ix.systems)
 	m.sortLists()
 }
