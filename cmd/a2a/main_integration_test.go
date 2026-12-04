@@ -112,8 +112,14 @@ func assertFindCapability(t *testing.T, client *a2aclient.Client) {
 	if !strings.Contains(text, "warehouse-planning:mcp-tool:publish_capacity_plan (L3)") {
 		t.Fatalf("summary = %q, want the best match and its authority", text)
 	}
+	assertFindCapabilityFilters(t, client)
+}
 
-	env, _ = ask(t, client, "find_capability", map[string]any{"q": "capacity plan", "kind": "a2a-skill"})
+// assertFindCapabilityFilters: kind, maxAuthority and limit are optional; total counts every match; no match
+// is an empty answer (ADR 0010 AC-M1 and the card's skill description).
+func assertFindCapabilityFilters(t *testing.T, client *a2aclient.Client) {
+	t.Helper()
+	env, _ := ask(t, client, "find_capability", map[string]any{"q": "capacity plan", "kind": "a2a-skill"})
 	if env.Problem != nil || len(env.Data.Capability.Matches) != 2 {
 		t.Fatalf("kind a2a-skill = %+v", env)
 	}
@@ -130,7 +136,7 @@ func assertFindCapability(t *testing.T, client *a2aclient.Client) {
 	if c := env.Data.Capability; len(c.Matches) != 3 || c.Total <= 3 {
 		t.Fatalf("limit 3 = %d matches of total %d: total counts every match", len(c.Matches), c.Total)
 	}
-	env, text = ask(t, client, "find_capability", map[string]any{"q": "teleport pallets"})
+	env, text := ask(t, client, "find_capability", map[string]any{"q": "teleport pallets"})
 	if c := env.Data.Capability; env.Problem != nil || c == nil || c.Total != 0 || c.Matches == nil || !strings.Contains(text, "no agent surface matches") {
 		t.Fatalf("no match must be an empty answer, not a problem: %+v %q", env, text)
 	}
