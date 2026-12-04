@@ -1,0 +1,26 @@
+# A journey over the fixture's warehouse-planning flows (ADR 0012), parsed by the real
+# config/journeys parser in the adapter tests: register -> track is proven by the event
+# ShiftPlanCommitted (Workforce Management publishes it, Warehouse Planning handles it); track ->
+# publish is manual (no system tells the publication, the capacity planner and an MCP client send
+# the publish command); publish -> watch is broken (nothing the publication publishes or calls
+# reaches the drift detection, and no one starts it); the publish stage names a flow no snapshot has.
+
+id: capacity-planning
+name: Capacity planning
+summary: A capacity planner registers capacity, the plan tracks labour drift, and the plan is published.
+actor: human:capacity-planner
+outcome: The plan is the committed capacity answer for its site.
+owners: [claudioed]
+stages:
+  - id: register
+    name: Register capacity
+    flows: [capacity-registration]
+  - id: track
+    name: Track labour drift
+    flows: [labour-plan-drift-detection]
+  - id: publish
+    name: Publish the plan
+    flows: [capacity-plan-publication, not-a-flow]
+  - id: watch
+    name: Watch drift again
+    flows: [labour-plan-drift-detection]

@@ -70,6 +70,7 @@ answer against the same file, so a view and the API can only disagree through a 
 | `/channels`, `/channels/:id` | Kafka channels and the messages they transport |
 | `/flows`, `/flows/:id` | Business flows and their steps |
 | `/entities`, `/owners` and `/:id` | Entities; users and teams |
+| `/journeys`, `/journeys/:id` | Journeys ([ADR 0012](../docs/adr/0012-journeys.md)): end-to-end business stories as ordered stages over the flows, each hand-off proven (a system tells the next stage), manual (a person or agent starts it) or broken (no link in the contracts), with the journey's findings |
 | `/impact` | What breaks when a contract changes (`target`, `depth`) |
 | `/findings` | The drift findings of the snapshot, by severity and code |
 | `/snapshots` | History, status, diff between two snapshots |

@@ -284,6 +284,7 @@ func TestDiff(t *testing.T) {
 		Domains: Changes{Added: []string{}, Removed: []string{}, Changed: []string{}}, Systems: Changes{Added: []string{}, Removed: []string{}, Changed: []string{}},
 		Services: Changes{Added: []string{}, Removed: []string{}, Changed: []string{}}, Messages: Changes{Added: []string{}, Removed: []string{}, Changed: []string{}},
 		Channels: Changes{Added: []string{}, Removed: []string{}, Changed: []string{}}, Flows: Changes{Added: []string{}, Removed: []string{}, Changed: []string{}},
+		Journeys:      Changes{Added: []string{}, Removed: []string{}, Changed: []string{}},
 		Relationships: RelationshipChanges{Added: []Relationship{}, Removed: []Relationship{}},
 		Findings:      FindingChanges{Opened: []Finding{}, Resolved: []Finding{}}})
 	to.Systems[0].Summary = "changed"
@@ -292,18 +293,21 @@ func TestDiff(t *testing.T) {
 	to.Messages[0].Version = "9"
 	to.Channels = to.Channels[1:]
 	to.Flows = append(to.Flows, Flow{ID: "f2"})
+	to.Journeys = append(to.Journeys[1:], Journey{ID: "j2"})
+	to.Journeys[0].Summary = "changed"
 	removed := to.Relationships[0]
 	to.Relationships = append(to.Relationships[1:], Relationship{ID: "rsh-new"})
 	resolved := to.Findings[0]
 	to.Findings = append(to.Findings[1:], Finding{ID: "fnd-new"})
 	d := DiffOf(&from, &to)
-	same(t, "changes", []Changes{d.Domains, d.Systems, d.Services, d.Messages, d.Channels, d.Flows}, []Changes{
+	same(t, "changes", []Changes{d.Domains, d.Systems, d.Services, d.Messages, d.Channels, d.Flows, d.Journeys}, []Changes{
 		{Added: []string{}, Removed: []string{"operator-experience"}, Changed: []string{}},
 		{Added: []string{}, Removed: []string{}, Changed: []string{"alpha"}},
 		{Added: []string{"new"}, Removed: []string{}, Changed: []string{}},
 		{Added: []string{}, Removed: []string{}, Changed: []string{"alpha-ItemGhost"}},
 		{Added: []string{}, Removed: []string{"alphaEvents"}, Changed: []string{}},
 		{Added: []string{"f2"}, Removed: []string{}, Changed: []string{}},
+		{Added: []string{"j2"}, Removed: []string{"item-intake"}, Changed: []string{"reverse"}},
 	})
 	same(t, "relationships", []string{d.Relationships.Added[0].ID, d.Relationships.Removed[0].ID}, []string{"rsh-new", removed.ID})
 	same(t, "findings", []string{d.Findings.Opened[0].ID, d.Findings.Resolved[0].ID}, []string{"fnd-new", resolved.ID})

@@ -1,0 +1,49 @@
+id: inbound-to-sellable-stock
+name: Inbound stock to sellable
+summary: >-
+  A seller ships stock to a fulfilment node; the warehouse expects it, receives the truck at the
+  gate and the dock, puts the stock away, and the received quantity becomes sellable.
+actor: human:seller
+outcome: The stock is stowed in the warehouse, the receipt is reported to the seller, and the listing reflects it.
+owners: [claudioed]
+stages:
+  - id: ship-inbound
+    name: Plan and ship the inbound shipment
+    summary: The seller confirms an inbound plan to a node in Seller Inbound and ships the shipment.
+    flows: [inbound-planning, inbound-shipment-dispatch]
+  - id: advise-node
+    name: Advise the node
+    summary: >-
+      Vendor Connectivity exposes the shipped inbound shipment on the Vendor API; the warehouse's
+      Network Fulfillment polls it, resolves the products and registers an ASN in Inbound Receiving.
+    flows: [inbound-shipment-tracking, inbound-shipment-intake]
+  - id: expect-at-dock
+    name: Expect the shipment and book a dock slot
+    summary: >-
+      Inbound Receiving registers the ASN, Dock Scheduling keeps a copy of it, and the dock planner
+      books a dock appointment.
+    flows: [asn-registration, asn-copy-maintenance, appointment-booking]
+  - id: arrive-at-yard
+    name: Check the truck in and bring it to the door
+    summary: >-
+      The gate clerk checks the visit in at Yard Management, Dock Scheduling marks the appointment
+      arrived, hostlers move the trailer to its door and dock operators start the door work.
+    flows: [gate-admission, arrival-tracking, trailer-movement, door-work]
+  - id: receive
+    name: Receive the cartons
+    summary: >-
+      Inbound Receiving starts the dock-to-stock clock at check-in; receiving clerks scan the cartons
+      in and close the receipt.
+    flows: [dock-to-stock-measurement, scan-receiving, receipt-closing]
+  - id: put-away
+    name: Put the stock away
+    summary: >-
+      Inventory Storage books the received lines as stock, links the cartons as containers and the
+      inventory operator stows them into bins.
+    flows: [stock-receipt, container-registration, container-stow]
+  - id: report-and-list
+    name: Report the receipt and make it sellable
+    summary: >-
+      Network Fulfillment reports the receipt on the Vendor API, Seller Inbound records the shipment
+      as received, and Offer Availability updates the listing.
+    flows: [inbound-receipt-return, inbound-receipt, received-stock-listing]

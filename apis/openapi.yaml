@@ -89,6 +89,8 @@ tags:
     description: 'Kafka topics and the messages they transport.'
   - name: flows
     description: 'Business workflows derived from bundles or authored in the catalog.'
+  - name: journeys
+    description: 'End-to-end business stories over the flows (ADR 0012): authored in the registry''s config/journeys, every hand-off between adjacent stages proven from the flows or reported broken.'
   - name: entities
     description: 'Aggregates and entities named by CloudEvents types.'
   - name: owners
@@ -825,6 +827,60 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
+  /v1/journeys:
+    get:
+      operationId: listJourneys
+      summary: "List journeys"
+      description: "Every journey of the snapshot (ADR 0012), in id order: its stages over the flows, the hand-offs between adjacent stages (proven by an event or a call, or broken) and its health."
+      tags: [journeys]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "List journeys."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Link: {$ref: '#/components/headers/NextLink'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JourneyList'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/journeys/{journeyId}:
+    get:
+      operationId: getJourney
+      summary: "Get a journey"
+      description: "One journey of the snapshot. An unknown id is `404 journey-not-found`."
+      tags: [journeys]
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: journeyId
+          in: path
+          required: true
+          description: "The journey id (the file name of config/journeys/<id>.yaml)."
+          schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get a journey."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Journey'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
   /v1/entities:
     get:
       operationId: listEntities
@@ -948,7 +1004,7 @@ paths:
           in: path
           required: true
           description: "The resource type (`message` matches any message kind)."
-          schema: {type: string, enum: [domain, subdomain, system, service, message, event, command, query, channel, flow, entity, user, team, actor]}
+          schema: {type: string, enum: [domain, subdomain, system, service, message, event, command, query, channel, flow, entity, user, team, actor, journey]}
         - name: resourceId
           in: path
           required: true
@@ -2072,7 +2128,7 @@ components:
       enum: [rest, event, mcp, a2a]
     ResourceType:
       type: string
-      enum: [domain, subdomain, system, service, event, command, query, channel, flow, entity, user, team, actor, container, agent-surface]
+      enum: [domain, subdomain, system, service, event, command, query, channel, flow, entity, user, team, actor, container, agent-surface, journey]
     ServiceKind:
       type: string
       description: '`context` is the one service of a bounded context (ADR 0009); the per-interface kinds filter by interface.'
@@ -2130,7 +2186,7 @@ components:
         page: {$ref: '#/components/schemas/PageInfo'}
     DomainCounts:
       type: object
-      required: [systems, services, events, commands, queries, channels, flows, findings]
+      required: [systems, services, events, commands, queries, channels, flows, journeys, findings]
       properties:
         systems: {type: integer}
         services: {type: integer}
@@ -2139,6 +2195,7 @@ components:
         queries: {type: integer}
         channels: {type: integer}
         flows: {type: integer}
+        journeys: {type: integer, description: 'The journeys that run through the domain (one of their flows is in it, ADR 0012).'}
         findings: {type: integer}
     Domain:
       type: object
@@ -2537,10 +2594,15 @@ components:
         "Exception Management handles StockHeld (OpenOrTouchException)", "Receiving clerk calls close a receipt
         on Inbound Receiving"). A derived flow has one step per fact; fan-in and fan-out are in next.
         `system` is the system that performs the step (absent for a person's or an agent's step).
+        `kind` is what the step does, as the flow builder knows it (absent on a step the catalog authors).
       required: [id, title, next]
       properties:
         id: {type: string}
         title: {type: string}
+        kind:
+          type: string
+          description: 'publish (a system publishes an event), handle (a system handles one), call (a system or a client calls an operation), run (a system runs a schedule), actor (a person or an agent calls an operation).'
+          enum: [publish, handle, call, run, actor]
         useCase:
           type: string
           description: The use case(s) the step runs or that publish its message, comma-separated.
@@ -2563,7 +2625,7 @@ components:
     Flow:
       type: object
       description: A business workflow, derived from the bundles' business processes or authored in the catalog.
-      required: [id, name, source, domains, systems, steps, resources, owners]
+      required: [id, name, source, domains, systems, steps, resources, owners, journeys]
       properties:
         self: {type: string, description: 'Absolute path of the resource (on list items).'}
         id: {type: string}
@@ -2579,6 +2641,9 @@ components:
           items: {$ref: '#/components/schemas/FlowStep'}
         resources: {$ref: '#/components/schemas/RefList'}
         owners: {$ref: '#/components/schemas/RefList'}
+        journeys:
+          description: The journeys a stage of which names this flow (ADR 0012).
+          allOf: [{$ref: '#/components/schemas/RefList'}]
     FlowList:
       type: object
       required: [snapshot, items]
@@ -2587,6 +2652,133 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/Flow'}
+        nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
+        page: {$ref: '#/components/schemas/PageInfo'}
+
+    JourneyStage:
+      type: object
+      description: One stage of a journey. `flows` are the flows it names that the snapshot has; `missingFlows` the ids no flow has (a JOURNEY_UNKNOWN_FLOW finding each); `systems` the systems of its flows.
+      required: [id, name, flows, missingFlows, systems]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        summary: {type: string}
+        flows: {$ref: '#/components/schemas/RefList'}
+        missingFlows:
+          type: array
+          items: {type: string}
+        systems: {$ref: '#/components/schemas/RefList'}
+    JourneyProof:
+      type: object
+      description: >-
+        One message that carries the work from a stage to the next: an event a step of the first stage publishes
+        and a step of the next handles (technology event), or an operation a system of the first stage calls on a
+        provider that performs a step of the next (technology rest, mcp or a2a).
+      required: [message, technology, from, to]
+      properties:
+        message: {$ref: '#/components/schemas/Ref'}
+        technology: {$ref: '#/components/schemas/Technology'}
+        from:
+          type: object
+          description: The system that publishes or calls, and its flow in the first stage.
+          required: [system, flow]
+          properties:
+            system: {$ref: '#/components/schemas/Ref'}
+            flow: {$ref: '#/components/schemas/Ref'}
+        to:
+          type: object
+          description: The system that handles the event or serves the operation, and its flow in the next stage.
+          required: [system, flow]
+          properties:
+            system: {$ref: '#/components/schemas/Ref'}
+            flow: {$ref: '#/components/schemas/Ref'}
+    JourneyStarter:
+      type: object
+      description: >-
+        A person or an agent who starts work of a stage: an actor step of one of the stage's flows sends a command to
+        a system that performs a step of the same stage.
+      required: [actor, message, technology, system, flow]
+      properties:
+        actor:
+          type: object
+          required: [kind, name]
+          properties:
+            kind: {type: string, enum: [human, agent]}
+            name: {type: string}
+        message: {$ref: '#/components/schemas/Ref'}
+        technology: {type: string, enum: [rest, mcp, a2a]}
+        system: {$ref: '#/components/schemas/Ref'}
+        flow: {$ref: '#/components/schemas/Ref'}
+    JourneyHandoff:
+      type: object
+      description: >-
+        The passage between two adjacent stages, computed and never authored. `proven`: a system tells the next stage
+        (its proofs). `manual`: no system does, but a person or an agent starts the next stage (its starters). `broken`:
+        neither shows (a JOURNEY_BROKEN_HANDOFF finding).
+      required: [fromStage, toStage, status, proofs, starters]
+      properties:
+        fromStage: {type: string}
+        toStage: {type: string}
+        status: {type: string, enum: [proven, manual, broken]}
+        proofs:
+          type: array
+          items: {$ref: '#/components/schemas/JourneyProof'}
+        starters:
+          type: array
+          description: Who starts work of the next stage, listed whatever the status.
+          items: {$ref: '#/components/schemas/JourneyStarter'}
+    JourneyHealth:
+      type: object
+      description: What a journey is made of and how much of it the flows prove.
+      required: [stages, flows, missingFlows, handoffs, proven, manual, broken]
+      properties:
+        stages: {type: integer}
+        flows: {type: integer, description: 'Distinct flows of the snapshot its stages name.'}
+        missingFlows: {type: integer}
+        handoffs: {type: integer}
+        proven: {type: integer}
+        manual: {type: integer}
+        broken: {type: integer}
+    Journey:
+      type: object
+      description: >-
+        An end-to-end business story (ADR 0012) told as ordered stages over existing flows. The story is authored in
+        the registry's own config (`source: config`, `path: config/journeys/<id>.yaml`); its hand-offs are proven from
+        the flows of the snapshot. `domains` and `systems` are the union of its flows'.
+      required: [id, name, source, path, owners, domains, systems, stages, handoffs, health]
+      properties:
+        self: {type: string, description: 'Absolute path of the resource (on list items).'}
+        id: {type: string}
+        name: {type: string}
+        summary: {type: string}
+        source: {type: string, enum: [config]}
+        path: {type: string}
+        actor:
+          type: object
+          description: Who starts the journey.
+          required: [kind, name]
+          properties:
+            kind: {type: string, enum: [human, agent, system]}
+            name: {type: string}
+        outcome: {type: string}
+        owners: {$ref: '#/components/schemas/RefList'}
+        domains: {$ref: '#/components/schemas/RefList'}
+        systems: {$ref: '#/components/schemas/RefList'}
+        stages:
+          type: array
+          items: {$ref: '#/components/schemas/JourneyStage'}
+        handoffs:
+          type: array
+          items: {$ref: '#/components/schemas/JourneyHandoff'}
+        health: {$ref: '#/components/schemas/JourneyHealth'}
+    JourneyList:
+      type: object
+      required: [snapshot, items]
+      properties:
+        snapshot: {$ref: '#/components/schemas/SnapshotRef'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Journey'}
         nextCursor: {type: string, description: 'The cursor of the next page (paged answers only; absent on the last page).'}
         page: {$ref: '#/components/schemas/PageInfo'}
 
@@ -2640,12 +2832,14 @@ components:
         resource: {$ref: '#/components/schemas/Ref'}
         relationship:
           type: string
+          description: '`Includes` (a journey and the flows its stages name) and `Part of journey` (a flow and the journeys it is in) come from the journeys (ADR 0012).'
           enum: [Produces, Consumes, Produces & consumes, Transports, Appears in, Triggers, Triggered by, Contains,
-            Contained in, Owns, Owned by, Depends on, Depended on by, Runs, Run by]
+            Contained in, Owns, Owned by, Depends on, Depended on by, Runs, Run by, Includes, Part of journey]
         direction: {type: string, enum: [inbound, outbound]}
         provenance:
           type: array
-          items: {$ref: '#/components/schemas/Provenance'}
+          description: 'A relationship''s provenances; `config` marks a journey row (the registry''s own config/journeys, ADR 0012).'
+          items: {type: string, enum: [catalog, declared, derived, pinned, config]}
         relationshipId: {type: string}
     ResourcesTable:
       type: object
@@ -2792,7 +2986,7 @@ components:
           items: {type: string}
     SnapshotDiff:
       type: object
-      required: [from, to, domains, systems, services, messages, channels, flows, relationships, findings]
+      required: [from, to, domains, systems, services, messages, channels, flows, journeys, relationships, findings]
       properties:
         from: {$ref: '#/components/schemas/SnapshotRef'}
         to: {$ref: '#/components/schemas/SnapshotRef'}
@@ -2802,6 +2996,7 @@ components:
         messages: {$ref: '#/components/schemas/Changes'}
         channels: {$ref: '#/components/schemas/Changes'}
         flows: {$ref: '#/components/schemas/Changes'}
+        journeys: {$ref: '#/components/schemas/Changes'}
         relationships:
           type: object
           required: [added, removed]

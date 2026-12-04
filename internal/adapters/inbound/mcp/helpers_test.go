@@ -17,6 +17,7 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 	"github.com/IQVO/iqvo-assets-control/internal/domain/snapshot"
 	"github.com/IQVO/iqvo-assets-control/internal/testkit/fakegithub"
 )
@@ -36,12 +37,19 @@ type world struct {
 
 func newWorld(t *testing.T) world {
 	t.Helper()
+	return newWorldWith(t, nil)
+}
+
+// newWorldWith is newWorld over a registry that also carries journeys (ADR 0012).
+func newWorldWith(t *testing.T, journeys []landscape.Journey) world {
+	t.Helper()
 	fake := fakegithub.New(fakegithub.Dir())
 	t.Cleanup(fake.Close)
 	reg, err := appconfig.Parse(config.Applications)
 	if err != nil {
 		t.Fatal(err)
 	}
+	reg = reg.WithJourneys(journeys)
 	store := memory.NewStore()
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
 		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg,

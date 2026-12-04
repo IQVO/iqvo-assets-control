@@ -127,6 +127,34 @@ type Registry struct {
 	// MCPOnly are the systems that intentionally have an MCP server and no A2A agent (ADR 0011):
 	// they never raise context-mcp-without-agent.
 	MCPOnly []MCPOnly
+	// Journeys are the end-to-end business stories of config/journeys/<id>.yaml (ADR 0012): the
+	// registry's own editorial config, released with it. Their hand-offs are never authored;
+	// the fleet model proves them from the flows.
+	Journeys []Journey
+}
+
+// Journey is one authored journey: an ordered list of stages, each naming the flows (derived
+// process ids) it is made of.
+type Journey struct {
+	ID      string
+	Name    string
+	Summary string
+	// Actor is who starts the journey: human:<role>, agent:<name> or system:<id> ("" when none).
+	Actor   string
+	Outcome string
+	// Owners are the catalog's user or team ids.
+	Owners []string
+	// Path is the file the journey was read from (config/journeys/<id>.yaml).
+	Path   string
+	Stages []JourneyStage
+}
+
+// JourneyStage is one stage of a journey.
+type JourneyStage struct {
+	ID      string
+	Name    string
+	Summary string
+	Flows   []string
 }
 
 // MCPOnly is one system exempt from context-mcp-without-agent, with the reason (an ADR) it is.

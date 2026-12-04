@@ -47,6 +47,10 @@ catalog's YAML front matter into the **fleet model** every read answers from:
   operation is a query when its method is GET, HEAD or OPTIONS and a command otherwise; an MCP tool or A2A skill
   is a query when read-only. `catalogKind` keeps the catalog's kind when it differs.
 - **Channel**: a Kafka topic (address, stream `events` | `analytics`, owner system) and the messages it transports.
+- **Journey** (ADR 0012): an end-to-end business story authored in `config/journeys/<id>.yaml` (the registry's
+  own config, released with it): ordered stages naming flows; every hand-off between adjacent stages is proven
+  from the flows (an event one stage publishes and the next handles, or an operation one stage calls on a
+  provider working in the next) or reported broken, with a health summary. Every flow lists its journeys.
 - **Flow**: a business workflow of steps, derived from the bundles: interactions and subscriptions grouped by
   `business.process`, chained by their triggers.
 - **Entity**: `<system>.<entity>` from the CloudEvents type's entity segment. **Owner**: a user or team of the
@@ -96,6 +100,9 @@ Agent surfaces (`internal/domain/fleet/agent_findings*.go`, ADR 0011, report-onl
 `A2A_TOO_MANY_SKILLS` (warning), `A2A_SKILL_WITHOUT_MCP_WRITE` (warning, info on an undeclared name pairing),
 `CONTEXT_MCP_WITHOUT_AGENT` (info; `agentGovernance.mcpOnly` in `config/applications.yaml` exempts the MCP-only contexts).
 Filter by `rule` (an id or a prefix: `agent-`, `a2a-`, `context-`) on REST and MCP.
+Journeys (`internal/domain/fleet/journeys.go`, ADR 0012, warning): `JOURNEY_UNKNOWN_FLOW` (a stage names a flow
+the snapshot lacks), `JOURNEY_BROKEN_HANDOFF` (no proof between two adjacent stages). A structurally invalid
+journey file is not a finding: it fails the parser's unit test and refuses the boot.
 
 ## Process
 
@@ -106,12 +113,13 @@ when no import is active and the newest completed snapshot is older than `IMPORT
 exists; a failed import is retried after a 15-minute backoff), then runs every queued import (claim with
 `FOR UPDATE SKIP LOCKED`, so several replicas are safe; one import at a time; a 15-minute timeout per import).
 SIGTERM drains HTTP for at most 20 s, then waits for the worker's current pass. `/healthz` is liveness,
-`/readyz` pings the pool.
+`/readyz` pings the pool. It also parses the embedded `config/applications.yaml` and `config/journeys/*.yaml`
+(ADR 0012) and refuses to boot on an invalid file.
 
 `cmd/mcp`: load the configuration (refuses to boot without `MCP_SERVER_VERSION` or `DATABASE_URL`), run the
 migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mcp` and `/` with `/healthz` and
-`GET /.well-known/mcp-server-card`. Thirteen tools, one resource template
-(`iqvo-assets-control://systems/{systemId}`) and one prompt (`assess_change_impact`); the table is in `README.md`.
+`GET /.well-known/mcp-server-card`. Twenty-eight tools, resource templates
+(`iqvo-assets-control://systems/{systemId}`, `.../specifications/{kind}`) and one prompt (`assess_change_impact`); the table is in `README.md`.
 
 | Variable (`cmd/api`) | Default | Meaning |
 | --- | --- | --- |
@@ -136,7 +144,7 @@ migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mc
 ## Surfaces
 
 - **REST v1** (`apis/openapi.yaml`, OpenAPI 3.0.3): snapshots (list, request, get, diff), system-bundles (push),
-  domains, systems, services, messages, channels, flows, entities, owners, resources, graph (lenses),
+  domains, systems, services, messages, channels, flows, journeys, entities, owners, resources, graph (lenses),
   context-map, impact, findings, search. RFC 9457 problems; `Idempotency-Key` on both POSTs. Kong serves it at
   `/api/iqvo-assets-control`. The route -> use case table is `.claude/rules/rest-api.md`. Resource model
   (ADR 0006): sub-resources under `/v1/{collection}/{id}` (relationships, impact, context-map and the

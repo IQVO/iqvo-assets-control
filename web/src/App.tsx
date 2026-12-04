@@ -10,6 +10,7 @@ import DomainPage, { DomainsIndex } from "./pages/Domains";
 import Findings from "./pages/Findings";
 import { FlowPage, FlowsIndex } from "./pages/Flows";
 import ImpactPage from "./pages/Impact";
+import { JourneyPage, JourneysIndex } from "./pages/Journeys";
 import MessagePage, { MessagesIndex } from "./pages/Messages";
 import Overview from "./pages/Overview";
 import ServicePage, { ServicesIndex } from "./pages/Services";
@@ -75,6 +76,8 @@ export const routes: RouteObject[] = [
           { path: "entities/:id", element: <EntityPage /> },
           { path: "owners", element: <OwnersIndex /> },
           { path: "owners/:id", element: <OwnerPage /> },
+          { path: "journeys", element: <JourneysIndex /> },
+          { path: "journeys/:journeyId", element: <JourneyPage /> },
           { path: "impact", element: <ImpactPage /> },
           { path: "event-storming", element: <Suspense fallback={<Loading label="Loading the wall" kind="map" />}><EventStormingIndex /></Suspense> },
           { path: "event-storming/stories/:id", element: <Suspense fallback={<Loading label="Loading the story" kind="page" />}><EventStormingStory /></Suspense> },

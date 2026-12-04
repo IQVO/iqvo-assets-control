@@ -12,7 +12,7 @@ import { Async, Empty, Pager, ProvChips, RefLink, Seg, SLink, SortTh, TypeBadge,
 
 type Dir = "all" | "inbound" | "outbound";
 type Key = "name" | "type" | "relationship" | "version";
-const TYPE_ORDER = ["domain", "subdomain", "system", "service", "container", "event", "command", "query", "channel", "flow", "entity", "user", "team", "actor"];
+const TYPE_ORDER = ["domain", "subdomain", "system", "service", "container", "event", "command", "query", "channel", "journey", "flow", "entity", "user", "team", "actor"];
 
 export function filterRows(rows: ResourcesRow[], f: { dir: Dir; types: string[]; q: string }, sort: SortState<Key>): ResourcesRow[] {
   const q = f.q.trim().toLowerCase();
@@ -128,7 +128,7 @@ function Rows({ table }: { table: Table }) {
                     <ProvChips ps={r.provenance} />
                   </td>
                   <td className="nowrap right">
-                    {refPath(r.resource) && r.resource.type !== "flow" && r.resource.type !== "entity" && (
+                    {refPath(r.resource) && r.resource.type !== "flow" && r.resource.type !== "journey" && r.resource.type !== "entity" && (
                       <SLink className="rowlink" to={graphPath(`${r.resource.type}:${r.resource.id}`, lensFor(r.resource.type))} aria-label={`${r.resource.name} in the architecture graph`}>
                         graph
                       </SLink>

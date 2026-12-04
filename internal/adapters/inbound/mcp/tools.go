@@ -57,6 +57,9 @@ type Reads interface {
 	// the agent registry (agent_surfaces.go, ADR 0010)
 	ListAgentSurfaces(ctx context.Context, snapshot string, f usecases.SurfaceFilter) (usecases.List[fleet.AgentSurface], error)
 	FindCapability(ctx context.Context, snapshot string, q usecases.CapabilityQuery) (usecases.CapabilityMatches, error)
+	// the journeys (journeys.go, ADR 0012)
+	ListJourneys(ctx context.Context, snapshot string) (usecases.List[fleet.Journey], error)
+	GetJourney(ctx context.Context, snapshot, id string) (fleet.Journey, error)
 }
 
 type snapshotInput struct {

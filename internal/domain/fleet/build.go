@@ -34,7 +34,9 @@ type builder struct {
 	actors     map[string]*Actor
 	rels       map[string]*Relationship
 	flows      []Flow
-	appKinds   map[string]string
+	// flowFacts are, per flow id, what the builder knew of each step a journey proves with.
+	flowFacts map[string]map[string]stepFact
+	appKinds  map[string]string
 	// relMessages maps a landscape relation id to the message it is about ("" when none).
 	relMessages map[string]string
 	// specs are the specification documents of the systems (ADR 0008).
@@ -48,7 +50,7 @@ func Build(l *landscape.Landscape, in landscape.Inputs) Model {
 		services: map[string]*Service{}, messages: map[string]*Message{}, events: map[string][]*Message{}, catalogIDs: map[string]string{},
 		channels: map[string]*Channel{}, channelIDs: map[string]string{}, entities: map[string]*Entity{},
 		owners: map[string]*Owner{}, actors: map[string]*Actor{}, rels: map[string]*Relationship{},
-		appKinds: map[string]string{}, relMessages: map[string]string{}}
+		appKinds: map[string]string{}, relMessages: map[string]string{}, flowFacts: map[string]map[string]stepFact{}}
 	b.buildOwners()
 	b.buildDomains()
 	b.buildSystems()
@@ -67,6 +69,7 @@ func Build(l *landscape.Landscape, in landscape.Inputs) Model {
 	m.mergeServices()
 	b.buildContainers(&m)
 	b.buildAgentSurfaces(&m)
+	b.buildJourneys(&m)
 	m.backfill()
 	return m
 }

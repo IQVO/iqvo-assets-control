@@ -15,6 +15,7 @@ const BASE: Record<string, string> = {
   query: "/queries",
   channel: "/channels",
   flow: "/flows",
+  journey: "/journeys",
   entity: "/entities",
   user: "/owners",
   team: "/owners",

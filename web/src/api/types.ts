@@ -493,6 +493,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/journeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List journeys
+         * @description Every journey of the snapshot (ADR 0012), in id order: its stages over the flows, the hand-offs between adjacent stages (proven by an event or a call, or broken) and its health.
+         */
+        get: operations["listJourneys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/journeys/{journeyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a journey
+         * @description One journey of the snapshot. An unknown id is `404 journey-not-found`.
+         */
+        get: operations["getJourney"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/entities": {
         parameters: {
             query?: never;
@@ -1212,7 +1252,7 @@ export interface components {
         /** @enum {string} */
         Technology: "rest" | "event" | "mcp" | "a2a";
         /** @enum {string} */
-        ResourceType: "domain" | "subdomain" | "system" | "service" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor" | "container" | "agent-surface";
+        ResourceType: "domain" | "subdomain" | "system" | "service" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor" | "container" | "agent-surface" | "journey";
         /**
          * @description `context` is the one service of a bounded context (ADR 0009); the per-interface kinds filter by interface.
          * @enum {string}
@@ -1268,6 +1308,8 @@ export interface components {
             queries: number;
             channels: number;
             flows: number;
+            /** @description The journeys that run through the domain (one of their flows is in it, ADR 0012). */
+            journeys: number;
             findings: number;
         };
         /** @description A business boundary; a subdomain carries its `parent`. */
@@ -1578,10 +1620,15 @@ export interface components {
             nextCursor?: string;
             page?: components["schemas"]["PageInfo"];
         };
-        /** @description One step of a flow, titled in business language ("Exception Management publishes ExceptionOpened", "Exception Management handles StockHeld (OpenOrTouchException)", "Receiving clerk calls close a receipt on Inbound Receiving"). A derived flow has one step per fact; fan-in and fan-out are in next. `system` is the system that performs the step (absent for a person's or an agent's step). */
+        /** @description One step of a flow, titled in business language ("Exception Management publishes ExceptionOpened", "Exception Management handles StockHeld (OpenOrTouchException)", "Receiving clerk calls close a receipt on Inbound Receiving"). A derived flow has one step per fact; fan-in and fan-out are in next. `system` is the system that performs the step (absent for a person's or an agent's step). `kind` is what the step does, as the flow builder knows it (absent on a step the catalog authors). */
         FlowStep: {
             id: string;
             title: string;
+            /**
+             * @description publish (a system publishes an event), handle (a system handles one), call (a system or a client calls an operation), run (a system runs a schedule), actor (a person or an agent calls an operation).
+             * @enum {string}
+             */
+            kind?: "publish" | "handle" | "call" | "run" | "actor";
             /** @description The use case(s) the step runs or that publish its message, comma-separated. */
             useCase?: string;
             system?: components["schemas"]["Ref"];
@@ -1612,10 +1659,101 @@ export interface components {
             steps: components["schemas"]["FlowStep"][];
             resources: components["schemas"]["RefList"];
             owners: components["schemas"]["RefList"];
+            /** @description The journeys a stage of which names this flow (ADR 0012). */
+            journeys: components["schemas"]["RefList"];
         };
         FlowList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Flow"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
+        };
+        /** @description One stage of a journey. `flows` are the flows it names that the snapshot has; `missingFlows` the ids no flow has (a JOURNEY_UNKNOWN_FLOW finding each); `systems` the systems of its flows. */
+        JourneyStage: {
+            id: string;
+            name: string;
+            summary?: string;
+            flows: components["schemas"]["RefList"];
+            missingFlows: string[];
+            systems: components["schemas"]["RefList"];
+        };
+        /** @description One message that carries the work from a stage to the next: an event a step of the first stage publishes and a step of the next handles (technology event), or an operation a system of the first stage calls on a provider that performs a step of the next (technology rest, mcp or a2a). */
+        JourneyProof: {
+            message: components["schemas"]["Ref"];
+            technology: components["schemas"]["Technology"];
+            /** @description The system that publishes or calls, and its flow in the first stage. */
+            from: {
+                system: components["schemas"]["Ref"];
+                flow: components["schemas"]["Ref"];
+            };
+            /** @description The system that handles the event or serves the operation, and its flow in the next stage. */
+            to: {
+                system: components["schemas"]["Ref"];
+                flow: components["schemas"]["Ref"];
+            };
+        };
+        /** @description A person or an agent who starts work of a stage: an actor step of one of the stage's flows sends a command to a system that performs a step of the same stage. */
+        JourneyStarter: {
+            actor: {
+                /** @enum {string} */
+                kind: "human" | "agent";
+                name: string;
+            };
+            message: components["schemas"]["Ref"];
+            /** @enum {string} */
+            technology: "rest" | "mcp" | "a2a";
+            system: components["schemas"]["Ref"];
+            flow: components["schemas"]["Ref"];
+        };
+        /** @description The passage between two adjacent stages, computed and never authored. `proven`: a system tells the next stage (its proofs). `manual`: no system does, but a person or an agent starts the next stage (its starters). `broken`: neither shows (a JOURNEY_BROKEN_HANDOFF finding). */
+        JourneyHandoff: {
+            fromStage: string;
+            toStage: string;
+            /** @enum {string} */
+            status: "proven" | "manual" | "broken";
+            proofs: components["schemas"]["JourneyProof"][];
+            /** @description Who starts work of the next stage, listed whatever the status. */
+            starters: components["schemas"]["JourneyStarter"][];
+        };
+        /** @description What a journey is made of and how much of it the flows prove. */
+        JourneyHealth: {
+            stages: number;
+            /** @description Distinct flows of the snapshot its stages name. */
+            flows: number;
+            missingFlows: number;
+            handoffs: number;
+            proven: number;
+            manual: number;
+            broken: number;
+        };
+        /** @description An end-to-end business story (ADR 0012) told as ordered stages over existing flows. The story is authored in the registry's own config (`source: config`, `path: config/journeys/<id>.yaml`); its hand-offs are proven from the flows of the snapshot. `domains` and `systems` are the union of its flows'. */
+        Journey: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
+            id: string;
+            name: string;
+            summary?: string;
+            /** @enum {string} */
+            source: "config";
+            path: string;
+            /** @description Who starts the journey. */
+            actor?: {
+                /** @enum {string} */
+                kind: "human" | "agent" | "system";
+                name: string;
+            };
+            outcome?: string;
+            owners: components["schemas"]["RefList"];
+            domains: components["schemas"]["RefList"];
+            systems: components["schemas"]["RefList"];
+            stages: components["schemas"]["JourneyStage"][];
+            handoffs: components["schemas"]["JourneyHandoff"][];
+            health: components["schemas"]["JourneyHealth"];
+        };
+        JourneyList: {
+            snapshot: components["schemas"]["SnapshotRef"];
+            items: components["schemas"]["Journey"][];
             /** @description The cursor of the next page (paged answers only; absent on the last page). */
             nextCursor?: string;
             page?: components["schemas"]["PageInfo"];
@@ -1654,11 +1792,15 @@ export interface components {
         };
         ResourcesRow: {
             resource: components["schemas"]["Ref"];
-            /** @enum {string} */
-            relationship: "Produces" | "Consumes" | "Produces & consumes" | "Transports" | "Appears in" | "Triggers" | "Triggered by" | "Contains" | "Contained in" | "Owns" | "Owned by" | "Depends on" | "Depended on by" | "Runs" | "Run by";
+            /**
+             * @description `Includes` (a journey and the flows its stages name) and `Part of journey` (a flow and the journeys it is in) come from the journeys (ADR 0012).
+             * @enum {string}
+             */
+            relationship: "Produces" | "Consumes" | "Produces & consumes" | "Transports" | "Appears in" | "Triggers" | "Triggered by" | "Contains" | "Contained in" | "Owns" | "Owned by" | "Depends on" | "Depended on by" | "Runs" | "Run by" | "Includes" | "Part of journey";
             /** @enum {string} */
             direction: "inbound" | "outbound";
-            provenance: components["schemas"]["Provenance"][];
+            /** @description A relationship's provenances; `config` marks a journey row (the registry's own config/journeys, ADR 0012). */
+            provenance: ("catalog" | "declared" | "derived" | "pinned" | "config")[];
             relationshipId: string;
         };
         ResourcesTable: {
@@ -1759,6 +1901,7 @@ export interface components {
             messages: components["schemas"]["Changes"];
             channels: components["schemas"]["Changes"];
             flows: components["schemas"]["Changes"];
+            journeys: components["schemas"]["Changes"];
             relationships: {
                 added: components["schemas"]["Relationship"][];
                 removed: components["schemas"]["Relationship"][];
@@ -2136,6 +2279,13 @@ export type ChannelList = components['schemas']['ChannelList'];
 export type FlowStep = components['schemas']['FlowStep'];
 export type Flow = components['schemas']['Flow'];
 export type FlowList = components['schemas']['FlowList'];
+export type JourneyStage = components['schemas']['JourneyStage'];
+export type JourneyProof = components['schemas']['JourneyProof'];
+export type JourneyStarter = components['schemas']['JourneyStarter'];
+export type JourneyHandoff = components['schemas']['JourneyHandoff'];
+export type JourneyHealth = components['schemas']['JourneyHealth'];
+export type Journey = components['schemas']['Journey'];
+export type JourneyList = components['schemas']['JourneyList'];
 export type Entity = components['schemas']['Entity'];
 export type EntityList = components['schemas']['EntityList'];
 export type RelationshipType = components['schemas']['RelationshipType'];
@@ -3137,6 +3287,80 @@ export interface operations {
             500: components["responses"]["Internal"];
         };
     };
+    listJourneys: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List journeys. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getJourney: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The journey id (the file name of config/journeys/<id>.yaml). */
+                journeyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get a journey. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Journey"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
     listEntities: {
         parameters: {
             query?: {
@@ -3297,7 +3521,7 @@ export interface operations {
             };
             path: {
                 /** @description The resource type (`message` matches any message kind). */
-                type: "domain" | "subdomain" | "system" | "service" | "message" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor";
+                type: "domain" | "subdomain" | "system" | "service" | "message" | "event" | "command" | "query" | "channel" | "flow" | "entity" | "user" | "team" | "actor" | "journey";
                 /** @description The resource id (URL-encoded). */
                 resourceId: string;
             };

@@ -43,7 +43,7 @@ func golden(t *testing.T, name string, v any) {
 func TestModelGolden(t *testing.T) {
 	m := fixture()
 	golden(t, "model", map[string]any{"domains": m.Domains, "systems": m.Systems, "services": m.Services, "containers": m.Containers, "agentSurfaces": m.AgentSurfaces,
-		"messages": m.Messages, "channels": m.Channels, "flows": m.Flows, "entities": m.Entities, "owners": m.Owners,
+		"messages": m.Messages, "channels": m.Channels, "flows": m.Flows, "journeys": m.Journeys, "entities": m.Entities, "owners": m.Owners,
 		"actors": m.Actors, "relationships": m.Relationships, "findings": m.Findings})
 }
 

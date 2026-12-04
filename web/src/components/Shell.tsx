@@ -5,7 +5,7 @@ import type { FindingList, SnapshotList } from "../api/types";
 import { ageHours, dateTime, relativeTime, shortSha } from "../lib/format";
 import mark from "../assets/img/iqvo-mark.svg";
 import {
-  IconChannels, IconChevron, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconEventStorming, IconImpact, IconKeyboard, IconMenu, IconOverview,
+  IconChannels, IconChevron, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconEventStorming, IconImpact, IconJourneys, IconKeyboard, IconMenu, IconOverview,
   IconOwners, IconQueries, IconSearch, IconServices, IconContainers, IconSnapshots, IconSystems,
 } from "./Icons";
 import { SearchDialog, useSlashShortcut } from "./Search";
@@ -30,6 +30,7 @@ export const GO_KEYS: { key: string; to: string; label: string }[] = [
   { key: "f", to: "/flows", label: "Flows" },
   { key: "n", to: "/entities", label: "Entities" },
   { key: "w", to: "/owners", label: "Owners" },
+  { key: "j", to: "/journeys", label: "Journeys" },
   { key: "b", to: "/event-storming", label: "Event storming" },
   { key: "i", to: "/impact", label: "Impact" },
   { key: "x", to: "/findings", label: "Findings" },
@@ -309,6 +310,9 @@ export function Shell() {
             Owners
           </NavItem>
           <span className="nav__label">Analysis</span>
+          <NavItem to="/journeys" icon={<IconJourneys />}>
+            Journeys
+          </NavItem>
           <NavItem to="/event-storming" icon={<IconEventStorming />}>
             Event storming
           </NavItem>

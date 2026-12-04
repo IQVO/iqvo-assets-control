@@ -20,7 +20,9 @@
   ],
   "flow:intake-flow": [
     "Appears in outbound command:alpha-api-createItem catalog",
-    "Appears in outbound service:alpha catalog"
+    "Appears in outbound service:alpha catalog",
+    "Part of journey inbound journey:item-intake config",
+    "Part of journey inbound journey:reverse config"
   ],
   "service:alpha-api": [
     "Appears in inbound flow:intake-flow catalog",

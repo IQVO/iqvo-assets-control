@@ -20,6 +20,10 @@ export function createHandlers(recorded: Fixtures, opts: { base?: string; scenar
   const legacy = new Map(fx.services.flatMap((s) => (s.interfaces ?? []).filter((i) => i.id !== s.id).map((i) => [i.id, s.id] as const)));
   const IFACE_OF_KIND: Record<string, string> = { api: "rest", events: "events", mcp: "mcp", a2a: "a2a", web: "web", worker: "worker" };
   const kindIs = (s: Fixtures["services"][number], k?: string) => !k || s.kind === k || !!s.interfaces?.some((i) => i.kind === (IFACE_OF_KIND[k] ?? k));
+  // journeys (ADR 0012): every flow names the journeys a stage of which names it (recordings made
+  // before journeys have neither, and answer an empty list like the backend on an old snapshot)
+  const journeys = fx.journeys ?? [];
+  const flows = fx.flows.map((f) => ({ ...f, journeys: journeys.filter((j) => j.stages.some((s) => s.flows.some((x) => x.id === f.id))).map((j) => ({ type: "journey" as const, id: j.id, name: j.name })) }));
   const base = (opts.base ?? "/api/iqvo-assets-control").replace(/\/$/, "");
   const scenario = opts.scenario ?? (() => "normal");
   let land: Landscape | undefined;
@@ -173,8 +177,10 @@ export function createHandlers(recorded: Fixtures, opts: { base?: string; scenar
         return ch;
       }),
     ),
-    http.get(`${base}/v1/flows`, route((c) => list(c, fx.flows))),
-    http.get(`${base}/v1/flows/:id`, route((c) => one(fx.flows, "flow", c))),
+    http.get(`${base}/v1/flows`, route((c) => list(c, flows))),
+    http.get(`${base}/v1/flows/:id`, route((c) => one(flows, "flow", c))),
+    http.get(`${base}/v1/journeys`, route((c) => list(c, journeys))),
+    http.get(`${base}/v1/journeys/:journeyId`, route((c) => one(journeys, "journey", c, "journeyId"))),
     http.get(`${base}/v1/entities`, route((c) => list(c, fx.entities))),
     http.get(`${base}/v1/entities/:id`, route((c) => one(fx.entities, "entity", c))),
     http.get(`${base}/v1/owners`, route((c) => list(c, fx.owners))),
