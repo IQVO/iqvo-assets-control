@@ -27,7 +27,7 @@ func openAPIOperations(doc Doc) []Operation {
 				effect = "read"
 			}
 			ops = append(ops, Operation{ID: id, Kind: "http", Summary: str(op["summary"]),
-				Method: strings.ToUpper(m), Path: p, Effect: effect})
+				Method: strings.ToUpper(m), Path: p, Effect: effect, NoEventReason: noEventReason(op)})
 		}
 	}
 	return ops
@@ -182,4 +182,23 @@ func specAssets(appID string, eco Ecosystem, owned []string) []Asset {
 			Documents: []string{spec.Path}, Operations: openAPIOperations(spec.Doc)})
 	}
 	return assets
+}
+
+// NoEventReasonKey is the OpenAPI operation extension a producer sets to say why a write raises no
+// event (the command-side twin of x-no-consumer-reason, ADR 0013).
+const NoEventReasonKey = "x-no-event-reason"
+
+// noEventReason is the declared reason of an operation, or a generic one when the spec marks it
+// retired (x-retired) or deprecated: such an operation is refused or frozen and raises nothing.
+func noEventReason(op Doc) string {
+	if r := strings.TrimSpace(str(op[NoEventReasonKey])); r != "" {
+		return r
+	}
+	if retired, _ := op["x-retired"].(bool); retired {
+		return "Retired: the operation is refused (410 Gone) and raises no event."
+	}
+	if dep, _ := op["deprecated"].(bool); dep {
+		return "Deprecated: the operation is frozen and raises no event."
+	}
+	return ""
 }

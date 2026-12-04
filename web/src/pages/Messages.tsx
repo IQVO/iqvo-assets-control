@@ -251,6 +251,12 @@ export default function MessagePage() {
               <span>{x.noConsumerReason ?? "No system consumes this event and no x-no-consumer-reason explains why."}</span>
             </p>
           )}
+          {x.kind === "command" && !x.triggers.length && x.noEventReason && (
+            <p className="inline-note">
+              <strong>No event, on purpose</strong>
+              <span>{x.noEventReason}</span>
+            </p>
+          )}
           <div className="grid grid--2 section">
             <section className="card" aria-labelledby="trg-title">
               <h2 className="section-title" id="trg-title">

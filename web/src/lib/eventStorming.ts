@@ -202,7 +202,7 @@ export function buildModel(input: { messages: Message[]; systems: System[]; doma
       if (!listeners.size)
         hotspots.push({ kind: "no-listener", message: m.id, system: m.system.id, text: `Nobody consumes ${m.name} and no reason is declared: who needs to know?` });
     }
-    if (m.kind === "command" && !m.triggers.length)
+    if (m.kind === "command" && !m.triggers.length && !m.noEventReason)
       hotspots.push({ kind: "no-outcome", message: m.id, system: m.system.id, text: `${m.name} raises no declared event: what changes when it is called?` });
   }
   const hotspotsOf = new Map<string, Hotspot[]>();

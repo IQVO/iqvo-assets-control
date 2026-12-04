@@ -110,6 +110,9 @@ type Operation struct {
 	EventTypes []string `json:"eventTypes,omitempty"`
 	Effect     string   `json:"effect,omitempty"`
 	Authority  string   `json:"authority,omitempty"`
+	// NoEventReason is why a write operation raises no event: its x-no-event-reason, or a
+	// generic reason when the spec marks it retired (x-retired) or deprecated.
+	NoEventReason string `json:"noEventReason,omitempty"`
 }
 
 // EventType is one CloudEvents type and its producer.

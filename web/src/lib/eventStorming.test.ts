@@ -68,3 +68,13 @@ describe("the model over the fixtures", () => {
     expect(board(model, "nope")).toBeUndefined();
   });
 });
+
+describe("no-outcome hot spots", () => {
+  it("skips a command that declares why it raises no event", () => {
+    const cmd = (fixtures.messages as unknown as Message[]).find((m) => m.kind === "command" && !m.triggers.length && model.hotspots.some((h) => h.message === m.id))!;
+    const messages = (fixtures.messages as unknown as Message[]).map((m) => (m.id === cmd.id ? { ...m, noEventReason: "local state only" } : m));
+    const m2 = buildModel({ messages, systems: fixtures.systems as unknown as System[], domains: fixtures.domains as unknown as Domain[], services: fixtures.services as unknown as Service[] });
+    expect(model.hotspots.some((h) => h.message === cmd.id && h.kind === "no-outcome")).toBe(true);
+    expect(m2.hotspots.some((h) => h.message === cmd.id)).toBe(false);
+  });
+});
