@@ -12,11 +12,12 @@ type flowDraft struct {
 	steps    map[string]*FlowStep
 	useCases map[string][]string // step id -> the use cases it runs
 	handles  map[string]string   // handle step id -> the event's name (titled with its use cases)
+	facts    map[string]stepFact // step id -> the event it is about, or the provider it calls
 }
 
 func newFlowDraft(f Flow) *flowDraft {
 	return &flowDraft{flow: f, steps: map[string]*FlowStep{}, useCases: map[string][]string{},
-		handles: map[string]string{}}
+		handles: map[string]string{}, facts: map[string]stepFact{}}
 }
 
 // step returns the step with that id, creating it (created true) the first time.
@@ -65,7 +66,14 @@ func (b *builder) finishFlow(d *flowDraft) {
 	}
 	d.flow.Domains, d.flow.Systems = sortRefs(d.flow.Domains), sortRefs(d.flow.Systems)
 	d.flow.Resources, d.flow.Owners = sortRefs(d.flow.Resources), sortRefs(d.flow.Owners)
+	d.flow.Journeys = []Ref{}
 	b.flows = append(b.flows, d.flow)
+	if len(d.facts) > 0 {
+		if b.flowFacts == nil {
+			b.flowFacts = map[string]map[string]stepFact{}
+		}
+		b.flowFacts[d.flow.ID] = d.facts
+	}
 }
 
 // titleUseCases is the use cases a handle step's title names: the ones named after the event (a

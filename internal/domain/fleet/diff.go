@@ -35,6 +35,7 @@ type Diff struct {
 	Messages      Changes             `json:"messages"`
 	Channels      Changes             `json:"channels"`
 	Flows         Changes             `json:"flows"`
+	Journeys      Changes             `json:"journeys"`
 	Relationships RelationshipChanges `json:"relationships"`
 	Findings      FindingChanges      `json:"findings"`
 }
@@ -83,6 +84,7 @@ func DiffOf(from, to *Model) Diff {
 		Messages: compare(collect(from.Messages, func(x *Message) string { return x.ID }), collect(to.Messages, func(x *Message) string { return x.ID })),
 		Channels: compare(collect(from.Channels, func(x *Channel) string { return x.ID }), collect(to.Channels, func(x *Channel) string { return x.ID })),
 		Flows:    compare(collect(from.Flows, func(x *Flow) string { return x.ID }), collect(to.Flows, func(x *Flow) string { return x.ID })),
+		Journeys: compare(collect(from.Journeys, func(x *Journey) string { return x.ID }), collect(to.Journeys, func(x *Journey) string { return x.ID })),
 		Relationships: RelationshipChanges{Added: missing(to.Relationships, from.Relationships, func(r *Relationship) string { return r.ID }),
 			Removed: missing(from.Relationships, to.Relationships, func(r *Relationship) string { return r.ID })},
 		Findings: FindingChanges{Opened: missing(to.Findings, from.Findings, func(f *Finding) string { return f.ID }),
@@ -116,7 +118,7 @@ type SearchHit struct {
 }
 
 // Search matches q (case-insensitively) in the ids and names of domains, systems, services,
-// messages, channels and flows; an exact id or name match ranks first.
+// messages, channels, flows and journeys; an exact id or name match ranks first.
 func (ix *Index) Search(q string) []SearchHit {
 	q = strings.ToLower(strings.TrimSpace(q))
 	type scored struct {

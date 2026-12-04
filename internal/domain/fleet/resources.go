@@ -63,10 +63,33 @@ func (ix *Index) Resources(r Ref) []ResourcesRow {
 			}
 		}
 	}
+	rows = append(rows, ix.journeyRows(r)...)
 	slices.SortFunc(rows, func(a, b ResourcesRow) int {
 		return cmp.Or(strings.Compare(a.Relationship, b.Relationship), strings.Compare(a.Resource.Key(), b.Resource.Key()),
 			strings.Compare(a.RelationshipID, b.RelationshipID))
 	})
+	return rows
+}
+
+// journeyRows are the rows a journey adds: on the journey, the flows its stages name ("Includes");
+// on a flow, the journeys it is part of ("Part of journey"). A journey is the registry's config.
+func (ix *Index) journeyRows(r Ref) []ResourcesRow {
+	var rows []ResourcesRow
+	for i := range ix.M.Journeys {
+		j := &ix.M.Journeys[i]
+		for _, st := range j.Stages {
+			for _, f := range st.Flows {
+				switch {
+				case r.Type == TypeJourney && r.ID == j.ID:
+					rows = append(rows, ResourcesRow{Resource: f, Relationship: "Includes", Direction: Outbound,
+						Provenance: []string{JourneySourceConfig}, RelationshipID: j.ID + "/" + st.ID})
+				case r.Type == TypeFlow && r.ID == f.ID:
+					rows = append(rows, ResourcesRow{Resource: j.Ref(), Relationship: "Part of journey", Direction: Inbound,
+						Provenance: []string{JourneySourceConfig}, RelationshipID: j.ID + "/" + st.ID})
+				}
+			}
+		}
+	}
 	return rows
 }
 
