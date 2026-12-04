@@ -44,8 +44,8 @@ const trim = (o) => {
   if (o.description && o.summary && o.description.trim() === o.summary.trim()) delete o.description;
   return o;
 };
-const [domains, systems, services, containers, messages, channels, flows, entities, owners, findings] = await Promise.all(
-  ["domains", "systems", "services", "containers", "messages", "channels", "flows", "entities", "owners", "findings"].map((p) => list(p)),
+const [domains, systems, services, containers, messages, channels, flows, journeys, entities, owners, findings] = await Promise.all(
+  ["domains", "systems", "services", "containers", "messages", "channels", "flows", "journeys", "entities", "owners", "findings"].map((p) => list(p)),
 );
 [messages, services, systems].forEach((xs) => xs.forEach(trim));
 
@@ -115,6 +115,7 @@ const out = {
   messages,
   channels,
   flows,
+  journeys,
   entities,
   owners,
   findings,
@@ -125,5 +126,5 @@ const out = {
 fs.writeFileSync(OUT, JSON.stringify(out));
 const kb = Math.round(fs.statSync(OUT).size / 1024);
 console.log(
-  `fixtures: ${OUT} (${kb} KB) snapshot ${latest.id} — ${domains.length} domains, ${systems.length} systems, ${services.length} services, ${containers.length} containers, ${messages.length} messages, ${channels.length} channels, ${flows.length} flows, ${entities.length} entities, ${owners.length} owners, ${findings.length} findings, graph ${nodes.length}/${edges.length}, ${Object.keys(schemas).length} schemas`,
+  `fixtures: ${OUT} (${kb} KB) snapshot ${latest.id} — ${domains.length} domains, ${systems.length} systems, ${services.length} services, ${containers.length} containers, ${messages.length} messages, ${channels.length} channels, ${flows.length} flows, ${journeys.length} journeys, ${entities.length} entities, ${owners.length} owners, ${findings.length} findings, graph ${nodes.length}/${edges.length}, ${Object.keys(schemas).length} schemas`,
 );
