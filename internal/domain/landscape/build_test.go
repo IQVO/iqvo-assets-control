@@ -241,6 +241,23 @@ func TestOpenAPIHeadAndOptionsAreReads(t *testing.T) {
 	}
 }
 
+func TestOpenAPINoEventReason(t *testing.T) {
+	ops := openAPIOperations(Doc{"paths": Doc{
+		"/a": Doc{"post": Doc{"operationId": "declared", "x-no-event-reason": "  local state only "}},
+		"/b": Doc{"post": Doc{"operationId": "retired", "x-retired": true}},
+		"/c": Doc{"post": Doc{"operationId": "frozen", "deprecated": true}},
+		"/d": Doc{"post": Doc{"operationId": "plain"}},
+	}})
+	got := map[string]string{}
+	for _, op := range ops {
+		got[op.ID] = op.NoEventReason
+	}
+	if got["declared"] != "local state only" || got["plain"] != "" ||
+		!strings.HasPrefix(got["retired"], "Retired") || !strings.HasPrefix(got["frozen"], "Deprecated") {
+		t.Fatalf("reasons = %v", got)
+	}
+}
+
 func TestAsyncAPI3OperationWithoutMessagesReadsTheChannel(t *testing.T) {
 	doc := Doc{"asyncapi": "3.0.0", "channels": Doc{"c": Doc{"messages": Doc{"m": typeConst(tOffer)}}},
 		"operations": Doc{"op": Doc{"action": "receive", "channel": Doc{"$ref": "#/channels/c"}}}}

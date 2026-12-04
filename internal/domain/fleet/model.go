@@ -232,6 +232,7 @@ type Message struct {
 	HTTP             *HTTPOperation `json:"http,omitempty"`
 	Schema           map[string]any `json:"schema,omitempty"`
 	NoConsumerReason string         `json:"noConsumerReason,omitempty"`
+	NoEventReason    string         `json:"noEventReason,omitempty"`
 	Producers        []Ref          `json:"producers"`
 	Consumers        []Ref          `json:"consumers"`
 	Triggers         []Ref          `json:"triggers"`

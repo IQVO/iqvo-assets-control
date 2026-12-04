@@ -3975,6 +3975,9 @@
           "noConsumerReason": {
             "type": "string"
           },
+          "noEventReason": {
+            "type": "string"
+          },
           "owners": {
             "items": {
               "additionalProperties": false,

@@ -91,7 +91,7 @@ func (b *builder) assetMessages(app string, as landscape.Asset) {
 			continue
 		}
 		m := b.newMessage(id, msgKind, op.ID, as.Version, app, svc)
-		m.Summary = op.Summary
+		m.Summary, m.NoEventReason = op.Summary, op.NoEventReason
 		if op.Kind == "http" {
 			m.HTTP = &HTTPOperation{Method: op.Method, Path: op.Path, OperationID: op.ID}
 		}
