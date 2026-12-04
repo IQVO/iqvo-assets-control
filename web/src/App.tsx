@@ -10,6 +10,7 @@ import DomainPage, { DomainsIndex } from "./pages/Domains";
 import Findings from "./pages/Findings";
 import { FlowPage, FlowsIndex } from "./pages/Flows";
 import ImpactPage from "./pages/Impact";
+import { JourneyPage, JourneysIndex } from "./pages/Journeys";
 import MessagePage, { MessagesIndex } from "./pages/Messages";
 import Overview from "./pages/Overview";
 import ServicePage, { ServicesIndex } from "./pages/Services";
@@ -71,6 +72,8 @@ export const routes: RouteObject[] = [
           { path: "entities/:id", element: <EntityPage /> },
           { path: "owners", element: <OwnersIndex /> },
           { path: "owners/:id", element: <OwnerPage /> },
+          { path: "journeys", element: <JourneysIndex /> },
+          { path: "journeys/:journeyId", element: <JourneyPage /> },
           { path: "impact", element: <ImpactPage /> },
           { path: "findings", element: <Findings /> },
           { path: "snapshots", element: <Snapshots /> },
