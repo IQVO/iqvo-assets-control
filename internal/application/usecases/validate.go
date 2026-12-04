@@ -26,7 +26,7 @@ var (
 		fleet.TypeCommand, fleet.TypeQuery, fleet.TypeChannel, fleet.TypeFlow, fleet.TypeEntity, fleet.TypeUser,
 		fleet.TypeTeam, fleet.TypeActor, fleet.TypeContainer}
 	// ResourceTypes are the types the Resources table resolves (`message` is any message kind).
-	ResourceTypes = append(slices.Clone(graphTypes), "message")
+	ResourceTypes = append(slices.Clone(graphTypes), "message", fleet.TypeJourney)
 )
 
 // oneOf refuses a value outside allowed ("" is fine: the filter is off).

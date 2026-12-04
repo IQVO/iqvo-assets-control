@@ -32,6 +32,7 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
 - `GET /v1/channels`, `GET /v1/channels/{channelId}` -> `ListChannels`, `GetChannel` (id or address)
 - `GET /v1/agent-surfaces?system&domain&kind&authority&q`, `GET /v1/agent-surfaces/{surfaceId}` -> `ListAgentSurfaces`, `GetAgentSurface`
 - `GET /v1/flows`, `GET /v1/flows/{flowId}` -> `ListFlows`, `GetFlow`
+- `GET /v1/journeys`, `GET /v1/journeys/{journeyId}` -> `ListJourneys`, `GetJourney` (ADR 0012)
 - `GET /v1/entities`, `GET /v1/entities/{entityId}` -> `ListEntities`, `GetEntity`
 - `GET /v1/owners`, `GET /v1/owners/{ownerId}` -> `ListOwners`, `GetOwner`
 - Sub-collections: `GET /v1/systems/{id}/{services,findings}`, `/v1/domains/{id}/systems`,
@@ -56,7 +57,7 @@ Every read takes `?snapshot=<id>|latest` (default `latest`) and answers the snap
   (`https://errors.iqvo-assets-control.iqvo.dev/<code>`), `title`, `status`, `detail`, `instance` and
   `code`. Codes: bad-request, invalid-parameter, idempotency-key-invalid, idempotency-key-reused (409),
   invalid-bundle (422), bundle-version-exists (409), snapshot-not-found, snapshot-not-completed (409),
-  `<resource>-not-found` (domain, system, service, message, channel, flow, entity, owner, focus, and
+  `<resource>-not-found` (domain, system, service, message, channel, flow, journey, entity, owner, focus, and
   the type of a Resources or impact target), not-found, dependency-unavailable (503), internal-error.
 - Idempotency: POST takes an optional `Idempotency-Key` (1-128 printable ASCII); a replay answers the
   stored result with `Idempotency-Replayed: true`; the same key with a different request is 409.
