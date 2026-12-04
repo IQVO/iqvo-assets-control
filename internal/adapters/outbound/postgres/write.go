@@ -24,6 +24,7 @@ const (
 	rowEntity    = "entity"
 	rowOwner     = "owner"
 	rowActor     = "actor"
+	rowJourney   = "journey"
 )
 
 // SaveCompleted writes the completed snapshot, its sources and its whole fleet model (every
@@ -107,6 +108,7 @@ func modelRows(st snapshot.State, m *fleet.Model) ([]table, error) {
 		}),
 		resourceRows(&res, id, rowChannel, m.Channels, func(x *fleet.Channel) (string, string, string) { return x.ID, "", "" }),
 		resourceRows(&res, id, rowFlow, m.Flows, func(x *fleet.Flow) (string, string, string) { return x.ID, "", "" }),
+		resourceRows(&res, id, rowJourney, m.Journeys, func(x *fleet.Journey) (string, string, string) { return x.ID, "", "" }),
 		resourceRows(&res, id, rowEntity, m.Entities, func(x *fleet.Entity) (string, string, string) {
 			return x.ID, x.Domain.ID, x.System.ID
 		}),

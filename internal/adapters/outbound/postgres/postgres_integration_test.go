@@ -69,6 +69,11 @@ func service(t *testing.T, repo interface {
 	if err != nil {
 		t.Fatal(err)
 	}
+	journeys, err := appconfig.ParseJourneys(os.DirFS(fakegithub.JourneysDir()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg = reg.WithJourneys(journeys)
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: repo, Models: repo,
 		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg, Bundles: bundles,
 		Decoder: github.Decoder{}, Clock: &clock{now: t0}, IDs: &ids{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
@@ -128,6 +133,10 @@ func TestImportRoundTripsThroughPostgres(t *testing.T) {
 	// ADR 0010: the 13 tools and 2 skills of the fixture's warehouse-planning bundle survive the round trip
 	if len(got.AgentSurfaces) != 15 || got.AgentSurfaces[0].Authority == "" {
 		t.Fatalf("agent surfaces = %d, want the 15 of warehouse-planning, each with an authority", len(got.AgentSurfaces))
+	}
+	// ADR 0012: the fixture journey survives the round trip, its hand-offs and its flows' back refs too
+	if len(got.Journeys) != 1 || got.Journeys[0].Health.Proven != 1 {
+		t.Fatalf("journeys = %+v", got.Journeys)
 	}
 	if g, w := asJSON(t, got), asJSON(t, want); g != w {
 		_ = os.WriteFile(filepath.Join(os.TempDir(), "iac-got.json"), []byte(g), 0o600)
@@ -272,6 +281,8 @@ func complete(t *testing.T, repo *postgres.Snapshots, id string, at time.Time) {
 	}
 	m := &fleet.Model{Domains: []fleet.Domain{{ID: "wms", Name: "WMS", Subdomains: []fleet.Ref{}, Owners: []fleet.Ref{}}},
 		Systems: []fleet.System{{ID: "a", Name: "A", Scope: fleet.ScopeInternal, Domain: fleet.Ref{Type: fleet.TypeDomain, ID: "wms", Name: "WMS"}}},
+		// written the way a snapshot from before journeys was (ADR 0012): no journey, a flow without the field
+		Flows: []fleet.Flow{{ID: "f", Name: "F", Source: "derived"}},
 		Relationships: []fleet.Relationship{{ID: "rsh-1", Type: fleet.RelContains, From: fleet.Ref{Type: fleet.TypeDomain, ID: "wms"},
 			To: fleet.Ref{Type: fleet.TypeSystem, ID: "a"}, Provenance: []string{fleet.ProvenanceCatalog}}},
 		Findings: []fleet.Finding{{ID: "fnd-1", Code: fleet.UnownedResource, Severity: fleet.SeverityInfo,
@@ -370,5 +381,20 @@ func TestBundlesAreImmutableAndTheHighestVersionWins(t *testing.T) {
 	}
 	if !reflect.DeepEqual(versions, map[string]string{"a": "2.0.0-rc.1", "b": "0.1.0"}) {
 		t.Fatalf("latest = %v", versions)
+	}
+}
+
+// A snapshot stored before journeys existed (ADR 0012) loads with no journey and every flow's
+// journeys empty, never null.
+func TestASnapshotWithoutJourneysLoadsEmptyLists(t *testing.T) {
+	pool := pgtest.Pool(t)
+	repo := postgres.NewSnapshots(pool)
+	complete(t, repo, "old", t0)
+	m, err := repo.Load(ctx, "old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Journeys == nil || len(m.Journeys) != 0 || len(m.Flows) != 1 || m.Flows[0].Journeys == nil {
+		t.Fatalf("journeys = %#v, flows = %+v", m.Journeys, m.Flows)
 	}
 }

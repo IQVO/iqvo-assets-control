@@ -27,7 +27,7 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 	// every collection is empty rather than nil, as the import builds it
 	m := &fleet.Model{Domains: []fleet.Domain{}, Systems: []fleet.System{}, Services: []fleet.Service{}, Containers: []fleet.Container{},
 		AgentSurfaces: []fleet.AgentSurface{},
-		Messages:      []fleet.Message{}, Channels: []fleet.Channel{}, Flows: []fleet.Flow{}, Entities: []fleet.Entity{},
+		Messages:      []fleet.Message{}, Channels: []fleet.Channel{}, Flows: []fleet.Flow{}, Journeys: []fleet.Journey{}, Entities: []fleet.Entity{},
 		Owners: []fleet.Owner{}, Actors: []fleet.Actor{}, Relationships: []fleet.Relationship{}, Findings: []fleet.Finding{}}
 	targets := map[string]func(json.RawMessage) error{
 		rowDomain:    appendDoc(&m.Domains),
@@ -38,6 +38,7 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 		rowMessage:   appendDoc(&m.Messages),
 		rowChannel:   appendDoc(&m.Channels),
 		rowFlow:      appendDoc(&m.Flows),
+		rowJourney:   appendDoc(&m.Journeys),
 		rowEntity:    appendDoc(&m.Entities),
 		rowOwner:     appendDoc(&m.Owners),
 		rowActor:     appendDoc(&m.Actors),
@@ -66,6 +67,7 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 		return nil, err
 	}
 	m.EnsureServiceLists()
+	m.EnsureJourneyLists()     // a snapshot stored before journeys (ADR 0012) has none
 	m.LinkDependencyMessages() // also on snapshots stored before the field existed
 	return m, nil
 }
