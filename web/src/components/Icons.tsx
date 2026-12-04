@@ -35,6 +35,13 @@ export const IconDomains = () => (
     <circle cx="15.5" cy="14" r="2" />
   </Svg>
 );
+export const IconEventStorming = () => (
+  <Svg>
+    <path d="M4 4h12l4 4v12H4z" />
+    <path d="M16 4v4h4" />
+    <path d="M12.5 8.5 9 13.5h3.5l-1 4 3.5-5H11.5z" />
+  </Svg>
+);
 export const IconImpact = () => (
   <Svg>
     <circle cx="12" cy="12" r="2.2" />

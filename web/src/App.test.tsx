@@ -249,6 +249,34 @@ describe("analysis screens", () => {
     expect(screen.getByRole("img", { name: /affected by a change to Inventory Storage/ })).toBeInTheDocument();
   });
 
+  it("event storming: the big picture links stories, contexts and hot spots, and lives under Analysis", async () => {
+    renderRoute("/event-storming");
+    expect(await screen.findByRole("heading", { name: "Event storming", level: 1 }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: /Event storming wall: \d+ contexts/ }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Stories/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Hot spots/ })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Sections" })).toHaveTextContent(/Event storming.*Impact/);
+    const story = screen.getAllByRole("link").find((a) => a.getAttribute("href")?.startsWith("/event-storming/stories/"));
+    expect(story).toBeDefined();
+  });
+
+  it("event storming: a story is told step by step with links to events and contexts", async () => {
+    const { buildModel } = await import("./lib/eventStorming");
+    const fx = (await import("./mocks/fixtures.json")).default as never as Parameters<typeof buildModel>[0];
+    const s = buildModel(fx).stories[0];
+    renderRoute(`/event-storming/stories/${encodeURIComponent(s.id)}`);
+    expect(await screen.findByRole("heading", { name: "The story" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getAllByText("It starts").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === `/events/${encodeURIComponent(s.id)}`)).toBe(true);
+    expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === `/event-storming/systems/${encodeURIComponent(s.system)}`)).toBe(true);
+  });
+
+  it("event storming: a context's board shows commands, aggregates and events", async () => {
+    renderRoute("/event-storming/systems/node-topology");
+    expect(await screen.findByRole("table", { name: /Event storming board of/ }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === `/events/${encodeURIComponent(EVENT)}`)).toBe(true);
+  });
+
   it("findings: codes filter the list", async () => {
     renderRoute("/findings");
     const codes = await screen.findByRole("group", { name: "Finding codes" });
