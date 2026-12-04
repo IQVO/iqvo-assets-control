@@ -84,6 +84,14 @@ func admin(ctx context.Context, sql string) error {
 	return err
 }
 
+// Shutdown terminates the shared container if a test started it. A package's TestMain calls it after
+// m.Run() so the container does not outlive the test binary waiting for the reaper.
+func Shutdown() {
+	if container != nil {
+		_ = testcontainers.TerminateContainer(container)
+	}
+}
+
 // URL is a fresh, migrated database of its own for t.
 func URL(t *testing.T) string {
 	t.Helper()
