@@ -23,6 +23,7 @@ type Index struct {
 	interfaces map[string]string
 	containers map[string]*Container
 	surfaces   map[string]*AgentSurface
+	journeys   map[string]*Journey
 }
 
 // NewIndex indexes a model.
@@ -56,6 +57,7 @@ func NewIndex(m *Model) *Index {
 	ix.interfaces = map[string]string{}
 	ix.containers = indexByID(m.Containers, func(c *Container) string { return c.ID })
 	ix.surfaces = indexByID(m.AgentSurfaces, func(a *AgentSurface) string { return a.ID })
+	ix.journeys = indexByID(m.Journeys, func(j *Journey) string { return j.ID })
 	for i := range m.Containers {
 		c := &m.Containers[i]
 		ix.refs[c.Ref().Key()], ix.parents[c.Ref().Key()] = c.Ref(), c.Service
@@ -97,6 +99,9 @@ func (ix *Index) indexRest(m *Model) {
 	for _, f := range m.Flows {
 		r := Ref{Type: TypeFlow, ID: f.ID, Name: f.Name}
 		ix.refs[r.Key()] = r
+	}
+	for i := range m.Journeys {
+		ix.refs[m.Journeys[i].Ref().Key()] = m.Journeys[i].Ref()
 	}
 	for _, o := range m.Owners {
 		r := Ref{Type: o.Type, ID: o.ID, Name: o.Name}
@@ -172,6 +177,9 @@ func (ix *Index) AgentSurface(id string) (*AgentSurface, bool) {
 	a, ok := ix.surfaces[id]
 	return a, ok
 }
+
+// Journey looks a journey up by id.
+func (ix *Index) Journey(id string) (*Journey, bool) { j, ok := ix.journeys[id]; return j, ok }
 
 // Container looks a container up by id.
 func (ix *Index) Container(id string) (*Container, bool) { c, ok := ix.containers[id]; return c, ok }

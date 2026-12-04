@@ -1,0 +1,29 @@
+id: network-stock-transfer
+name: Network stock transfer
+summary: >-
+  An inventory planner approves moving stock between sites; the origin allocates, picks and
+  dispatches it, and the destination receives and stows it.
+actor: human:inventory-planner
+outcome: The stock is stowed at the destination site and the transfer is complete.
+owners: [claudioed]
+stages:
+  - id: approve-transfer
+    name: Approve the transfer
+    summary: The inventory planner approves a transfer proposal in Network Inventory Planning, which asks the origin for stock.
+    flows: [transfer-approval]
+  - id: allocate-at-origin
+    name: Allocate stock at the origin
+    summary: Inventory Storage allocates the transfer stock and Network Inventory Planning records the allocation and releases the work demand.
+    flows: [transfer-allocation, transfer-origin-allocation]
+  - id: release-work
+    name: Release the transfer work
+    summary: WES Work Planning enqueues the transfer work demand and releases it to the floor.
+    flows: [transfer-work-demand, waveless-release]
+  - id: pick-and-dispatch
+    name: Pick and dispatch
+    summary: Fulfillment Execution creates and completes the transfer tasks; Network Inventory Planning tracks the pick and the dispatch.
+    flows: [task-creation, task-completion, transfer-dispatch]
+  - id: receive-at-destination
+    name: Receive and stow at the destination
+    summary: The destination stages the arriving transfer receipt and stows it into bins; Network Inventory Planning advances the transfer to done.
+    flows: [transfer-receipt, transfer-receipt-stow]

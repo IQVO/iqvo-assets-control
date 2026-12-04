@@ -86,6 +86,11 @@ func (m *Model) domainCounts(systems map[string]*System, findings map[string]int
 			bump(d.ID, func(c *DomainCounts) *int { return &c.Flows }, 1)
 		}
 	}
+	for i := range m.Journeys {
+		for _, d := range m.Journeys[i].Domains {
+			bump(d.ID, func(c *DomainCounts) *int { return &c.Journeys }, 1)
+		}
+	}
 	for id, n := range findings {
 		bump(id, func(c *DomainCounts) *int { return &c.Findings }, n)
 	}
@@ -137,6 +142,9 @@ func (m *Model) sortLists() {
 	}
 	for i := range m.Entities {
 		m.Entities[i].Messages = sortRefs(m.Entities[i].Messages)
+	}
+	for i := range m.Flows {
+		m.Flows[i].Journeys = sortRefs(m.Flows[i].Journeys)
 	}
 	for i := range m.Owners {
 		if m.Owners[i].Members != nil {

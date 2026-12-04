@@ -358,7 +358,27 @@ func fixtureInputs() landscape.Inputs {
 	in.Ecosystem.Entries = catalogEntries()
 	in.Deployments = deployments()
 	in.Bundles[0].Files[landscape.BundleApplicationFile]["containers"] = betaDeclaredContainers()
+	in.Registry.Journeys = fixtureJourneys()
 	return in
+}
+
+// fixtureJourneys (ADR 0012): item-intake hands off from the derived intake flow (beta calls
+// createItem on alpha) to the catalog's intake-flow (a step alpha performs), proven by the call,
+// and names a flow no snapshot has; reverse goes the other way, which no step kind proves.
+func fixtureJourneys() []landscape.Journey {
+	return []landscape.Journey{
+		{ID: "item-intake", Name: "Item intake", Summary: "A planner asks for an item and alpha records it.", Actor: "human:planner",
+			Outcome: "The item exists.", Owners: []string{"claudioed"}, Path: "config/journeys/item-intake.yaml",
+			Stages: []landscape.JourneyStage{
+				{ID: "plan", Name: "Plan the work", Flows: []string{"intake"}},
+				{ID: "record", Name: "Record the item", Summary: "Alpha records it.", Flows: []string{"intake-flow", "no-such-flow"}},
+			}},
+		{ID: "reverse", Name: "Reverse", Path: "config/journeys/reverse.yaml",
+			Stages: []landscape.JourneyStage{
+				{ID: "first", Name: "First", Flows: []string{"intake-flow"}},
+				{ID: "second", Name: "Second", Flows: []string{"intake"}},
+			}},
+	}
 }
 
 // fixture builds the fleet model the way the import does: landscape, its findings, the model.

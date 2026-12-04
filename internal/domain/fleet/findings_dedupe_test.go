@@ -24,35 +24,26 @@ func TestDedupeKeepsTheEvidenceOfBoth(t *testing.T) {
 func TestIdentitiesAreUnique(t *testing.T) {
 	for _, m := range []Model{fixture(), edgeModel()} {
 		var keys []string
-		for _, x := range m.Domains {
-			keys = append(keys, "domain:"+x.ID)
-		}
-		for _, x := range m.Systems {
-			keys = append(keys, "system:"+x.ID)
-		}
-		for _, x := range m.Services {
-			keys = append(keys, "service:"+x.ID)
-		}
-		for _, x := range m.Messages {
-			keys = append(keys, "message:"+x.ID)
-		}
-		for _, x := range m.Channels {
-			keys = append(keys, "channel:"+x.ID)
-		}
-		for _, x := range m.Flows {
-			keys = append(keys, "flow:"+x.ID)
-		}
-		for _, x := range m.Owners {
-			keys = append(keys, "owner:"+x.ID)
-		}
-		for _, x := range m.Relationships {
-			keys = append(keys, "rel:"+x.ID)
-		}
-		for _, x := range m.Findings {
-			keys = append(keys, "finding:"+x.ID)
-		}
+		keys = keysOf(keys, "domain:", m.Domains, func(x Domain) string { return x.ID })
+		keys = keysOf(keys, "system:", m.Systems, func(x System) string { return x.ID })
+		keys = keysOf(keys, "service:", m.Services, func(x Service) string { return x.ID })
+		keys = keysOf(keys, "message:", m.Messages, func(x Message) string { return x.ID })
+		keys = keysOf(keys, "channel:", m.Channels, func(x Channel) string { return x.ID })
+		keys = keysOf(keys, "flow:", m.Flows, func(x Flow) string { return x.ID })
+		keys = keysOf(keys, "journey:", m.Journeys, func(x Journey) string { return x.ID })
+		keys = keysOf(keys, "owner:", m.Owners, func(x Owner) string { return x.ID })
+		keys = keysOf(keys, "rel:", m.Relationships, func(x Relationship) string { return x.ID })
+		keys = keysOf(keys, "finding:", m.Findings, func(x Finding) string { return x.ID })
 		unique(t, keys)
 	}
+}
+
+// keysOf appends the prefixed id of every item.
+func keysOf[T any](keys []string, prefix string, items []T, id func(T) string) []string {
+	for _, x := range items {
+		keys = append(keys, prefix+id(x))
+	}
+	return keys
 }
 
 func unique(t *testing.T, keys []string) {

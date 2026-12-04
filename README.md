@@ -65,7 +65,8 @@ internal/adapters/inbound/a2a    the A2A agent: Agent Card and the two L1 skills
 internal/adapters/outbound/github    ecosystem tarball (catalog front matter streamed), goja catalog, bundles, pins
 internal/adapters/outbound/postgres  pgx v5, golang-migrate migrations/, SKIP LOCKED job claim, retention,
                                      the READ ONLY pool of cmd/mcp and cmd/a2a
-internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications and domains, owners included
+internal/adapters/outbound/appconfig config/applications.yaml: the non-context applications and domains, owners included;
+                                     config/journeys/*.yaml: the journeys (ADR 0012), parsed strictly
 web/                             the web UI (React, Vite, sigma.js WebGL graph); src/api/types.ts is GENERATED from apis/openapi.yaml
 apis/                            openapi.yaml (REST v1), mcp/server-card.json
 migrations/                      golang-migrate SQL, run at boot by every binary
@@ -101,7 +102,7 @@ producing context, and a type is produced by the owner of the channel it is decl
 (`deploy/compose/edge.conf`).
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.6)
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.7)
 GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
@@ -197,6 +198,8 @@ names another, and calls the same use case as the REST route beside it; lists pa
 | `get_container` | `id`, `snapshot?` | `GetContainer` (`GET /v1/containers/{id}`) |
 | `find_capability` | `q`, `kind?`, `max_authority?`, `limit?`, `snapshot?` | `FindCapability` (ranked agent surfaces, ADR 0010) |
 | `list_agent_surfaces` | `context?`, `kind?`, `authority?`, `system?`, `q?`, `limit?`, `cursor?`, `snapshot?` | `ListAgentSurfaces` (`GET /v1/agent-surfaces`, ADR 0010) |
+| `list_journeys` | `limit?`, `cursor?`, `snapshot?` | `ListJourneys` (`GET /v1/journeys`, ADR 0012) |
+| `get_journey` | `id`, `snapshot?` | `GetJourney` (`GET /v1/journeys/{id}`, ADR 0012) |
 
 Resource templates `iqvo-assets-control://systems/{systemId}` and `iqvo-assets-control://systems/{systemId}/specifications/{kind}`; prompt `assess_change_impact(target)`.
 Errors use the REST codes (`system-not-found`, `snapshot-not-found`, `invalid-parameter`, ...). The
@@ -256,7 +259,9 @@ Spec: [apis/openapi.yaml](apis/openapi.yaml) (OpenAPI 3.0.3, linted with the fle
 ruleset). Routes: snapshots (list, request, get, diff), system-bundles (push), domains, systems,
 services, messages, channels, flows, entities, owners, resources (the Resources table), graph (lenses),
 context-map, impact, findings, search, agent-surfaces (the MCP tools and A2A skills of the bundles with their
-declared authority, `GET /v1/agent-surfaces`, ADR 0010); every read takes `?snapshot=` (default `latest`).
+declared authority, `GET /v1/agent-surfaces`, ADR 0010), journeys (end-to-end stories over the flows with their
+hand-offs proven, `GET /v1/journeys`, [ADR 0012](docs/adr/0012-journeys.md); authored in
+[config/journeys/](config/journeys/README.md)); every read takes `?snapshot=` (default `latest`).
 Each system's specification documents (OpenAPI, AsyncAPI, MCP server card and primitives, A2A agent card;
 stored per snapshot, content-addressed, checked against the bundle's SHA256SUMS) are
 `GET /v1/systems/{id}/specifications` and `.../specifications/{kind}` ([ADR 0008](docs/adr/0008-specification-documents.md)).

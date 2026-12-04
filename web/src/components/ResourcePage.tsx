@@ -27,6 +27,15 @@ export type PageStat = { label: string; value: number | string; to?: string; att
 const IMPACT_TYPES = ["system", "service", "event", "command", "query", "channel"];
 const GRAPH_TYPES = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "user", "team"];
 
+/** The event storming view of a resource: a system's board, an event on the wall, a domain's wall. */
+function stormLink(type: string, id: string): string | undefined {
+  const enc = encodeURIComponent;
+  if (type === "system") return `/event-storming/systems/${enc(id)}`;
+  if (type === "event") return `/event-storming?level=events&focus=${enc(id)}`;
+  if (type === "domain" || type === "subdomain") return `/event-storming?domain=${enc(id)}`;
+  return undefined;
+}
+
 export function ResourcePage({
   type,
   id,
@@ -203,6 +212,11 @@ export function ResourcePage({
             {IMPACT_TYPES.includes(type) && (
               <li>
                 <SLink to={impactPath(key)}>Impact of a change</SLink>
+              </li>
+            )}
+            {stormLink(type, id) && (
+              <li>
+                <SLink to={stormLink(type, id)!}>{type === "system" ? "Event storming board" : type === "event" ? "On the event storming wall" : "Event storming wall of the domain"}</SLink>
               </li>
             )}
             {href && (

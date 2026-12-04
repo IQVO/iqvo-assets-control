@@ -20,12 +20,12 @@ import (
 var update = flag.Bool("update", false, "rewrite the MCP tool registry golden file")
 
 // wantTools is the curated tool set (ADR 0005's reads, ADR 0007's read parity and its one write, ADR 0010's
-// agent registry reads),
+// agent registry reads, ADR 0012's journey reads),
 // alphabetical like the SDK lists them.
 var wantTools = []string{"diff_snapshots", "find_capability", "find_consumers", "find_producers", "get_container", "get_context_map",
-	"get_flow", "get_graph_summary", "get_impact", "get_message", "get_resource", "get_resources", "get_service",
+	"get_flow", "get_graph_summary", "get_impact", "get_journey", "get_message", "get_resource", "get_resources", "get_service",
 	"get_specification", "get_system", "list_agent_surfaces", "list_channels", "list_containers", "list_domains", "list_findings",
-	"list_related", "list_resources", "list_specifications", "list_systems", "request_snapshot_refresh", "search"}
+	"list_journeys", "list_related", "list_resources", "list_specifications", "list_systems", "request_snapshot_refresh", "search"}
 
 // allowedWrite is the ONE tool of this surface that writes (ADR 0007): it queues an import.
 const allowedWrite = "request_snapshot_refresh"
@@ -155,7 +155,7 @@ func TestOptionalInputsAreNotRequired(t *testing.T) {
 		"diff_snapshots": "snapshot_id", "get_context_map": "system_id", "get_resource": "collection,id",
 		"list_related": "collection,id,relation", "list_resources": "collection", "request_snapshot_refresh": "idempotency_key",
 		"get_specification": "system_id,kind", "list_specifications": "system_id", "get_container": "id",
-		"find_capability": "q"}
+		"find_capability": "q", "get_journey": "id"}
 	for _, tool := range listTools(t, connect(t, nil)) {
 		raw, _ := json.Marshal(tool.InputSchema)
 		var schema struct {

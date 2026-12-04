@@ -7,7 +7,7 @@
 // impact.go, diff.go Search). backend.test.ts checks them against the real
 // answers recorded next to the data (`probes`).
 import type {
-  Channel, Container, ContextMap, Domain, Entity, Finding, Flow, Graph, GraphEdge, GraphNode, Impact, Message, Owner, Provenance, Ref,
+  Channel, Container, ContextMap, Domain, Entity, Finding, Flow, Graph, GraphEdge, GraphNode, Impact, Journey, Message, Owner, Provenance, Ref,
   ResourcesRow, ResourcesTable, SearchHit, Service, Snapshot, SnapshotDiff, SnapshotRef, System,
 } from "../api/types";
 
@@ -23,6 +23,8 @@ export type Fixtures = {
   messages: Message[];
   channels: Channel[];
   flows: Flow[];
+  /** journeys (ADR 0012); absent from recordings made before them */
+  journeys?: Journey[];
   entities: Entity[];
   owners: Owner[];
   findings: Finding[];
@@ -61,7 +63,7 @@ const LENS_LAYERS: Record<string, string[][]> = {
 /** Layers per lens: the Detail control offers 1..n and All. */
 const DEFAULT_DETAIL: Record<string, number> = { domains: 1, systems: 2, services: 2, "message-flow": 0, teams: 2, all: 0 };
 // A type missing here sorts first, like the zero value of the Go map.
-const TYPE_ORDER: Record<string, number> = { domain: 0, subdomain: 1, system: 2, service: 3, event: 4, command: 5, query: 6, channel: 7, user: 8, team: 9, container: 10 };
+const TYPE_ORDER: Record<string, number> = { domain: 0, subdomain: 1, system: 2, service: 3, event: 4, command: 5, query: 6, channel: 7, user: 8, team: 9, container: 10, journey: 12 };
 const PROV_ORDER: Provenance[] = ["catalog", "declared", "derived", "pinned"];
 const ROW_LABELS: Record<string, [ResourcesRow["relationship"], ResourcesRow["relationship"]]> = {
   sends: ["Produces", "Produces"],
@@ -105,6 +107,7 @@ export class Landscape {
     }
     for (const f of fx.flows) this.refs.set(`flow:${f.id}`, { type: "flow", id: f.id, name: f.name });
     for (const e of fx.entities) this.refs.set(`entity:${e.id}`, { type: "entity", id: e.id, name: e.name });
+    for (const j of fx.journeys ?? []) this.refs.set(`journey:${j.id}`, { type: "journey", id: j.id, name: j.name });
     for (const m of fx.messages) if (m.stream) this.streams.set(`${m.kind}:${m.id}`, m.stream);
     for (const c of fx.channels) this.streams.set(`channel:${c.id}`, c.stream);
     const via = new Map<string, string>();
@@ -279,6 +282,16 @@ export class Landscape {
         continue;
       }
       if (f.resources.some((x) => key(x) === k)) rows.push({ resource: { type: "flow", id: f.id, name: f.name }, relationship: "Appears in", direction: "inbound", provenance: prov, relationshipId: f.id });
+    }
+    // journeys (resources.go): `Includes` journey -> flow, `Part of journey` flow <- journey, provenance config
+    for (const j of this.fx.journeys ?? []) {
+      for (const st of j.stages) {
+        const rid = `${j.id}/${st.id}`;
+        for (const f of st.flows) {
+          if (r.type === "journey" && r.id === j.id) rows.push({ resource: f, relationship: "Includes", direction: "outbound", provenance: ["config"], relationshipId: rid });
+          else if (r.type === "flow" && r.id === f.id) rows.push({ resource: { type: "journey", id: j.id, name: j.name }, relationship: "Part of journey", direction: "inbound", provenance: ["config"], relationshipId: rid });
+        }
+      }
     }
     rows.sort((a, b) => cmp(a.relationship, b.relationship) || cmp(key(a.resource), key(b.resource)) || cmp(a.relationshipId, b.relationshipId));
     return { snapshot: this.ref, resource: r, items: rows };

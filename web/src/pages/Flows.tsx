@@ -271,6 +271,25 @@ function StepsTable({ flow }: { flow: Flow }) {
   );
 }
 
+/** The journeys a stage of which names this flow (ADR 0012); hidden when there is none. */
+function PartOfJourneys({ flow }: { flow: Flow }) {
+  return (
+    <section className="section" aria-labelledby="pj-title">
+      <h2 className="section-title" id="pj-title">
+        Part of journeys <span className="count">{flow.journeys.length}</span>
+      </h2>
+      <p className="muted">The end-to-end business stories this flow is a stage of.</p>
+      <ul className="pjlist">
+        {flow.journeys.map((j) => (
+          <li key={j.id}>
+            <TypeBadge type="journey" /> <RefLink r={j} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function FlowPage() {
   const { id = "" } = useParams();
   const fl = useApi<Flow>(`/v1/flows/${encodeURIComponent(id)}`);
@@ -308,8 +327,10 @@ export function FlowPage() {
             { label: "Domains", value: <RefChips refs={x.domains} /> },
             { label: "Systems", value: <RefChips refs={x.systems} /> },
             { label: "Steps", value: String(x.steps.length) },
+            { label: "Journeys", value: x.journeys?.length ? <RefChips refs={x.journeys} /> : undefined },
           ]}
         >
+          {x.journeys?.length > 0 && <PartOfJourneys flow={x} />}
           <section className="section" aria-labelledby="diag-title">
             <div className="flowbar">
               <h2 className="section-title" id="diag-title">

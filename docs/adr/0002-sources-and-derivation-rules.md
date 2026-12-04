@@ -15,6 +15,10 @@ description: "Which files an import reads, how domains, applications, assets, ev
 Accepted (2026-11-28). Amended 2026-11-29: the CloudEvents type shape accepts the fleet
 standard's breaking-version suffix (`.v2`, `.v3`, ...), which the fleet had started to publish
 (network-fulfillment ADR 0016) and which the first shape silently dropped.
+Amended 2026-12-03: a new source, owned by this registry rather than read from GitHub: the journeys of
+`config/journeys/<id>.yaml`, embedded in the binary and released with it like `config/applications.yaml`
+([ADR 0012](0012-journeys.md)). Their hand-offs are proven from the derived flows; structural errors are build-time
+errors, and `JOURNEY_UNKNOWN_FLOW` / `JOURNEY_BROKEN_HANDOFF` join the fleet findings.
 
 ## Context
 
@@ -70,6 +74,10 @@ the ones EventCatalog's `OWNERS` carry. The fleet model resolves them the way it
 bundle's owners (`declared`, an unknown id being a user named by its id), so a registry entry is
 never an `UNOWNED_RESOURCE`; a bundle, or the catalog's entry for a domain it defines too,
 overrides them.
+
+The same registry carries the journeys of `config/journeys/` (amended 2026-12-03, ADR 0012): editorial
+end-to-end stories over the derived flows, parsed strictly at boot; they derive no application and
+no relation, only the journey resources and their findings.
 
 ### 3. System bundles
 

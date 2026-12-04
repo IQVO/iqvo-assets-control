@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -89,6 +90,15 @@ func wire(cfg config, pool *pgxpool.Pool, log *slog.Logger) (*usecases.Service, 
 	if err != nil {
 		return nil, err
 	}
+	journeys, err := fs.Sub(appcfg.Journeys, "journeys")
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := appconfig.ParseJourneys(journeys) // an invalid journey refuses the boot (ADR 0012)
+	if err != nil {
+		return nil, err
+	}
+	registry = registry.WithJourneys(parsed)
 	repo := postgres.NewSnapshots(pool)
 	fetcher := github.New(github.Config{APIBaseURL: cfg.GitHubAPIURL, RawBaseURL: cfg.GitHubRawURL, Token: cfg.GitHubToken,
 		Org: cfg.GitHubOrg, EcosystemRepository: cfg.EcosystemRepository, EcosystemRef: cfg.EcosystemRef,

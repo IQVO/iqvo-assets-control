@@ -35,8 +35,12 @@ Decisions behind this model: docs/adr/0001 (bounded context), 0002 (sources and 
     `catalogKind` when the catalog files it otherwise.
   - **Channel**: a Kafka topic (address, stream events | analytics, owner system) and the messages it
     transports.
-  - **Flow**: a business workflow of steps (actor, resource, next with labels), `derived` from the
-    bundles' `business.process` or authored in the catalog.
+  - **Flow**: a business workflow of steps (kind publish|handle|call|run|actor, actor, resource, next with
+    labels), `derived` from the bundles' `business.process` or authored in the catalog; `journeys` lists
+    the journeys it is part of.
+  - **Journey** (ADR 0012): an end-to-end story authored in `config/journeys/<id>.yaml` (source `config`):
+    ordered stages naming flows, hand-offs between adjacent stages proven (event published -> handled,
+    or operation called -> provider working in the next stage) or broken, and a health summary.
   - **Entity**: `<system>.<entity>` from the CloudEvents type's entity segment.
   - **Owner**: a user or team of the catalog. **Actor**: `human:<role>` or `agent:<name>` from the
     bundles' triggers.
@@ -81,6 +85,8 @@ None. The service publishes and consumes no events in v1 (ADR 0001, no Kafka).
   `rule` beside `code`): `agent-surface-no-authority`, `agent-write-below-l3`, `a2a-too-many-skills`,
   `a2a-skill-without-mcp-write`, `context-mcp-without-agent` (exemptions: `agentGovernance.mcpOnly` in
   `config/applications.yaml`).
+- Journeys (`internal/domain/fleet/journeys.go`, ADR 0012, warning): JOURNEY_UNKNOWN_FLOW,
+  JOURNEY_BROKEN_HANDOFF. A structurally invalid journey file is a build/boot error, never a finding.
 
 ## Key use cases (internal/application/usecases)
 
@@ -95,5 +101,5 @@ None. The service publishes and consumes no events in v1 (ADR 0001, no Kafka).
 - Reads, all over one named snapshot through ModelReader (indexed and cached per snapshot id):
   `ListSnapshots`, `GetSnapshot`, `Diff`, `ListDomains`/`GetDomain`, `ListSystems`/`GetSystem`,
   `ListServices`/`GetService`, `ListMessages`/`GetMessage`, `ListChannels`/`GetChannel`,
-  `ListFlows`/`GetFlow`, `ListEntities`/`GetEntity`, `ListOwners`/`GetOwner`, `Resources`,
+  `ListFlows`/`GetFlow`, `ListJourneys`/`GetJourney`, `ListEntities`/`GetEntity`, `ListOwners`/`GetOwner`, `Resources`,
   `Graph`, `ContextMap`, `Impact`, `ListFindings`, `Search`.

@@ -1,0 +1,59 @@
+id: warehouse-order-to-shipment
+name: Warehouse order to shipment
+summary: >-
+  A fulfilment node of the warehouse-systems fleet accepts a network order, allocates stock, picks,
+  packs and loads it, and confirms the shipment back to the retail network.
+actor: system:network-fulfillment
+outcome: >-
+  The package left the warehouse on a trailer, the retail network marked the fulfilment shipped and
+  the shopper was told.
+owners: [claudioed]
+stages:
+  - id: accept-network-order
+    name: Accept the network order
+    summary: >-
+      Network Fulfillment polls purchase orders from the Vendor API, acknowledges them and hands each
+      one to Order Management as a warehouse order.
+    flows: [network-demand-answering]
+  - id: allocate-stock
+    name: Allocate stock
+    summary: >-
+      Order Management receives the order, reserves usable stock in Inventory Storage and announces
+      the order as allocated.
+    flows: [order-intake]
+  - id: release-work
+    name: Plan and release the work
+    summary: >-
+      WES Work Planning turns the allocated order into work units on a process path and releases the
+      next unit to the floor when capacity allows.
+    flows: [work-intake, waveless-release]
+  - id: pick
+    name: Pick the items
+    summary: >-
+      Fulfillment Execution creates the pick tasks, floor associates complete them, and Inventory
+      Storage records the stock as picked.
+    flows: [task-creation, task-completion, pick-confirmation]
+  - id: pack-and-check
+    name: Pack, weigh and manifest
+    summary: >-
+      Floor associates seal the package; the SLAM weigh-check labels it and manifests it for shipping
+      (or diverts it to problem solve).
+    flows: [package-sealing, slam-weigh-check]
+  - id: load-and-depart
+    name: Load the trailer and depart
+    summary: >-
+      Outbound Shipping plans the load, dock operators load the package on the trailer docked by Yard
+      Management, and the trailer's departure confirms the shipment.
+    flows: [load-planning, load-execution, ship-confirm-on-departure]
+  - id: confirm-to-network
+    name: Confirm the shipment to the retail network
+    summary: >-
+      Network Fulfillment and Order Management close the order, and Network Fulfillment reports the
+      shipment (and requests labels) on the Vendor API.
+    flows: [shipment-confirmation]
+  - id: mark-shipped
+    name: Mark the order shipped and tell the shopper
+    summary: >-
+      Order Sourcing marks the fulfilment shipped from the vendor's confirmation, and Customer
+      Ordering decides the shopper notice.
+    flows: [shipment-tracking, shopper-notification]

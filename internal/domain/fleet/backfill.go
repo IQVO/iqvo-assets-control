@@ -22,6 +22,7 @@ func (m *Model) backfill() {
 	for i := range m.Channels {
 		ix.channelEnds(&m.Channels[i])
 	}
+	m.linkJourneys()
 	m.systemDependencies(ix.systems)
 	m.LinkDependencyMessages()
 	m.counts(ix.services, ix.systems)

@@ -9,7 +9,7 @@ Feature: The read-only MCP server
     And an MCP client connected to the read-only server
 
   Scenario: the server offers the curated tools, every read at L1 and one write at L3
-    Then the MCP server lists the tools "diff_snapshots,find_capability,find_consumers,find_producers,get_container,get_context_map,get_flow,get_graph_summary,get_impact,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_agent_surfaces,list_channels,list_containers,list_domains,list_findings,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
+    Then the MCP server lists the tools "diff_snapshots,find_capability,find_consumers,find_producers,get_container,get_context_map,get_flow,get_graph_summary,get_impact,get_journey,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_agent_surfaces,list_channels,list_containers,list_domains,list_findings,list_journeys,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
     And every MCP tool but "request_snapshot_refresh" is read-only with authority "L1"
     And "request_snapshot_refresh" is the one MCP write, with authority "L3"
 
@@ -72,3 +72,4 @@ Feature: The read-only MCP server
       | list_containers | {"kind":"pod"}                        | invalid-parameter  |
       | find_capability | {"q":"plan","kind":"tool"}          | invalid-parameter  |
       | list_agent_surfaces | {"context":"no-such-system"}   | system-not-found   |
+      | get_journey   | {"id":"no-such-journey"}                | journey-not-found  |

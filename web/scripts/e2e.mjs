@@ -69,6 +69,8 @@ const ROUTES = [
   ["entity", `/entities/${enc("amr-fleet-control.fleet")}`, ".rpage"],
   ["owners", "/owners", "table, .card"],
   ["owner", "/owners/claudioed", ".rpage"],
+  ["journeys", "/journeys", ".jgrid"],
+  ["journey", "/journeys/customer-return", ".jstory .jlink"],
   ["impact", `/impact?target=${enc("system:inventory-storage")}&depth=3`, "table, .card"],
   ["findings", "/findings", ".codes"],
   ["snapshots", "/snapshots", "table"],

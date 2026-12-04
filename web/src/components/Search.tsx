@@ -8,7 +8,7 @@ import { refPath } from "../lib/paths";
 import { IconSearch } from "./Icons";
 import { withSnapshot } from "./ui";
 
-const ORDER = ["domain", "subdomain", "system", "service", "event", "command", "query", "channel", "flow", "user", "team"];
+const ORDER = ["journey", "domain", "subdomain", "system", "service", "event", "command", "query", "channel", "flow", "user", "team"];
 
 /** GET /v1/search, debounced; optionally restricted to some resource types. */
 export function useSearch(q: string, enabled = true, types?: string[]) {

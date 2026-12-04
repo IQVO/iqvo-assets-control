@@ -25,6 +25,7 @@ const (
 	TypeUser      = "user"
 	TypeTeam      = "team"
 	TypeActor     = "actor"
+	TypeJourney   = "journey"
 )
 
 // Provenances of a relationship.
@@ -93,6 +94,7 @@ type DomainCounts struct {
 	Queries  int `json:"queries"`
 	Channels int `json:"channels"`
 	Flows    int `json:"flows"`
+	Journeys int `json:"journeys"`
 	Findings int `json:"findings"`
 }
 
@@ -267,12 +269,24 @@ type FlowNext struct {
 	Label  string `json:"label,omitempty"`
 }
 
+// Kinds of a flow step: what the step's actor does, as the flow builder knows it (never read from
+// the title). A step the catalog authors has none.
+const (
+	StepPublish = "publish"
+	StepHandle  = "handle"
+	StepCall    = "call"
+	StepRun     = "run"
+	StepActor   = "actor"
+)
+
 // FlowStep is one step of a flow, titled in business language ("Exception Management publishes
-// ExceptionOpened"). UseCase names the use case(s) it runs and System the system that performs
-// it (absent for a person's or an agent's step); the resource carries the message's own id.
+// ExceptionOpened"). Kind is its verb (StepPublish, ...), UseCase names the use case(s) it runs
+// and System the system that performs it (absent for a person's or an agent's step); the
+// resource carries the message's own id.
 type FlowStep struct {
 	ID       string     `json:"id"`
 	Title    string     `json:"title"`
+	Kind     string     `json:"kind,omitempty"`
 	UseCase  string     `json:"useCase,omitempty"`
 	Actor    *FlowActor `json:"actor,omitempty"`
 	System   *Ref       `json:"system,omitempty"`
@@ -293,6 +307,8 @@ type Flow struct {
 	Steps      []FlowStep `json:"steps"`
 	Resources  []Ref      `json:"resources"`
 	Owners     []Ref      `json:"owners"`
+	// Journeys are the journeys a stage of which names the flow (ADR 0012).
+	Journeys []Ref `json:"journeys"`
 }
 
 // Entity is an aggregate or entity named by the CloudEvents types about it.
@@ -344,6 +360,9 @@ type Model struct {
 	Messages      []Message
 	Channels      []Channel
 	Flows         []Flow
+	// Journeys are the end-to-end stories of config/journeys, their hand-offs proven from the
+	// flows (ADR 0012).
+	Journeys      []Journey
 	Entities      []Entity
 	Owners        []Owner
 	Actors        []Actor

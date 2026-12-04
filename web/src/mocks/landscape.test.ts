@@ -43,6 +43,9 @@ describe("mock landscape parity with the recorded backend", () => {
   });
 
   it("search orders exact, prefix, then contains", () => {
-    expect(land.search(fx.probes.search.q).map((h) => `${h.type}:${h.id}`)).toEqual(fx.probes.search.ids);
+    // journeys (ADR 0012) were added to the fixtures after this probe was recorded: compare without them
+    const recordedJourneys = fx.probes.search.ids.some((id) => id.startsWith("journey:"));
+    const got = land.search(fx.probes.search.q).map((h) => `${h.type}:${h.id}`);
+    expect(recordedJourneys ? got : got.filter((id) => !id.startsWith("journey:"))).toEqual(fx.probes.search.ids);
   });
 });

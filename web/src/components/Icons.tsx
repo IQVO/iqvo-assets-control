@@ -35,6 +35,13 @@ export const IconDomains = () => (
     <circle cx="15.5" cy="14" r="2" />
   </Svg>
 );
+export const IconEventStorming = () => (
+  <Svg>
+    <path d="M4 4h12l4 4v12H4z" />
+    <path d="M16 4v4h4" />
+    <path d="M12.5 8.5 9 13.5h3.5l-1 4 3.5-5H11.5z" />
+  </Svg>
+);
 export const IconImpact = () => (
   <Svg>
     <circle cx="12" cy="12" r="2.2" />
@@ -144,6 +151,13 @@ export const IconOwners = () => (
   <Svg>
     <circle cx="9" cy="8" r="3.2" />
     <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M16 5.2a3 3 0 0 1 0 5.6M17.5 14.2a5 5 0 0 1 3 4.8" />
+  </Svg>
+);
+export const IconJourneys = () => (
+  <Svg>
+    <circle cx="5" cy="17" r="2.2" />
+    <circle cx="19" cy="7" r="2.2" />
+    <path d="M7.2 17H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6.8" />
   </Svg>
 );
 export const IconPerson = () => (

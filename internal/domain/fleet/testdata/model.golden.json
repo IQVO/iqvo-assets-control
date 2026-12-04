@@ -939,6 +939,7 @@
         "queries": 0,
         "channels": 0,
         "flows": 0,
+        "journeys": 0,
         "findings": 1
       }
     },
@@ -956,6 +957,7 @@
         "queries": 0,
         "channels": 1,
         "flows": 0,
+        "journeys": 0,
         "findings": 8
       }
     },
@@ -985,6 +987,7 @@
         "queries": 0,
         "channels": 0,
         "flows": 0,
+        "journeys": 0,
         "findings": 0
       }
     },
@@ -1003,6 +1006,7 @@
         "queries": 2,
         "channels": 2,
         "flows": 1,
+        "journeys": 2,
         "findings": 14
       }
     },
@@ -1034,6 +1038,7 @@
         "queries": 2,
         "channels": 2,
         "flows": 2,
+        "journeys": 2,
         "findings": 7
       }
     }
@@ -1307,6 +1312,40 @@
       },
       "message": "no container serves the events interface wes-work-planning",
       "evidence": []
+    },
+    {
+      "id": "fnd-05864579ef09f6f7",
+      "code": "JOURNEY_BROKEN_HANDOFF",
+      "severity": "warning",
+      "subject": {
+        "type": "journey",
+        "id": "reverse",
+        "name": "Reverse"
+      },
+      "message": "journey reverse: no flow proves the hand-off from stage first (alpha) to stage second (alpha, beta, carrier-x): no event the first publishes is handled by the second, no operation it calls is served by a system working in the second, and no person or agent starts the second",
+      "evidence": [
+        {
+          "repository": "IQVO/iqvo-assets-control",
+          "path": "config/journeys/reverse.yaml"
+        }
+      ]
+    },
+    {
+      "id": "fnd-8a13040ad1f15861",
+      "code": "JOURNEY_UNKNOWN_FLOW",
+      "severity": "warning",
+      "subject": {
+        "type": "journey",
+        "id": "item-intake",
+        "name": "Item intake"
+      },
+      "message": "journey item-intake: stage record names the flow no-such-flow, which no flow of the snapshot has",
+      "evidence": [
+        {
+          "repository": "IQVO/iqvo-assets-control",
+          "path": "config/journeys/item-intake.yaml"
+        }
+      ]
     },
     {
       "id": "fnd-499bb785b2d74ae0",
@@ -1768,6 +1807,7 @@
         {
           "id": "step-449fadd53c92d228",
           "title": "Alpha publishes ItemCreated",
+          "kind": "publish",
           "actor": {
             "kind": "system",
             "name": "Alpha"
@@ -1792,6 +1832,7 @@
         {
           "id": "step-9add8bb16f219eee",
           "title": "Beta Service calls createShipment on Carrier X",
+          "kind": "call",
           "useCase": "Ship",
           "actor": {
             "kind": "system",
@@ -1812,6 +1853,7 @@
         {
           "id": "step-c660ca3a116c2fcc",
           "title": "Helper agent calls get a task on Beta Service",
+          "kind": "actor",
           "useCase": "CompleteTask",
           "actor": {
             "kind": "agent",
@@ -1831,6 +1873,7 @@
         {
           "id": "step-bfddf7db22983224",
           "title": "Planner calls createTask on Beta Service",
+          "kind": "actor",
           "useCase": "CreateItem",
           "actor": {
             "kind": "human",
@@ -1845,6 +1888,7 @@
         {
           "id": "step-9690f496ef2b74b1",
           "title": "Beta Service calls createItem on Alpha",
+          "kind": "call",
           "useCase": "CreateItem",
           "actor": {
             "kind": "system",
@@ -1866,6 +1910,7 @@
         {
           "id": "step-71a5c201f564681e",
           "title": "Beta Service handles ItemCreated (RefreshItems, CompleteTask)",
+          "kind": "handle",
           "useCase": "RefreshItems, CompleteTask",
           "actor": {
             "kind": "system",
@@ -1891,6 +1936,7 @@
         {
           "id": "step-bba579acb0c7e57e",
           "title": "Beta Service publishes TaskDone",
+          "kind": "publish",
           "useCase": "CompleteTask",
           "actor": {
             "kind": "system",
@@ -1950,6 +1996,18 @@
           "type": "user",
           "id": "claudioed",
           "name": "Claudio"
+        }
+      ],
+      "journeys": [
+        {
+          "type": "journey",
+          "id": "item-intake",
+          "name": "Item intake"
+        },
+        {
+          "type": "journey",
+          "id": "reverse",
+          "name": "Reverse"
         }
       ]
     },
@@ -2058,7 +2116,282 @@
           "id": "claudioed",
           "name": "Claudio"
         }
+      ],
+      "journeys": [
+        {
+          "type": "journey",
+          "id": "item-intake",
+          "name": "Item intake"
+        },
+        {
+          "type": "journey",
+          "id": "reverse",
+          "name": "Reverse"
+        }
       ]
+    }
+  ],
+  "journeys": [
+    {
+      "id": "item-intake",
+      "name": "Item intake",
+      "summary": "A planner asks for an item and alpha records it.",
+      "source": "config",
+      "path": "config/journeys/item-intake.yaml",
+      "actor": {
+        "kind": "human",
+        "name": "planner"
+      },
+      "outcome": "The item exists.",
+      "owners": [
+        {
+          "type": "user",
+          "id": "claudioed",
+          "name": "Claudio"
+        }
+      ],
+      "domains": [
+        {
+          "type": "domain",
+          "id": "wes",
+          "version": "0.1.0",
+          "name": "WES"
+        },
+        {
+          "type": "domain",
+          "id": "wms",
+          "version": "1.0.0",
+          "name": "Warehouse Management"
+        }
+      ],
+      "systems": [
+        {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        },
+        {
+          "type": "system",
+          "id": "beta",
+          "name": "Beta Service"
+        },
+        {
+          "type": "system",
+          "id": "carrier-x",
+          "name": "Carrier X"
+        }
+      ],
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan the work",
+          "flows": [
+            {
+              "type": "flow",
+              "id": "intake",
+              "name": "Intake"
+            }
+          ],
+          "missingFlows": [],
+          "systems": [
+            {
+              "type": "system",
+              "id": "alpha",
+              "name": "Alpha"
+            },
+            {
+              "type": "system",
+              "id": "beta",
+              "name": "Beta Service"
+            },
+            {
+              "type": "system",
+              "id": "carrier-x",
+              "name": "Carrier X"
+            }
+          ]
+        },
+        {
+          "id": "record",
+          "name": "Record the item",
+          "summary": "Alpha records it.",
+          "flows": [
+            {
+              "type": "flow",
+              "id": "intake-flow",
+              "name": "Intake Flow"
+            }
+          ],
+          "missingFlows": [
+            "no-such-flow"
+          ],
+          "systems": [
+            {
+              "type": "system",
+              "id": "alpha",
+              "name": "Alpha"
+            }
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "fromStage": "plan",
+          "toStage": "record",
+          "status": "proven",
+          "proofs": [
+            {
+              "message": {
+                "type": "command",
+                "id": "alpha-api-createItem",
+                "version": "0.3.0",
+                "name": "createItem"
+              },
+              "technology": "rest",
+              "from": {
+                "system": {
+                  "type": "system",
+                  "id": "beta",
+                  "name": "Beta Service"
+                },
+                "flow": {
+                  "type": "flow",
+                  "id": "intake",
+                  "name": "Intake"
+                }
+              },
+              "to": {
+                "system": {
+                  "type": "system",
+                  "id": "alpha",
+                  "name": "Alpha"
+                },
+                "flow": {
+                  "type": "flow",
+                  "id": "intake-flow",
+                  "name": "Intake Flow"
+                }
+              }
+            }
+          ],
+          "starters": []
+        }
+      ],
+      "health": {
+        "stages": 2,
+        "flows": 2,
+        "missingFlows": 1,
+        "handoffs": 1,
+        "proven": 1,
+        "manual": 0,
+        "broken": 0
+      }
+    },
+    {
+      "id": "reverse",
+      "name": "Reverse",
+      "source": "config",
+      "path": "config/journeys/reverse.yaml",
+      "owners": [],
+      "domains": [
+        {
+          "type": "domain",
+          "id": "wes",
+          "version": "0.1.0",
+          "name": "WES"
+        },
+        {
+          "type": "domain",
+          "id": "wms",
+          "version": "1.0.0",
+          "name": "Warehouse Management"
+        }
+      ],
+      "systems": [
+        {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        },
+        {
+          "type": "system",
+          "id": "beta",
+          "name": "Beta Service"
+        },
+        {
+          "type": "system",
+          "id": "carrier-x",
+          "name": "Carrier X"
+        }
+      ],
+      "stages": [
+        {
+          "id": "first",
+          "name": "First",
+          "flows": [
+            {
+              "type": "flow",
+              "id": "intake-flow",
+              "name": "Intake Flow"
+            }
+          ],
+          "missingFlows": [],
+          "systems": [
+            {
+              "type": "system",
+              "id": "alpha",
+              "name": "Alpha"
+            }
+          ]
+        },
+        {
+          "id": "second",
+          "name": "Second",
+          "flows": [
+            {
+              "type": "flow",
+              "id": "intake",
+              "name": "Intake"
+            }
+          ],
+          "missingFlows": [],
+          "systems": [
+            {
+              "type": "system",
+              "id": "alpha",
+              "name": "Alpha"
+            },
+            {
+              "type": "system",
+              "id": "beta",
+              "name": "Beta Service"
+            },
+            {
+              "type": "system",
+              "id": "carrier-x",
+              "name": "Carrier X"
+            }
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "fromStage": "first",
+          "toStage": "second",
+          "status": "broken",
+          "proofs": [],
+          "starters": []
+        }
+      ],
+      "health": {
+        "stages": 2,
+        "flows": 2,
+        "missingFlows": 0,
+        "handoffs": 1,
+        "proven": 0,
+        "manual": 0,
+        "broken": 1
+      }
     }
   ],
   "messages": [

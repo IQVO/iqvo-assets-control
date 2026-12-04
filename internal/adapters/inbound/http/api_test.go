@@ -28,6 +28,7 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/memory"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/landscape"
 	"github.com/IQVO/iqvo-assets-control/internal/testkit/fakegithub"
 )
 
@@ -53,12 +54,28 @@ func spec(t *testing.T) *openapi3.T {
 
 func newAPI(t *testing.T) *api {
 	t.Helper()
+	return newAPIWith(t, nil)
+}
+
+// newJourneyAPI is newAPI over a registry that also carries the fixture journeys (ADR 0012).
+func newJourneyAPI(t *testing.T) *api {
+	t.Helper()
+	js, err := appconfig.ParseJourneys(os.DirFS(fakegithub.JourneysDir()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newAPIWith(t, js)
+}
+
+func newAPIWith(t *testing.T, journeys []landscape.Journey) *api {
+	t.Helper()
 	fake := fakegithub.New(fakegithub.Dir())
 	t.Cleanup(fake.Close)
 	reg, err := appconfig.Parse(config.Applications)
 	if err != nil {
 		t.Fatal(err)
 	}
+	reg = reg.WithJourneys(journeys)
 	store := memory.NewStore()
 	gh := github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()})
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,

@@ -37,6 +37,10 @@ func Dir() string {
 	return filepath.Join(filepath.Dir(file), "testdata")
 }
 
+// JourneysDir is the folder of the fixture journeys (config/journeys of a registry whose fleet
+// is the fixture tree, ADR 0012).
+func JourneysDir() string { return filepath.Join(Dir(), "journeys") }
+
 // New starts a fake serving root.
 func New(root string) *Server {
 	s := &Server{root: root, hits: map[string]int{}}

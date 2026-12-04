@@ -1,0 +1,35 @@
+id: customer-return
+name: Customer return
+summary: >-
+  A shopper returns an item; the node receives and inspects it, puts sellable units back in stock,
+  and the outcome closes the return.
+actor: human:shopper
+outcome: The return is completed, the item is restocked when sellable, and availability reflects it.
+owners: [claudioed]
+stages:
+  - id: request-return
+    name: Request the return
+    summary: >-
+      The shopper authorises a return in Customer Returns and gets a reverse label from Shipping and
+      Tracking; the return advice is published to Vendor Connectivity for the node.
+    flows: [return-authorization, return-label-issuance, return-advice-tracking]
+  - id: receive-and-inspect
+    name: Receive and inspect at the node
+    summary: >-
+      Returns Processing polls the return advices from the Vendor API, opens a return receipt when the
+      parcel arrives, and the inspector grades each line and decides its disposition.
+    flows: [network-return-advice-intake, return-receipt, return-inspection, disposition-decision]
+  - id: restock
+    name: Put sellable units back in stock
+    summary: Returns Processing stages restockable lines and Inventory Storage books them back as stock.
+    flows: [restock-handover, stock-receipt]
+  - id: report-outcome
+    name: Report the outcome and complete the return
+    summary: >-
+      Returns Processing reports the outcome on the Vendor API; Customer Returns completes the return
+      for the shopper.
+    flows: [network-return-outcome-reporting, return-outcome-completion]
+  - id: update-availability
+    name: Update availability
+    summary: Offer Availability applies the completed return to the listing's availability.
+    flows: [return-restock]
