@@ -3,7 +3,7 @@ import { Link, useSearchParams, type LinkProps } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { invalidateAll, type ApiState } from "../api/hooks";
 import type { Finding, Provenance, Ref, Snapshot, Technology } from "../api/types";
-import { PROV_LABEL, PROV_TITLE, TECH_LABEL, typeLabel } from "../lib/format";
+import { PROV_LABEL, PROV_TITLE, TECH_LABEL, typeLabel, type RowProvenance } from "../lib/format";
 import { refPath } from "../lib/paths";
 import { tintClass } from "../lib/theme";
 import mark from "../assets/img/iqvo-mark.svg";
@@ -83,12 +83,12 @@ export function DomainChip({ r, link = true }: { r: Pick<Ref, "id" | "name" | "t
   );
 }
 
-export const ProvTag = ({ p }: { p: Provenance }) => (
+export const ProvTag = ({ p }: { p: Provenance | RowProvenance }) => (
   <span className={`prov prov--${p}`} title={PROV_TITLE[p]}>
     {PROV_LABEL[p]}
   </span>
 );
-export function ProvChips({ ps }: { ps: Provenance[] }) {
+export function ProvChips({ ps }: { ps: (Provenance | RowProvenance)[] }) {
   if (!ps.length) return <span className="zero">—</span>;
   return (
     <span className="chips chips--tight">

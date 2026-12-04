@@ -1,4 +1,4 @@
-import type { Evidence, Provenance, ResourceType, ServiceKind } from "../api/types";
+import type { Evidence, Provenance, ResourcesRow, ResourceType, ServiceKind } from "../api/types";
 
 export function relativeTime(iso?: string, now = Date.now()): string {
   if (!iso) return "—";
@@ -68,6 +68,7 @@ export const TYPE_LABEL: Record<ResourceType | "container", [string, string]> = 
   actor: ["Actor", "Actors"],
   container: ["Container", "Containers"],
   "agent-surface": ["Agent surface", "Agent surfaces"],
+  journey: ["Journey", "Journeys"],
 };
 export const typeLabel = (t: string, many = false) => TYPE_LABEL[t as ResourceType]?.[many ? 1 : 0] ?? t;
 
@@ -77,12 +78,15 @@ export const EXPOSURE_LABEL: Record<string, string> = { kong: "Kong", kafka: "Ka
 export const CONTAINER_KIND_LABEL: Record<string, string> = { application: "Application", worker: "Worker", frontend: "Frontend", agent: "Agent", database: "Database", cache: "Cache" };
 export const RUNTIME_LABEL: Record<string, string> = { deployment: "Deployment", statefulset: "StatefulSet", daemonset: "DaemonSet", cronjob: "CronJob", job: "Job", managed: "managed" };
 
-export const PROV_LABEL: Record<Provenance, string> = { catalog: "catalog", declared: "declared", derived: "derived", pinned: "pinned" };
-export const PROV_TITLE: Record<Provenance, string> = {
+/** A relationship's provenance on a Resources row: the graph's four, plus `config` (a journey row, ADR 0012). */
+export type RowProvenance = ResourcesRow["provenance"][number];
+export const PROV_LABEL: Record<RowProvenance, string> = { catalog: "catalog", declared: "declared", derived: "derived", pinned: "pinned", config: "config" };
+export const PROV_TITLE: Record<RowProvenance, string> = {
   catalog: "EventCatalog front matter (ecosystem)",
   declared: "Declared in a System Assets bundle",
   derived: "Derived from the ecosystem's spec copies",
   pinned: "A consumer's contracts/pinned.json",
+  config: "Assets Control's own config (config/journeys)",
 };
 export const PROVS: Provenance[] = ["catalog", "declared", "derived", "pinned"];
 export const TECH_LABEL: Record<string, string> = { rest: "REST", event: "Event", mcp: "MCP", a2a: "A2A" };
