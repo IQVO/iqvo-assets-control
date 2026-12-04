@@ -63,7 +63,7 @@ export function JourneysIndex() {
       <PageHeader
         eyebrow="Analysis"
         title="Journeys"
-        sub="A journey is an end-to-end business story told as ordered stages over the flows; every hand-off between two stages is proven from the contracts, never written by hand."
+        sub="A journey is an end-to-end business story told as ordered stages over the flows; every hand-off between two stages is read from the contracts (proven, manual or broken), never written by hand."
       />
       <div className="filters">
         <label className="field field--grow">
