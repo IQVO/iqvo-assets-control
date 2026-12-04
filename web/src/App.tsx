@@ -22,6 +22,10 @@ import SystemPage, { SystemsIndex } from "./pages/Systems";
 const GraphPage = lazy(() => import("./pages/GraphPage"));
 // The specification viewers (Redoc, AsyncAPI, A2A) are code-split the same way (ADR 0008).
 const SystemSpecs = lazy(() => import("./pages/SystemSpecs"));
+// Event storming (Analysis) builds its wall from every message of the snapshot: code-split as well.
+const EventStormingIndex = lazy(() => import("./pages/EventStorming").then((m) => ({ default: m.EventStormingIndex })));
+const EventStormingStory = lazy(() => import("./pages/EventStorming").then((m) => ({ default: m.EventStormingStory })));
+const EventStormingSystem = lazy(() => import("./pages/EventStorming").then((m) => ({ default: m.EventStormingSystem })));
 
 function NotFound() {
   return (
@@ -75,6 +79,9 @@ export const routes: RouteObject[] = [
           { path: "journeys", element: <JourneysIndex /> },
           { path: "journeys/:journeyId", element: <JourneyPage /> },
           { path: "impact", element: <ImpactPage /> },
+          { path: "event-storming", element: <Suspense fallback={<Loading label="Loading the wall" kind="map" />}><EventStormingIndex /></Suspense> },
+          { path: "event-storming/stories/:id", element: <Suspense fallback={<Loading label="Loading the story" kind="page" />}><EventStormingStory /></Suspense> },
+          { path: "event-storming/systems/:id", element: <Suspense fallback={<Loading label="Loading the board" kind="page" />}><EventStormingSystem /></Suspense> },
           { path: "findings", element: <Findings /> },
           { path: "snapshots", element: <Snapshots /> },
           { path: "*", element: <NotFound /> },

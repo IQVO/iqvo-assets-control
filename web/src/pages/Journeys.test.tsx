@@ -81,7 +81,7 @@ describe("journeys screens", () => {
   it("sidebar: Journeys is the first item of Analysis and opens the list", async () => {
     const { router } = renderRoute("/");
     const nav = screen.getByRole("navigation", { name: "Sections" });
-    expect(nav).toHaveTextContent(/Analysis\s*Journeys\s*Impact\s*Findings/);
+    expect(nav).toHaveTextContent(/Analysis\s*Journeys\s*Event storming\s*Impact\s*Findings/);
     await userEvent.click(within(nav).getByRole("link", { name: "Journeys" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/journeys"));
     expect(await screen.findByRole("heading", { level: 1, name: "Journeys" })).toBeInTheDocument();
