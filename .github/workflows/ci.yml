@@ -324,9 +324,21 @@ jobs:
       - run: npm run verify:base
       - name: Mock build (MSW over the recorded fixtures) for the browser tests
         run: npm run build:mock
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      # The e2e launches headless, so it only needs Playwright's headless shell.
+      # No --with-deps: that apt-installs fonts and Mesa from the runner's Ubuntu
+      # mirror, which once crawled at 44 kB/s and ate the whole job budget
+      # (run 47243900524). ubuntu-latest already ships Google Chrome and every
+      # shared library the shell needs. The download is cached per lockfile.
+      - name: Playwright browser cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-shell-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - name: Install Chromium headless shell for Playwright
+        timeout-minutes: 5
+        run: npx playwright install --only-shell chromium
       - name: Browser tests (every screen, fresh load + in-app navigation, stale-release recovery)
+        timeout-minutes: 8
         run: npm run e2e
 
   # ============================================================
