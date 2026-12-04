@@ -1,0 +1,27 @@
+id: order-cancellation
+name: Order cancellation
+summary: >-
+  A shopper cancels an order; the retail network cancels the fulfilment, withdraws the purchase
+  order from the node, releases the promise and updates the shopper.
+actor: human:shopper
+outcome: The fulfilment and purchase order are cancelled, the promise capacity is released and the shopper sees the cancellation.
+owners: [claudioed]
+stages:
+  - id: request-cancellation
+    name: Request the cancellation
+    summary: >-
+      The shopper asks Customer Ordering to cancel every group not yet locked; Order Sourcing cancels
+      the fulfilment (or refuses when it is already locked).
+    flows: [order-cancellation]
+  - id: withdraw-from-node
+    name: Withdraw the purchase order
+    summary: >-
+      Vendor Connectivity cancels the node's purchase order and Linehaul Transportation drops the
+      expected volume.
+    flows: [purchase-order-cancellation, expected-volume-tracking]
+  - id: close-for-shopper
+    name: Release the promise and update the shopper
+    summary: >-
+      Customer Ordering records the fulfilment as cancelled and Delivery Promise cancels the confirmed
+      promise, freeing its capacity.
+    flows: [fulfilment-follow-up, promise-cancellation]

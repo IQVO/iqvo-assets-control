@@ -44,13 +44,15 @@ snapshot:
 2. **call** (rest, mcp, a2a): a flow of S has a step "X calls m on P" (X a system, m an operation
    of the provider P) and a flow of T has a step performed by P.
 
-The verbs come from the flow builder (`FlowStep.kind`), never from the step titles. A hand-off with
-no proof is **broken**: the journey never draws a link the contracts do not show.
+If neither proves it, the hand-off is **manual** when a person or an agent starts the next stage
+(an actor step of a flow of T sends a command to a system that works in T: the hand-off's
+`starters`), else **broken**. The verbs come from the flow builder (`FlowStep.kind`), never from
+the step titles: the journey never draws a link the contracts do not show.
 
 ## Findings (warning)
 
 - `JOURNEY_UNKNOWN_FLOW`: a stage names a flow id no flow of the snapshot has.
-- `JOURNEY_BROKEN_HANDOFF`: no proof between two adjacent stages (the finding names both stages
+- `JOURNEY_BROKEN_HANDOFF`: no proof and no starter between two adjacent stages (the finding names both stages
   and the systems of each side).
 
 ## Adding a journey

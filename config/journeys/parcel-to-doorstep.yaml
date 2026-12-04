@@ -1,0 +1,41 @@
+id: parcel-to-doorstep
+name: Parcel to doorstep
+summary: >-
+  A shipped package is labelled, carried on the linehaul to a delivery station, delivered by a
+  driver, and its delivery is confirmed to the order and the shopper.
+actor: system:network-fulfillment
+outcome: The package is delivered, the fulfilment is closed as delivered and the shopper is notified.
+owners: [claudioed]
+stages:
+  - id: label-package
+    name: Label the package
+    summary: >-
+      The node requests labels through Vendor Connectivity; Shipping and Tracking issues the shipping
+      label using the order's ship-to address from Customer Ordering.
+    flows: [shipping-label-request, label-issuing]
+  - id: linehaul
+    name: Carry it on the linehaul
+    summary: >-
+      Linehaul Transportation learns the expected volume from issued labels, sort-centre operators
+      build and dispatch the load, and receive it at the destination node.
+    flows: [expected-volume-tracking, load-building, load-dispatch, load-receipt]
+  - id: induct-and-route
+    name: Induct at the station and start the route
+    summary: >-
+      Last Mile Delivery inducts the arriving packages into a delivery wave, and the station planner
+      starts the route, putting the package out for delivery.
+    flows: [package-induction, route-start]
+  - id: attempt-delivery
+    name: Attempt the delivery
+    summary: The delivery driver records the delivery attempt at the door.
+    flows: [delivery-attempt-recording]
+  - id: confirm-delivery
+    name: Confirm the delivery
+    summary: >-
+      Shipping and Tracking folds the last-mile scans into the package journey and declares the
+      package delivered; Order Sourcing closes the fulfilment as delivered.
+    flows: [consumed-scan-folding, delivery-confirmation]
+  - id: notify-shopper
+    name: Notify the shopper
+    summary: Customer Ordering turns the delivery into the shopper's notice.
+    flows: [shopper-notification]

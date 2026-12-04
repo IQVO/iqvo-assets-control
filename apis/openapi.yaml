@@ -2692,27 +2692,52 @@ components:
           properties:
             system: {$ref: '#/components/schemas/Ref'}
             flow: {$ref: '#/components/schemas/Ref'}
+    JourneyStarter:
+      type: object
+      description: >-
+        A person or an agent who starts work of a stage: an actor step of one of the stage's flows sends a command to
+        a system that performs a step of the same stage.
+      required: [actor, message, technology, system, flow]
+      properties:
+        actor:
+          type: object
+          required: [kind, name]
+          properties:
+            kind: {type: string, enum: [human, agent]}
+            name: {type: string}
+        message: {$ref: '#/components/schemas/Ref'}
+        technology: {type: string, enum: [rest, mcp, a2a]}
+        system: {$ref: '#/components/schemas/Ref'}
+        flow: {$ref: '#/components/schemas/Ref'}
     JourneyHandoff:
       type: object
-      description: The passage between two adjacent stages, computed and never authored. `broken` means no proof (a JOURNEY_BROKEN_HANDOFF finding).
-      required: [fromStage, toStage, status, proofs]
+      description: >-
+        The passage between two adjacent stages, computed and never authored. `proven`: a system tells the next stage
+        (its proofs). `manual`: no system does, but a person or an agent starts the next stage (its starters). `broken`:
+        neither shows (a JOURNEY_BROKEN_HANDOFF finding).
+      required: [fromStage, toStage, status, proofs, starters]
       properties:
         fromStage: {type: string}
         toStage: {type: string}
-        status: {type: string, enum: [proven, broken]}
+        status: {type: string, enum: [proven, manual, broken]}
         proofs:
           type: array
           items: {$ref: '#/components/schemas/JourneyProof'}
+        starters:
+          type: array
+          description: Who starts work of the next stage, listed whatever the status.
+          items: {$ref: '#/components/schemas/JourneyStarter'}
     JourneyHealth:
       type: object
       description: What a journey is made of and how much of it the flows prove.
-      required: [stages, flows, missingFlows, handoffs, proven, broken]
+      required: [stages, flows, missingFlows, handoffs, proven, manual, broken]
       properties:
         stages: {type: integer}
         flows: {type: integer, description: 'Distinct flows of the snapshot its stages name.'}
         missingFlows: {type: integer}
         handoffs: {type: integer}
         proven: {type: integer}
+        manual: {type: integer}
         broken: {type: integer}
     Journey:
       type: object

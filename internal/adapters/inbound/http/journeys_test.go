@@ -19,7 +19,11 @@ type journeyDoc struct {
 	Path     string `json:"path"`
 	Handoffs []struct {
 		FromStage, ToStage, Status string
-		Proofs                     []struct {
+		Starters                   []struct {
+			Actor      map[string]string
+			Technology string
+		}
+		Proofs []struct {
 			Message    map[string]any `json:"message"`
 			Technology string         `json:"technology"`
 			From, To   struct{ System, Flow map[string]any }
@@ -41,18 +45,33 @@ func TestJourneysAreListedAndRead(t *testing.T) {
 	}
 	var j journeyDoc
 	a.call(http.MethodGet, "/v1/journeys/capacity-planning", nil, nil, http.StatusOK, &j)
-	if j.Source != "config" || j.Path != "config/journeys/capacity-planning.yaml" || len(j.Handoffs) != 2 {
+	if j.Source != "config" || j.Path != "config/journeys/capacity-planning.yaml" || len(j.Handoffs) != 3 {
 		t.Fatalf("journey = %+v", j)
 	}
 	checkProvenByShiftPlanCommitted(t, j)
-	if j.Handoffs[1].Status != "broken" || len(j.Stages[2].MissingFlows) != 1 {
-		t.Fatalf("track -> publish = %+v, stages %+v", j.Handoffs[1], j.Stages)
+	checkManualByThePlanner(t, j)
+	if j.Handoffs[2].Status != "broken" || len(j.Stages[2].MissingFlows) != 1 {
+		t.Fatalf("publish -> watch = %+v, stages %+v", j.Handoffs[2], j.Stages)
 	}
-	want := map[string]int{"stages": 3, "flows": 3, "missingFlows": 1, "handoffs": 2, "proven": 1, "broken": 1}
+	want := map[string]int{"stages": 4, "flows": 3, "missingFlows": 1, "handoffs": 3, "proven": 1, "manual": 1, "broken": 1}
+
 	for k, v := range want {
 		if j.Health[k] != v {
 			t.Fatalf("health = %v, want %v", j.Health, want)
 		}
+	}
+}
+
+// checkManualByThePlanner: no system tells track -> publish, but the capacity planner (rest) and an
+// MCP client send the publish command: manual, not broken.
+func checkManualByThePlanner(t *testing.T, j journeyDoc) {
+	t.Helper()
+	h := j.Handoffs[1]
+	if h.Status != "manual" || len(h.Proofs) != 0 || len(h.Starters) != 2 {
+		t.Fatalf("track -> publish = %+v", h)
+	}
+	if h.Starters[0].Actor["kind"] != "agent" || h.Starters[1].Actor["name"] != "capacity-planner" || h.Starters[1].Technology != "rest" {
+		t.Fatalf("starters = %+v", h.Starters)
 	}
 }
 

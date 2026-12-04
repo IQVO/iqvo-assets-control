@@ -48,7 +48,7 @@ func TestGetJourneyEqualsREST(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got, want) || got.Health.Proven != 1 || got.Health.Broken != 1 {
+	if !reflect.DeepEqual(got, want) || got.Health.Proven != 1 || got.Health.Manual != 1 || got.Health.Broken != 1 {
 		t.Fatalf("get_journey = %+v\nwant %+v", got, want)
 	}
 	if msg := h.failure("get_journey", `{"id":"no-such-journey"}`); !strings.Contains(msg, "journey-not-found") {

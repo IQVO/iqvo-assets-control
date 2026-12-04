@@ -1,0 +1,47 @@
+id: order-to-node-acceptance
+name: Order to node acceptance
+summary: >-
+  A shopper checks delivery options, places an order with a confirmed delivery promise, and the
+  retail network sources it to a fulfilment node that accepts the purchase order and locks the work.
+actor: human:shopper
+outcome: >-
+  The fulfilment is locked to a node that accepted it, linehaul capacity is booked, and the shopper's
+  order shows it is being fulfilled.
+owners: [claudioed]
+stages:
+  - id: quote-delivery
+    name: See delivery options in the cart
+    summary: >-
+      Shopping Cart asks Delivery Promise for delivery offers per speed tier for the cart's items and
+      destination, so the shopper sees when the order can arrive.
+    flows: [delivery-quoting]
+  - id: place-order
+    name: Place the order and confirm the promise
+    summary: >-
+      The shopper places the order in Customer Ordering, which makes and confirms the delivery promise
+      with Delivery Promise and announces the order as placed.
+    flows: [order-placement, promise-confirmation]
+  - id: release-to-node
+    name: Source the order to a node
+    summary: >-
+      Order Sourcing takes the placed order, picks the fulfilment node that can keep the promise and
+      releases the fulfilment to it (or flags it unsourceable).
+    flows: [node-release]
+  - id: hand-to-node
+    name: Hand the purchase order to the node
+    summary: >-
+      Vendor Connectivity turns the release into a purchase order on the Vendor API; the warehouse's
+      Network Fulfillment polls it, books the order into Order Management and acknowledges it.
+    flows: [purchase-order-issuance, network-demand-answering]
+  - id: lock-fulfilment
+    name: Lock the fulfilment and book transport
+    summary: >-
+      The node's acceptance locks the fulfilment in Order Sourcing, and Linehaul Transportation books
+      a departure for the locked volume.
+    flows: [release-lock, book-on-lock]
+  - id: update-shopper-order
+    name: Update the shopper's order
+    summary: >-
+      Customer Ordering follows the fulfilment status (locked, shipped, unsourceable, cancelled) and
+      keeps the shopper's order view current.
+    flows: [fulfilment-follow-up]

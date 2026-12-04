@@ -36,8 +36,21 @@ func journeyFlows() (map[string]*Flow, map[string]map[string]stepFact) {
 	// no catalog page names com.x.Ghost: the steps carry no resource, the builder still knows the type
 	unpaged := &Flow{ID: "unpaged", Name: "Unpaged", Steps: []FlowStep{{ID: "u1", Kind: StepPublish, System: sysRef("shop")}}}
 	ghostly := &Flow{ID: "ghostly", Name: "Ghostly", Steps: []FlowStep{{ID: "g1", Kind: StepHandle, System: sysRef("node")}}}
+	// a packer starts packing: an actor step calls pack on the packer system, which works in the flow;
+	// the caller of nameless only names the system, so it starts nothing
+	packing := &Flow{ID: "packing", Name: "Packing", Systems: []Ref{*sysRef("packer")}, Steps: []FlowStep{
+		{ID: "k1", Kind: StepActor, Actor: &FlowActor{Kind: "human", Name: "packer"}, Resource: &Ref{Type: TypeCommand, ID: "packer-pack", Name: "pack"}},
+		{ID: "k2", Kind: StepActor, Actor: &FlowActor{Kind: "agent", Name: "mcp-client"}, Resource: &Ref{Type: TypeSystem, ID: "packer", Name: "packer"}},
+		{ID: "k3", Kind: StepPublish, System: sysRef("packer"), Resource: evRef("Packed")},
+	}}
+	// an operator calls a system that does no work in the flow, and an agent only reads: no starter
+	elsewhere := &Flow{ID: "elsewhere", Name: "Elsewhere", Systems: []Ref{*sysRef("packer")}, Steps: []FlowStep{
+		{ID: "e1", Kind: StepActor, Actor: &FlowActor{Kind: "human", Name: "operator"}, Resource: &Ref{Type: TypeCommand, ID: "stock-reserve", Name: "reserve"}},
+		{ID: "e2", Kind: StepActor, Actor: &FlowActor{Kind: "agent", Name: "reader"}, Resource: &Ref{Type: TypeQuery, ID: "packer-get", Name: "get"}},
+		{ID: "e3", Kind: StepRun, System: sysRef("packer")},
+	}}
 	flows := map[string]*Flow{"placement": placement, "release": release, "reservation": reservation, "titled": titled,
-		"unpaged": unpaged, "ghostly": ghostly}
+		"unpaged": unpaged, "ghostly": ghostly, "packing": packing, "elsewhere": elsewhere}
 	facts := map[string]map[string]stepFact{
 		"placement": {"p1": {event: "OrderPlaced"}, "p2": {provider: "stock", technology: landscape.TechREST},
 			"p3": {provider: "stock", technology: landscape.TechREST}},
@@ -47,6 +60,9 @@ func journeyFlows() (map[string]*Flow, map[string]map[string]stepFact) {
 		"titled":  {"t1": {event: "Swept"}},
 		"unpaged": {"u1": {event: "com.x.Ghost"}},
 		"ghostly": {"g1": {event: "com.x.Ghost"}},
+		"packing": {"k1": {provider: "packer", technology: landscape.TechREST}, "k2": {provider: "packer", technology: landscape.TechMCP},
+			"k3": {event: "Packed"}},
+		"elsewhere": {"e1": {provider: "stock", technology: landscape.TechREST}, "e2": {provider: "packer", technology: landscape.TechMCP}},
 	}
 	return flows, facts
 }
@@ -60,7 +76,7 @@ func TestJourneyHandoffs(t *testing.T) {
 		name    string
 		def     landscape.Journey
 		status  string
-		proofs  []string // technology message from->to
+		proofs  []string // technology message from->to; a starter: actor technology message system/flow
 		codes   []string
 		missing int
 	}{
@@ -80,6 +96,12 @@ func TestJourneyHandoffs(t *testing.T) {
 			[]string{"event OrderPlaced shop/placement->node/release"}, []string{JourneyUnknownFlow}, 1},
 		{"every flow unknown: broken", two([]string{"ghost"}, []string{"other"}), HandoffBroken, nil,
 			[]string{JourneyUnknownFlow, JourneyUnknownFlow, JourneyBrokenHandoff}, 2},
+		{"manual: a person starts the next stage", two([]string{"release"}, []string{"packing"}), HandoffManual,
+			[]string{"starter human:packer rest packer-pack packer/packing"}, nil, 0},
+		{"broken: no system works for the operator, and a query starts nothing", two([]string{"release"}, []string{"elsewhere"}),
+			HandoffBroken, nil, []string{JourneyBrokenHandoff}, 0},
+		{"proven wins over manual, starters still listed", two([]string{"placement"}, []string{"release", "packing"}), HandoffProven,
+			[]string{"event OrderPlaced shop/placement->node/release", "starter human:packer rest packer-pack packer/packing"}, nil, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			flows, calls := journeyFlows()
@@ -89,6 +111,9 @@ func TestJourneyHandoffs(t *testing.T) {
 			var proofs []string
 			for _, p := range h.Proofs {
 				proofs = append(proofs, p.Technology+" "+p.Message.ID+" "+p.From.System.ID+"/"+p.From.Flow.ID+"->"+p.To.System.ID+"/"+p.To.Flow.ID)
+			}
+			for _, s := range h.Starters {
+				proofs = append(proofs, "starter "+s.Actor.Kind+":"+s.Actor.Name+" "+s.Technology+" "+s.Message.ID+" "+s.System.ID+"/"+s.Flow.ID)
 			}
 			var codes []string
 			for _, f := range fs {
@@ -101,12 +126,16 @@ func TestJourneyHandoffs(t *testing.T) {
 			same(t, "proofs", proofs, c.proofs)
 			same(t, "codes", codes, c.codes)
 			same(t, "missing", j.Health.MissingFlows, c.missing)
-			proven := 0
-			if c.status == HandoffProven {
-				proven = 1
+			want := JourneyHealth{Stages: 2, Flows: j.Health.Flows, MissingFlows: c.missing, Handoffs: 1}
+			switch c.status {
+			case HandoffProven:
+				want.Proven = 1
+			case HandoffManual:
+				want.Manual = 1
+			default:
+				want.Broken = 1
 			}
-			same(t, "health", j.Health, JourneyHealth{Stages: 2, Flows: j.Health.Flows, MissingFlows: c.missing, Handoffs: 1,
-				Proven: proven, Broken: 1 - proven})
+			same(t, "health", j.Health, want)
 		})
 	}
 }

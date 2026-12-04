@@ -11,7 +11,8 @@ import (
 
 // ADR 0012: a journey is an end-to-end business story told as ordered stages, each naming the
 // flows it is made of. The story is authored (config/journeys, the registry's own config); every
-// hand-off between two adjacent stages is PROVEN from the flows or reported broken, never drawn.
+// hand-off between two adjacent stages is PROVEN from the flows, shown as MANUAL when a person or
+// an agent starts the next stage, or reported broken; it is never drawn.
 
 // Codes of the journey findings (ADR 0012).
 const (
@@ -22,6 +23,7 @@ const (
 // Statuses of a hand-off.
 const (
 	HandoffProven = "proven"
+	HandoffManual = "manual"
 	HandoffBroken = "broken"
 )
 
@@ -64,12 +66,25 @@ type JourneyProof struct {
 	To         JourneyEnd `json:"to"`
 }
 
-// JourneyHandoff is the passage from one stage to the next: proven by its proofs, or broken.
+// JourneyStarter is a person or an agent who starts work of a stage: an actor step of one of
+// the stage's flows calls an operation on a system that performs a step of the same stage.
+type JourneyStarter struct {
+	Actor      JourneyActor `json:"actor"`
+	Message    Ref          `json:"message"`
+	Technology string       `json:"technology"`
+	System     Ref          `json:"system"`
+	Flow       Ref          `json:"flow"`
+}
+
+// JourneyHandoff is the passage from one stage to the next: proven by its proofs (a system tells
+// the next stage), manual when no system does but a person or an agent starts the next stage (its
+// starters), or broken when neither shows.
 type JourneyHandoff struct {
-	FromStage string         `json:"fromStage"`
-	ToStage   string         `json:"toStage"`
-	Status    string         `json:"status"`
-	Proofs    []JourneyProof `json:"proofs"`
+	FromStage string           `json:"fromStage"`
+	ToStage   string           `json:"toStage"`
+	Status    string           `json:"status"`
+	Proofs    []JourneyProof   `json:"proofs"`
+	Starters  []JourneyStarter `json:"starters"`
 }
 
 // JourneyHealth counts what a journey is made of and how much of it the flows prove.
@@ -79,6 +94,7 @@ type JourneyHealth struct {
 	MissingFlows int `json:"missingFlows"`
 	Handoffs     int `json:"handoffs"`
 	Proven       int `json:"proven"`
+	Manual       int `json:"manual"`
 	Broken       int `json:"broken"`
 }
 
@@ -157,16 +173,22 @@ func (b *builder) journey(def landscape.Journey, flows map[string]*Flow) (Journe
 	j.Domains, j.Systems = sortRefs(domains), sortRefs(systems)
 	for i := 0; i+1 < len(j.Stages); i++ {
 		from, to := &j.Stages[i], &j.Stages[i+1]
-		h := JourneyHandoff{FromStage: from.ID, ToStage: to.ID, Status: HandoffProven, Proofs: b.proofs(staged[i], staged[i+1])}
-		if len(h.Proofs) == 0 {
+		h := JourneyHandoff{FromStage: from.ID, ToStage: to.ID, Proofs: b.proofs(staged[i], staged[i+1]),
+			Starters: b.starters(staged[i+1])}
+		switch {
+		case len(h.Proofs) > 0:
+			h.Status = HandoffProven
+			j.Health.Proven++
+		case len(h.Starters) > 0:
+			h.Status = HandoffManual
+			j.Health.Manual++
+		default:
 			h.Status = HandoffBroken
 			j.Health.Broken++
 			out = append(out, newFinding(JourneyBrokenHandoff, SeverityWarning, j.Ref(), nil, fmt.Sprintf(
 				"journey %s: no flow proves the hand-off from stage %s (%s) to stage %s (%s): no event the first publishes "+
-					"is handled by the second, and no operation it calls is served by a system working in the second",
-				j.ID, from.ID, systemIDs(from.Systems), to.ID, systemIDs(to.Systems)), ev))
-		} else {
-			j.Health.Proven++
+					"is handled by the second, no operation it calls is served by a system working in the second, and no "+
+					"person or agent starts the second", j.ID, from.ID, systemIDs(from.Systems), to.ID, systemIDs(to.Systems)), ev))
 		}
 		j.Handoffs = append(j.Handoffs, h)
 	}
@@ -267,6 +289,34 @@ func (b *builder) stepProofs(f *Flow, s *FlowStep, next nextStage) []JourneyProo
 			out = append(out, JourneyProof{Message: *s.Resource, Technology: fact.technology, From: src.end(), To: p.end()})
 		}
 	}
+	return out
+}
+
+// starters are the people and agents who start work of a stage: an actor step of one of its flows
+// sends a command (a query only reads, it starts nothing) to a provider that performs a step of
+// the same stage. They make a
+// hand-off no system proves manual rather than broken (ADR 0012).
+func (b *builder) starters(flows []*Flow) []JourneyStarter {
+	performs := b.indexStage(flows).performs
+	out := []JourneyStarter{}
+	for _, f := range flows {
+		for i := range f.Steps {
+			s := &f.Steps[i]
+			fact := b.flowFacts[f.ID][s.ID]
+			if s.Kind != StepActor || s.Actor == nil || s.Resource == nil || s.Resource.Type != TypeCommand || len(performs[fact.provider]) == 0 {
+				continue
+			}
+			st := JourneyStarter{Actor: JourneyActor{Kind: s.Actor.Kind, Name: s.Actor.Name}, Message: *s.Resource,
+				Technology: fact.technology, System: *performs[fact.provider][0].step.System, Flow: Ref{Type: TypeFlow, ID: f.ID, Name: f.Name}}
+			if !slices.Contains(out, st) {
+				out = append(out, st)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, c JourneyStarter) int {
+		return cmp.Or(strings.Compare(a.Actor.Kind, c.Actor.Kind), strings.Compare(a.Actor.Name, c.Actor.Name),
+			strings.Compare(a.Message.ID, c.Message.ID), strings.Compare(a.Flow.ID, c.Flow.ID))
+	})
 	return out
 }
 

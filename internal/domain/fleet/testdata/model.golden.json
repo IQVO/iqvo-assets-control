@@ -1314,7 +1314,7 @@
       "evidence": []
     },
     {
-      "id": "fnd-ae9c91f2d0c4a4b4",
+      "id": "fnd-05864579ef09f6f7",
       "code": "JOURNEY_BROKEN_HANDOFF",
       "severity": "warning",
       "subject": {
@@ -1322,7 +1322,7 @@
         "id": "reverse",
         "name": "Reverse"
       },
-      "message": "journey reverse: no flow proves the hand-off from stage first (alpha) to stage second (alpha, beta, carrier-x): no event the first publishes is handled by the second, and no operation it calls is served by a system working in the second",
+      "message": "journey reverse: no flow proves the hand-off from stage first (alpha) to stage second (alpha, beta, carrier-x): no event the first publishes is handled by the second, no operation it calls is served by a system working in the second, and no person or agent starts the second",
       "evidence": [
         {
           "repository": "IQVO/iqvo-assets-control",
@@ -2273,7 +2273,8 @@
                 }
               }
             }
-          ]
+          ],
+          "starters": []
         }
       ],
       "health": {
@@ -2282,6 +2283,7 @@
         "missingFlows": 1,
         "handoffs": 1,
         "proven": 1,
+        "manual": 0,
         "broken": 0
       }
     },
@@ -2377,7 +2379,8 @@
           "fromStage": "first",
           "toStage": "second",
           "status": "broken",
-          "proofs": []
+          "proofs": [],
+          "starters": []
         }
       ],
       "health": {
@@ -2386,6 +2389,7 @@
         "missingFlows": 0,
         "handoffs": 1,
         "proven": 0,
+        "manual": 0,
         "broken": 1
       }
     }

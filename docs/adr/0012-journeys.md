@@ -58,7 +58,12 @@ For each pair of adjacent stages S -> T, a hand-off is **proven** by every messa
 2. **command or query** (rest, mcp, a2a): a flow of S has a step "X calls m on P", X a system and m an operation of the
    provider system P, and a flow of T has a step whose system is P (the provider's work continues in T).
 
-A hand-off with no proof is **broken**. The verbs come from the flow builder, never from the step titles: every step the
+Where no system tells the next stage, a person or an agent often does: a returns inspector inspects a line, a
+floor associate runs the weigh check. Such a hand-off is real work the contracts do show, so it is not reported as a
+gap. A **starter** of stage T is an actor step of a flow of T (a person's or an agent's step) that sends a **command**
+(a query only reads and starts nothing) to a provider system that performs a step of T. A hand-off with no proof but at
+least one starter is **manual**; with neither it is **broken**. Starters are listed on every hand-off, whatever its
+status, so a reader sees who acts. The verbs come from the flow builder, never from the step titles: every step the
 builder creates now carries `kind` (`publish`, `handle`, `call`, `run`, `actor`), and the builder keeps, for each step,
 the CloudEvents type of a publish or handle step (known even when no catalog page names the event) and the provider and
 technology of a call step. Steps the catalog authors have no kind and prove nothing. A call to an operation no contract
@@ -69,7 +74,7 @@ technology and the system and flow of each side, and sorted.
 
 - `JOURNEY_UNKNOWN_FLOW`: a stage names a flow id no flow of the snapshot has (one finding per stage and id). The stage
   keeps it in `missingFlows`.
-- `JOURNEY_BROKEN_HANDOFF`: no proof between stage S and stage T; the message names both stages and the systems of
+- `JOURNEY_BROKEN_HANDOFF`: no proof and no starter between stage S and stage T (a manual hand-off is no finding); the message names both stages and the systems of
   each side.
 
 Both have the journey as subject, no system, and the journey file (`IQVO/iqvo-assets-control`,
@@ -79,8 +84,9 @@ Both have the journey as subject, no system, and the journey file (`IQVO/iqvo-as
 
 `Journey` (type `journey`, `source: config`, `path: config/journeys/<id>.yaml`): id, name, summary, actor {kind, name},
 outcome, owners, domains and systems (the union of its flows'), stages [{id, name, summary, flows (refs), missingFlows,
-systems}], handoffs [{fromStage, toStage, status proven|broken, proofs [{message, technology event|rest|mcp|a2a,
-from {system, flow}, to {system, flow}}]}] and health {stages, flows, missingFlows, handoffs, proven, broken}.
+systems}], handoffs [{fromStage, toStage, status proven|manual|broken, proofs [{message, technology event|rest|mcp|a2a,
+from {system, flow}, to {system, flow}}], starters [{actor {kind, name}, message, technology, system, flow}]}] and
+health {stages, flows, missingFlows, handoffs, proven, manual, broken}.
 Every Flow gains `journeys` (refs back); `DomainCounts` gains `journeys`; the Resources table shows `Includes` (journey
 -> flow) and `Part of journey` (flow -> journey) rows with provenance `config`; journeys are searchable and part of the
 snapshot diff (`journeys` changes). Journeys are stored as `resources` rows of type `journey` (migration 0007);
@@ -95,7 +101,8 @@ REST reads through (ADR 0007). The MCP server has 28 tools.
 
 ## Consequences
 
-- An IT team reads a cross-context story with every link backed by a contract, and the gaps (broken hand-offs, flows
+- An IT team reads a cross-context story with every link backed by a contract, sees where people (not systems) carry the
+  work forward (manual hand-offs), and the gaps (broken hand-offs, flows
   that do not exist) are findings a team can fix in its bundle.
 - Journeys change only with a release of the registry: editorial changes are reviewed like code, at the cost of a
   release per change.

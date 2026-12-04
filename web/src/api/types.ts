@@ -1693,13 +1693,28 @@ export interface components {
                 flow: components["schemas"]["Ref"];
             };
         };
-        /** @description The passage between two adjacent stages, computed and never authored. `broken` means no proof (a JOURNEY_BROKEN_HANDOFF finding). */
+        /** @description A person or an agent who starts work of a stage: an actor step of one of the stage's flows sends a command to a system that performs a step of the same stage. */
+        JourneyStarter: {
+            actor: {
+                /** @enum {string} */
+                kind: "human" | "agent";
+                name: string;
+            };
+            message: components["schemas"]["Ref"];
+            /** @enum {string} */
+            technology: "rest" | "mcp" | "a2a";
+            system: components["schemas"]["Ref"];
+            flow: components["schemas"]["Ref"];
+        };
+        /** @description The passage between two adjacent stages, computed and never authored. `proven`: a system tells the next stage (its proofs). `manual`: no system does, but a person or an agent starts the next stage (its starters). `broken`: neither shows (a JOURNEY_BROKEN_HANDOFF finding). */
         JourneyHandoff: {
             fromStage: string;
             toStage: string;
             /** @enum {string} */
-            status: "proven" | "broken";
+            status: "proven" | "manual" | "broken";
             proofs: components["schemas"]["JourneyProof"][];
+            /** @description Who starts work of the next stage, listed whatever the status. */
+            starters: components["schemas"]["JourneyStarter"][];
         };
         /** @description What a journey is made of and how much of it the flows prove. */
         JourneyHealth: {
@@ -1709,6 +1724,7 @@ export interface components {
             missingFlows: number;
             handoffs: number;
             proven: number;
+            manual: number;
             broken: number;
         };
         /** @description An end-to-end business story (ADR 0012) told as ordered stages over existing flows. The story is authored in the registry's own config (`source: config`, `path: config/journeys/<id>.yaml`); its hand-offs are proven from the flows of the snapshot. `domains` and `systems` are the union of its flows'. */
@@ -2265,6 +2281,7 @@ export type Flow = components['schemas']['Flow'];
 export type FlowList = components['schemas']['FlowList'];
 export type JourneyStage = components['schemas']['JourneyStage'];
 export type JourneyProof = components['schemas']['JourneyProof'];
+export type JourneyStarter = components['schemas']['JourneyStarter'];
 export type JourneyHandoff = components['schemas']['JourneyHandoff'];
 export type JourneyHealth = components['schemas']['JourneyHealth'];
 export type Journey = components['schemas']['Journey'];

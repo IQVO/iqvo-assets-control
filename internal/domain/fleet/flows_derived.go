@@ -223,6 +223,7 @@ func (b *builder) actorStep(d *flowDraft, system, kind, name, mid, label string,
 		}
 		s.Title, s.Kind = strings.ToUpper(who[:1])+who[1:]+" calls "+label+" on "+b.systemRef(system).Name, StepActor
 		s.Actor, s.Resource = &FlowActor{Kind: kind, Name: name}, b.messageRef(mid)
+		d.facts[s.ID] = stepFact{provider: system, technology: b.callTechnology(mid, "")}
 	}
 	d.addUseCases(s.ID, uc)
 	return s

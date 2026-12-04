@@ -26,15 +26,17 @@ func (d Deps) registerJourneyTools(server *mcp.Server) {
 		Description: "List the journeys: end-to-end business stories (\"what happens when a shopper orders\") told as ordered " +
 			"stages over the flows, each with its stages and their flows, the hand-offs between adjacent stages (proven by " +
 			"an event one stage publishes and the next handles, or an operation one stage calls on a provider working in the " +
-			"next; else broken) and a health summary (stages, flows, missing flows, proven and broken hand-offs). Opt-in " +
+			"next; else manual when a person or an agent starts the next stage; else broken) and a health summary (stages, " +
+			"flows, missing flows, proven, manual and broken hand-offs). Opt-in " +
 			"pagination (limit 1-500, cursor). Read-only.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1)}, d.listJourneys)
 	addTool(server, &mcp.Tool{Name: "get_journey",
 		Description: "Read one journey: actor, outcome, owners, the domains and systems it crosses, its ordered stages (the " +
 			"flows each names, and the flow ids no flow of the snapshot has), every hand-off between adjacent stages with " +
-			"its status (proven or broken) and proofs (the message, its technology event, rest, mcp or a2a, and the system " +
-			"and flow on each side) and its health. An unknown id fails with journey-not-found. Read-only.",
+			"its status (proven, manual or broken), proofs (the message, its technology event, rest, mcp or a2a, and the " +
+			"system and flow on each side) and starters (the person or agent who sends a command that starts the next " +
+			"stage) and its health. An unknown id fails with journey-not-found. Read-only.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1)}, d.getJourney)
 }
