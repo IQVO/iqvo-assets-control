@@ -142,10 +142,13 @@ export default defineConfig({
   // `npm run dev` (no mock): /api goes to Kong on localhost:8000 (or API_PROXY).
   // API_STRIP=1 drops the Kong prefix, for a backend run locally (go run ./cmd/api, API_PROXY=http://localhost:18081),
   // and names it in X-Forwarded-Prefix like the Compose edge, so the API's 301s (ADR 0009) point back through the proxy.
+  // A2A_PROXY: the Agent console's /api/a2a goes to the Agent Router edge (default localhost:8010); a cmd/a2a run
+  // locally (A2A_PROXY=http://localhost:18093 A2A_STRIP=1) gets /api/a2a/iqvo-assets-control stripped like the edge does.
   server: {
     proxy: MOCK
       ? undefined
-      : { "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true, rewrite: process.env.API_STRIP ? (p: string) => p.replace(/^\/api\/iqvo-assets-control/, "") : undefined, ...(process.env.API_STRIP ? { headers: { "X-Forwarded-Prefix": "/api/iqvo-assets-control" } } : {}) } },
+      : { "/api/a2a": { target: process.env.A2A_PROXY ?? "http://localhost:8010", changeOrigin: true, rewrite: process.env.A2A_STRIP ? (p: string) => p.replace(/^\/api\/a2a\/iqvo-assets-control/, "") || "/" : undefined },
+          "/api": { target: process.env.API_PROXY ?? "http://localhost:8000", changeOrigin: true, rewrite: process.env.API_STRIP ? (p: string) => p.replace(/^\/api\/iqvo-assets-control/, "") : undefined, ...(process.env.API_STRIP ? { headers: { "X-Forwarded-Prefix": "/api/iqvo-assets-control" } } : {}) } },
   },
   // `vite preview` serves the built bundle with the production CSP (previewCspNonce) so a
   // CSP violation shows up in local QA, not first in the cluster.

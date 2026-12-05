@@ -1,0 +1,5264 @@
+{
+ "recordedAt": "2026-12-05T19:47:10.576Z",
+ "surfaces": {
+  "snapshot": {
+   "id": "20261205T193930Z-162c320c",
+   "completedAt": "2026-12-05T19:40:42.563092Z",
+   "sources": [
+    {
+     "kind": "ecosystem",
+     "repository": "IQVO/ecosystem",
+     "ref": "develop",
+     "commit": "479d91b4a399ba18f4acf2bff2aacea81f23f407"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/amr-fleet-control",
+     "ref": "develop",
+     "commit": "8a9ac3b94e1150890088ec3cd7135b19c37a7a11",
+     "path": "system/0.1.1",
+     "version": "0.1.1"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/asrs-control",
+     "ref": "develop",
+     "commit": "65085f17ca315aba38e26f3522b284173f9aea78",
+     "path": "system/0.1.2",
+     "version": "0.1.2"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/customer-ordering",
+     "ref": "develop",
+     "commit": "01497acc4bc3171e9435a39a239c65503e2181e6",
+     "path": "system/0.1.13",
+     "version": "0.1.13"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/customer-returns",
+     "ref": "develop",
+     "commit": "1f353c15fac49d100ab2c51d1e1129e84061667f",
+     "path": "system/0.1.6",
+     "version": "0.1.6"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/delivery-promise",
+     "ref": "develop",
+     "commit": "ab1d8e84b4cefc0880ebe8e760812004abfffa18",
+     "path": "system/0.1.14",
+     "version": "0.1.14"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/dock-scheduling",
+     "ref": "develop",
+     "commit": "226dddb432383bcabc184fce205fb71c887c2163",
+     "path": "system/0.1.3",
+     "version": "0.1.3"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/exception-management",
+     "ref": "develop",
+     "commit": "8b7bb95754fbe9c98e16624f9b6a803251e31c1c",
+     "path": "system/0.1.4",
+     "version": "0.1.4"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/facility-layout",
+     "ref": "develop",
+     "commit": "ceb85f8c666155aa2e7f992e7eaba2f9edfc180c",
+     "path": "system/2.0.6",
+     "version": "2.0.6"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/fulfillment-execution",
+     "ref": "develop",
+     "commit": "f89ae2850fe5c61a874a9b5ac47faec6acc13432",
+     "path": "system/2.0.5",
+     "version": "2.0.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/inbound-receiving",
+     "ref": "develop",
+     "commit": "b362c5094b3f123c4c373cec646019dec9ddae2e",
+     "path": "system/2.0.10",
+     "version": "2.0.10"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/inventory-storage",
+     "ref": "develop",
+     "commit": "c75678dcb2547b8d23552cb46c2210cf3cc18590",
+     "path": "system/2.0.7",
+     "version": "2.0.7"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/labor-performance",
+     "ref": "develop",
+     "commit": "02140d56122d7d98e2cfa59524f184eef4aea26d",
+     "path": "system/2.0.4",
+     "version": "2.0.4"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/last-mile-delivery",
+     "ref": "develop",
+     "commit": "823394100c85587f7a6a23d0bd960df89f7d67bb",
+     "path": "system/0.1.13",
+     "version": "0.1.13"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/linehaul-transportation",
+     "ref": "develop",
+     "commit": "b8fea0e6c8a62cd7afe19064a58a0e91ff47f260",
+     "path": "system/0.1.9",
+     "version": "0.1.9"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/material-flow-control",
+     "ref": "develop",
+     "commit": "b993b46c1637fd1b2289de1b959a92ff24a84381",
+     "path": "system/0.1.1",
+     "version": "0.1.1"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/network-fulfillment",
+     "ref": "develop",
+     "commit": "113bafe3c6ea78fe8a07bbbd35f2e8b7093c308c",
+     "path": "system/2.0.6",
+     "version": "2.0.6"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/network-inventory-planning",
+     "ref": "develop",
+     "commit": "8534fed3ac1b1ad078ed0413aef7bfecdf12510e",
+     "path": "system/2.0.4",
+     "version": "2.0.4"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/node-performance",
+     "ref": "develop",
+     "commit": "597bd2dee731fda3a541b9cd638ffec273644227",
+     "path": "system/0.1.8",
+     "version": "0.1.8"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/node-topology",
+     "ref": "develop",
+     "commit": "299fcd024c5c24b3209dc93a5457bf187194e670",
+     "path": "system/0.1.12",
+     "version": "0.1.12"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/offer-availability",
+     "ref": "develop",
+     "commit": "22d6419a0bbb9df3756ee88d5cbb604fe3b8532a",
+     "path": "system/0.1.12",
+     "version": "0.1.12"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/order-management",
+     "ref": "develop",
+     "commit": "4e7d39db247cacfcb82917768cacce2bfe7031a8",
+     "path": "system/2.0.5",
+     "version": "2.0.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/order-sourcing",
+     "ref": "develop",
+     "commit": "285691e68db73aa0d977b9d27b4024155a8340f5",
+     "path": "system/0.1.11",
+     "version": "0.1.11"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/outbound-shipping",
+     "ref": "develop",
+     "commit": "2e1a6d36bbd18e06f2cbc106e30338d154f64911",
+     "path": "system/0.1.0",
+     "version": "0.1.0"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/pick-face-replenishment",
+     "ref": "develop",
+     "commit": "9f5ed390f47228a976d9cb950d55341e031e5a1c",
+     "path": "system/2.0.5",
+     "version": "2.0.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/pricing",
+     "ref": "develop",
+     "commit": "984de7e9ee4a9164ef3d8c40822cb42e09ce5b57",
+     "path": "system/0.1.5",
+     "version": "0.1.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/process-path-management",
+     "ref": "develop",
+     "commit": "c2088fa2a8d5187bdb5f86025863ce28ec1ab40f",
+     "path": "system/2.0.4",
+     "version": "2.0.4"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/product-content",
+     "ref": "develop",
+     "commit": "8bd3abbcbe0aa8a1955f26bbd9123324b6d2b605",
+     "path": "system/0.1.5",
+     "version": "0.1.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/product-discovery",
+     "ref": "develop",
+     "commit": "92b1ca024666612cb1d6e2a12062c45a752e55ba",
+     "path": "system/0.1.5",
+     "version": "0.1.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/product-master",
+     "ref": "develop",
+     "commit": "e63e3efb5162cad84e81bf38cc987aee29ac078d",
+     "path": "system/2.0.4",
+     "version": "2.0.4"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/returns-processing",
+     "ref": "develop",
+     "commit": "23071ab474387eb8a776c98877226b7c69567b48",
+     "path": "system/0.1.5",
+     "version": "0.1.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/seller-inbound",
+     "ref": "develop",
+     "commit": "a01df5d5d39fca0df437a4c3ae40cd9fb4b4e6a7",
+     "path": "system/0.1.8",
+     "version": "0.1.8"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/shipping-and-tracking",
+     "ref": "develop",
+     "commit": "957adf0d95d796aabea4fe8ae74174caf8767f0d",
+     "path": "system/0.1.12",
+     "version": "0.1.12"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/shopping-cart",
+     "ref": "develop",
+     "commit": "ef02773ea761d2aa5a0595cc6ac069610724e6b1",
+     "path": "system/0.1.5",
+     "version": "0.1.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/slotting-optimization",
+     "ref": "develop",
+     "commit": "52291f6a80f4eba0c1ee324ec8bd053d0e05b09e",
+     "path": "system/2.0.5",
+     "version": "2.0.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/task-interleaving",
+     "ref": "develop",
+     "commit": "101182646238d1a422c9c37e53a57581e97a99a8",
+     "path": "system/2.0.5",
+     "version": "2.0.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/vendor-connectivity",
+     "ref": "develop",
+     "commit": "a3c381a20ae8a2ffccee8fd4490d52b9444abf36",
+     "path": "system/0.1.13",
+     "version": "0.1.13"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/warehouse-planning",
+     "ref": "develop",
+     "commit": "72d90fb9ddc18acd6e477460ab78f3ae29800add",
+     "path": "system/2.0.5",
+     "version": "2.0.5"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/wes-work-planning",
+     "ref": "develop",
+     "commit": "dcbdf7541549010f4da9b6516c5992fdf2ca7996",
+     "path": "system/2.0.4",
+     "version": "2.0.4"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/workforce-management",
+     "ref": "develop",
+     "commit": "e81b08b68fa6dac623ac8af7541b1f7a71fc753e",
+     "path": "system/2.0.4",
+     "version": "2.0.4"
+    },
+    {
+     "kind": "system-bundle",
+     "repository": "IQVO/yard-management",
+     "ref": "develop",
+     "commit": "7f36fb75ddd727f4e25359000d1cd436cd2d3942",
+     "path": "system/0.1.4",
+     "version": "0.1.4"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/amr-fleet-control",
+     "ref": "develop",
+     "commit": "8a9ac3b94e1150890088ec3cd7135b19c37a7a11",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/checkout",
+     "ref": "develop",
+     "commit": "7eae3baa8642555653c1100b6f5023c6d6b28e4c",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/customer-ordering",
+     "ref": "develop",
+     "commit": "01497acc4bc3171e9435a39a239c65503e2181e6",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/customer-returns",
+     "ref": "develop",
+     "commit": "1f353c15fac49d100ab2c51d1e1129e84061667f",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/dock-scheduling",
+     "ref": "develop",
+     "commit": "226dddb432383bcabc184fce205fb71c887c2163",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/exception-management",
+     "ref": "develop",
+     "commit": "8b7bb95754fbe9c98e16624f9b6a803251e31c1c",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/facility-layout",
+     "ref": "develop",
+     "commit": "ceb85f8c666155aa2e7f992e7eaba2f9edfc180c",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/fulfillment-execution",
+     "ref": "develop",
+     "commit": "f89ae2850fe5c61a874a9b5ac47faec6acc13432",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/inbound-receiving",
+     "ref": "develop",
+     "commit": "b362c5094b3f123c4c373cec646019dec9ddae2e",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/inventory-storage",
+     "ref": "develop",
+     "commit": "c75678dcb2547b8d23552cb46c2210cf3cc18590",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/labor-performance",
+     "ref": "develop",
+     "commit": "02140d56122d7d98e2cfa59524f184eef4aea26d",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/material-flow-control",
+     "ref": "develop",
+     "commit": "b993b46c1637fd1b2289de1b959a92ff24a84381",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/network-fulfillment",
+     "ref": "develop",
+     "commit": "113bafe3c6ea78fe8a07bbbd35f2e8b7093c308c",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/network-inventory-planning",
+     "ref": "develop",
+     "commit": "8534fed3ac1b1ad078ed0413aef7bfecdf12510e",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/order-management",
+     "ref": "develop",
+     "commit": "4e7d39db247cacfcb82917768cacce2bfe7031a8",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/outbound-shipping",
+     "ref": "develop",
+     "commit": "2e1a6d36bbd18e06f2cbc106e30338d154f64911",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/pick-face-replenishment",
+     "ref": "develop",
+     "commit": "9f5ed390f47228a976d9cb950d55341e031e5a1c",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/process-path-management",
+     "ref": "develop",
+     "commit": "c2088fa2a8d5187bdb5f86025863ce28ec1ab40f",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/product-discovery",
+     "ref": "develop",
+     "commit": "92b1ca024666612cb1d6e2a12062c45a752e55ba",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/returns-processing",
+     "ref": "develop",
+     "commit": "23071ab474387eb8a776c98877226b7c69567b48",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/shipping-and-tracking",
+     "ref": "develop",
+     "commit": "957adf0d95d796aabea4fe8ae74174caf8767f0d",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/shopping-cart",
+     "ref": "develop",
+     "commit": "ef02773ea761d2aa5a0595cc6ac069610724e6b1",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/slotting-optimization",
+     "ref": "develop",
+     "commit": "52291f6a80f4eba0c1ee324ec8bd053d0e05b09e",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/storefront-bff",
+     "ref": "develop",
+     "commit": "1be6c5159fde4cc3eeba61784282e5323cf47f11",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/storefront-web",
+     "ref": "develop",
+     "commit": "6431f4e186276c1d6486582e71b1f7a136bf63e0",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/task-interleaving",
+     "ref": "develop",
+     "commit": "101182646238d1a422c9c37e53a57581e97a99a8",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/vendor-connectivity",
+     "ref": "develop",
+     "commit": "a3c381a20ae8a2ffccee8fd4490d52b9444abf36",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/warehouse-planning",
+     "ref": "develop",
+     "commit": "72d90fb9ddc18acd6e477460ab78f3ae29800add",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/wes-work-planning",
+     "ref": "develop",
+     "commit": "dcbdf7541549010f4da9b6516c5992fdf2ca7996",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/workforce-management",
+     "ref": "develop",
+     "commit": "e81b08b68fa6dac623ac8af7541b1f7a71fc753e",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "pinned-contracts",
+     "repository": "IQVO/yard-management",
+     "ref": "develop",
+     "commit": "7f36fb75ddd727f4e25359000d1cd436cd2d3942",
+     "path": "contracts/pinned.json"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/amr-fleet-control",
+     "ref": "v0.1.1",
+     "commit": "c9a54ba4a7a01191d960ca02ee5fa21246e4ab14",
+     "path": "charts/amr-fleet-control"
+    },
+    {
+     "kind": "platform-values",
+     "repository": "IQVO/warehouse-infra",
+     "ref": "develop",
+     "commit": "c27a3fd87628499eeeb1cafd2e3bcfeca04b0a02",
+     "path": "helm-values"
+    },
+    {
+     "kind": "platform-values",
+     "repository": "IQVO/warehouse-infra",
+     "ref": "develop",
+     "commit": "c27a3fd87628499eeeb1cafd2e3bcfeca04b0a02",
+     "path": "helm-values/kind-resources"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/asrs-control",
+     "ref": "v0.1.2",
+     "commit": "1ed1375a06cd447574b613795d129ca7fa826c87",
+     "path": "charts/asrs-control"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/checkout",
+     "ref": "develop",
+     "commit": "7eae3baa8642555653c1100b6f5023c6d6b28e4c",
+     "path": "charts/checkout"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/customer-ordering",
+     "ref": "v0.1.13",
+     "commit": "1426ff6d30ef4043d770d56f808f7c4660fe8a79",
+     "path": "charts/customer-ordering"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/customer-payments",
+     "ref": "develop",
+     "commit": "82eb32ceb62ba903d57d964d0164ed042716ebca",
+     "path": "charts/customer-payments"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/customer-returns",
+     "ref": "v0.1.6",
+     "commit": "fb504b5494ca01c4fa35ecda1b73ca2201cf08c2",
+     "path": "charts/customer-returns"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/delivery-promise",
+     "ref": "v0.1.14",
+     "commit": "422fcedc26956ef9398d651f893dc4896636022f",
+     "path": "charts/delivery-promise"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/dock-scheduling",
+     "ref": "v0.1.3",
+     "commit": "a1a029c4299d6e60e19e5e33d3f73327b8e2df8b",
+     "path": "charts/dock-scheduling"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/ecosystem",
+     "ref": "develop",
+     "commit": "479d91b4a399ba18f4acf2bff2aacea81f23f407",
+     "path": "charts/ecosystem"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/equipment-emulator",
+     "ref": "develop",
+     "commit": "4fa4c3aa7e632ea291321b956c1533e5c9d43183",
+     "path": "charts/equipment-emulator"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/exception-management",
+     "ref": "v0.1.4",
+     "commit": "08a29bbb2ab35357d9579ce5b47646b0f67a6ac8",
+     "path": "charts/exception-management"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/facility-layout",
+     "ref": "v2.0.6",
+     "commit": "273283a2726728a990ac6ba9632aa3f27e8a9b75",
+     "path": "charts/facility-layout"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/fulfillment-execution",
+     "ref": "v2.0.5",
+     "commit": "9019d1d60dd157678f1415fcdfb1ca1321b2dbcb",
+     "path": "charts/fulfillment-execution"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/inbound-receiving",
+     "ref": "v2.0.10",
+     "commit": "a7c0e392dbb9d3e5aa61a9151eb834fabbdb7ab2",
+     "path": "charts/inbound-receiving"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/inventory-storage",
+     "ref": "v2.0.7",
+     "commit": "89deb138423e34fc1dbf8594f84def0460d41870",
+     "path": "charts/inventory-storage"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/iqvo-assets-control",
+     "ref": "develop",
+     "commit": "794ac0351021256a7a9fc301bb1393483670afc9",
+     "path": "charts/iqvo-assets-control"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/labor-performance",
+     "ref": "v2.0.4",
+     "commit": "87879d75d0d05700a5a0ac7c5398147fb72902d5",
+     "path": "charts/labor-performance"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/last-mile-delivery",
+     "ref": "v0.1.13",
+     "commit": "85b20944dfe139b43b523419f3896b62cdfcddfe",
+     "path": "charts/last-mile-delivery"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/linehaul-transportation",
+     "ref": "v0.1.9",
+     "commit": "e316af404f69dde5c8c33c08302b702764f03202",
+     "path": "charts/linehaul-transportation"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/material-flow-control",
+     "ref": "v0.1.1",
+     "commit": "bc26b63e2d74ebb22162eb0f452b881006cfb316",
+     "path": "charts/material-flow-control"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/network-fulfillment",
+     "ref": "v2.0.6",
+     "commit": "f4acb13068bf48ade4a2ca19e2ad7df9ba99fe80",
+     "path": "charts/network-fulfillment"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/network-inventory-planning",
+     "ref": "v2.0.4",
+     "commit": "f73bb28cb178013b8216f3fead39eac504d7768f",
+     "path": "charts/network-inventory-planning"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/node-performance",
+     "ref": "v0.1.8",
+     "commit": "8b3fb284e7270b03130a7d2e9e84bbe39e937d83",
+     "path": "charts/node-performance"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/node-topology",
+     "ref": "v0.1.12",
+     "commit": "f9cf37a3de9424836aa89190f0240cdd38773c10",
+     "path": "charts/node-topology"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/offer-availability",
+     "ref": "v0.1.12",
+     "commit": "4fb46484c3d51545f7f798494e2d226ed90905fc",
+     "path": "charts/offer-availability"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/order-management",
+     "ref": "v2.0.5",
+     "commit": "02c4078520f895d80c9b01accd54cf716e747c55",
+     "path": "charts/order-management"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/order-sourcing",
+     "ref": "v0.1.11",
+     "commit": "f7508f8c07fd5dd0251376334c6ae712d94728ec",
+     "path": "charts/order-sourcing"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/outbound-shipping",
+     "ref": "v0.1.0",
+     "commit": "857edfda875ffc7bee39966c4600ac66694c4fef",
+     "path": "charts/outbound-shipping"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/payment-provider-simulator",
+     "ref": "develop",
+     "commit": "4ab9bea02242b8f3527f4fd2a599813d25d40ccd",
+     "path": "charts/payment-provider-simulator"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/pick-face-replenishment",
+     "ref": "v2.0.5",
+     "commit": "1c1432046bbe35fcd22da5d6fa4815b67100ca28",
+     "path": "charts/pick-face-replenishment"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/pricing",
+     "ref": "v0.1.5",
+     "commit": "ccd232f55cbc67c1291a76c785aea6a36149474a",
+     "path": "charts/pricing"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/process-path-management",
+     "ref": "v2.0.4",
+     "commit": "c0e37ed81881b4d7a0ad9c24b688d64c801158d2",
+     "path": "charts/process-path-management"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/product-content",
+     "ref": "v0.1.5",
+     "commit": "5aa0e73a30d7c4e58c877cf0e4413ee407dd7474",
+     "path": "charts/product-content"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/product-discovery",
+     "ref": "v0.1.5",
+     "commit": "e9ec34abf0c645f09749056be7b15416ccc485c8",
+     "path": "charts/product-discovery"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/product-master",
+     "ref": "v2.0.4",
+     "commit": "64a6bd47c75a21fd21dd74acdcd30beac6fbd734",
+     "path": "charts/product-master"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/returns-processing",
+     "ref": "v0.1.5",
+     "commit": "e899bdcea29f08b53369a3708c7e04a60c77fbcd",
+     "path": "charts/returns-processing"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/seller-inbound",
+     "ref": "v0.1.8",
+     "commit": "ad1872bd7010f628406510dfe0a69845cf74285d",
+     "path": "charts/seller-inbound"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/shipping-and-tracking",
+     "ref": "v0.1.12",
+     "commit": "4fa285aea7b65b66cc2fcf9206a80a62374d585d",
+     "path": "charts/shipping-and-tracking"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/shopping-cart",
+     "ref": "v0.1.5",
+     "commit": "51976abe2e6ab899bd22a4457c65033d42e7a11a",
+     "path": "charts/shopping-cart"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/slotting-optimization",
+     "ref": "v2.0.5",
+     "commit": "748599c42bc237c98f8a74970c0fc3675e60610d",
+     "path": "charts/slotting-optimization"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/storefront-bff",
+     "ref": "develop",
+     "commit": "1be6c5159fde4cc3eeba61784282e5323cf47f11",
+     "path": "charts/storefront-bff"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/storefront-web",
+     "ref": "develop",
+     "commit": "6431f4e186276c1d6486582e71b1f7a136bf63e0",
+     "path": "charts/storefront-web"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/task-interleaving",
+     "ref": "v2.0.5",
+     "commit": "6dfcaa13c6303f65a04e18966c5254893538c05a",
+     "path": "charts/task-interleaving"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/vendor-connectivity",
+     "ref": "v0.1.13",
+     "commit": "88970b7617b559d16747361ef86642148fb892dd",
+     "path": "charts/vendor-connectivity"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/warehouse-console",
+     "ref": "develop",
+     "commit": "148baddca96ec0b09860d030b1f207a9b587656f",
+     "path": "charts/warehouse-console"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/warehouse-ops-agent",
+     "ref": "develop",
+     "commit": "baedbb914a3db52dadce926d31a278f0d96c3e59",
+     "path": "charts/warehouse-ops-agent"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/warehouse-planning",
+     "ref": "v2.0.5",
+     "commit": "239e306a3c7e377234f791462a7da340a2fc9920",
+     "path": "charts/warehouse-planning"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/wes-work-planning",
+     "ref": "v2.0.4",
+     "commit": "2a24a25b438df9f44485856a709551fa77da1345",
+     "path": "charts/wes-work-planning"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/workforce-management",
+     "ref": "v2.0.4",
+     "commit": "9ee15f3ad623a2caf0d142ae011f4057ad840a50",
+     "path": "charts/workforce-management"
+    },
+    {
+     "kind": "helm-chart",
+     "repository": "IQVO/yard-management",
+     "ref": "v0.1.4",
+     "commit": "44d605e784acd093ad5981a8809f9fae9cdf816b",
+     "path": "charts/yard-management"
+    }
+   ]
+  },
+  "items": [
+   {
+    "self": "/v1/agent-surfaces/amr-fleet-control:a2a-skill:get_fleet",
+    "id": "amr-fleet-control:a2a-skill:get_fleet",
+    "name": "get_fleet",
+    "kind": "a2a-skill",
+    "description": "The map version, handoff points, every robot's PackML state, battery and errors, and the capacity counts. Arguments: fleetId (required). Answers a fleet-not-found problem for a fleet the map does not name. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://amr-fleet-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "amr-fleet-control",
+     "fleet",
+     "capacity",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "amr-fleet-control",
+     "name": "Amr Fleet Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "amr-fleet-control",
+     "version": "1.0.0",
+     "name": "Amr Fleet Control"
+    },
+    "interface": "amr-fleet-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/amr-fleet-control",
+      "commit": "8a9ac3b94e1150890088ec3cd7135b19c37a7a11",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/amr-fleet-control:a2a-skill:get_leg",
+    "id": "amr-fleet-control:a2a-skill:get_leg",
+    "name": "get_leg",
+    "kind": "a2a-skill",
+    "description": "One leg: container, from and to handoff points, status, robot, and once failed the reason and the robot's errorType. Arguments: fleetId, legId (required). Answers a fleet-not-found problem for an unknown fleet and a leg-not-found problem for an unknown leg.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://amr-fleet-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "amr-fleet-control",
+     "leg",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "amr-fleet-control",
+     "name": "Amr Fleet Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "amr-fleet-control",
+     "version": "1.0.0",
+     "name": "Amr Fleet Control"
+    },
+    "interface": "amr-fleet-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/amr-fleet-control",
+      "commit": "8a9ac3b94e1150890088ec3cd7135b19c37a7a11",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/amr-fleet-control:a2a-skill:get_robot",
+    "id": "amr-fleet-control:a2a-skill:get_robot",
+    "name": "get_robot",
+    "kind": "a2a-skill",
+    "description": "One robot: connection, PackML state, battery, charging, availability, node, mission, errors. Arguments: fleetId, manufacturer, serialNumber (required). Answers a fleet-not-found problem for an unknown fleet and a robot-not-found problem for a robot not seen yet (a robot appears on its first report, so a later read may find it).",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://amr-fleet-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "amr-fleet-control",
+     "robot",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "amr-fleet-control",
+     "name": "Amr Fleet Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "amr-fleet-control",
+     "version": "1.0.0",
+     "name": "Amr Fleet Control"
+    },
+    "interface": "amr-fleet-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/amr-fleet-control",
+      "commit": "8a9ac3b94e1150890088ec3cd7135b19c37a7a11",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/amr-fleet-control:a2a-skill:list_open_legs",
+    "id": "amr-fleet-control:a2a-skill:list_open_legs",
+    "name": "list_open_legs",
+    "kind": "a2a-skill",
+    "description": "The fleet's QUEUED, ASSIGNED, PICKED_UP and CANCEL_REQUESTED legs in acceptance order. Arguments: fleetId (required). Answers a fleet-not-found problem for a fleet the map does not name (never an empty list). Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://amr-fleet-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "amr-fleet-control",
+     "leg",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "amr-fleet-control",
+     "name": "Amr Fleet Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "amr-fleet-control",
+     "version": "1.0.0",
+     "name": "Amr Fleet Control"
+    },
+    "interface": "amr-fleet-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/amr-fleet-control",
+      "commit": "8a9ac3b94e1150890088ec3cd7135b19c37a7a11",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/asrs-control:a2a-skill:asrs_capacity",
+    "id": "asrs-control:a2a-skill:asrs_capacity",
+    "name": "asrs_capacity",
+    "kind": "a2a-skill",
+    "description": "Answer one AS/RS's capacity snapshot (what AsrsCapacityChanged publishes): units total and available, positions total and free, open external jobs. Arguments: asrsId (required). Answers a 404 problem for an unknown AS/RS. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.2",
+    "endpoint": "http://asrs-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "asrs",
+     "capacity",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "asrs-control",
+     "name": "Asrs Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "asrs-control",
+     "version": "1.0.0",
+     "name": "Asrs Control"
+    },
+    "interface": "asrs-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/asrs-control",
+      "commit": "65085f17ca315aba38e26f3522b284173f9aea78",
+      "path": "system/0.1.2/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/asrs-control:a2a-skill:job_status",
+    "id": "asrs-control:a2a-skill:job_status",
+    "name": "job_status",
+    "kind": "a2a-skill",
+    "description": "Answer one STORE or RETRIEVE job as asrs-control recorded it: kind, container, port, status (QUEUED, DISPATCHED, ACKNOWLEDGED, CANCEL_REQUESTED, AWAITING_ARRIVAL, DONE, FAILED, CANCELLED), the failure reason and PLC reason code, accepted and ended times. Arguments: asrsId and storageJobId (both required). Answers a 404 problem for an unknown AS/RS or job. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.2",
+    "endpoint": "http://asrs-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "asrs",
+     "storage-job",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "asrs-control",
+     "name": "Asrs Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "asrs-control",
+     "version": "1.0.0",
+     "name": "Asrs Control"
+    },
+    "interface": "asrs-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/asrs-control",
+      "commit": "65085f17ca315aba38e26f3522b284173f9aea78",
+      "path": "system/0.1.2/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/customer-ordering:a2a-skill:get_order",
+    "id": "customer-ordering:a2a-skill:get_order",
+    "name": "get_order",
+    "kind": "a2a-skill",
+    "description": "Find out where one customer order stands, by its orderId: its status (PLACED, IN_FULFILLMENT, PARTIALLY_SHIPPED, SHIPPED, PARTIALLY_DELIVERED, DELIVERED, LOST, RETURNED or CANCELLED), the shopper, the destination postal prefix, when it was placed, the cart lines and every shipment group with its promise (promiseId, tier, shipBy, deliverByEarliest, deliverByLatest), its status and revision and any cancellation request or refusal. The ship-to address is not part of it. Answers a 404 problem when no order has that id. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.13",
+    "endpoint": "http://customer-ordering-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "order",
+     "customer-ordering",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "customer-ordering",
+     "name": "Customer Ordering"
+    },
+    "service": {
+     "type": "service",
+     "id": "customer-ordering",
+     "version": "1.0.0",
+     "name": "Customer Ordering"
+    },
+    "interface": "customer-ordering-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/customer-ordering",
+      "commit": "01497acc4bc3171e9435a39a239c65503e2181e6",
+      "path": "system/0.1.13/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/customer-ordering:a2a-skill:get_order_tracking",
+    "id": "customer-ordering:a2a-skill:get_order_tracking",
+    "name": "get_order_tracking",
+    "kind": "a2a-skill",
+    "description": "Find out how one order is travelling, by its orderId: for every shipment group its promise window, status, lock and ship times, the at-risk and unsourceable signals, the promise verdict (and how many minutes late it ran) and its packages with carrier, state, last scan and exception; a lost or returned group also carries the outcome. Answers a 404 problem when no order has that id. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.13",
+    "endpoint": "http://customer-ordering-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "order",
+     "tracking",
+     "customer-ordering",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "customer-ordering",
+     "name": "Customer Ordering"
+    },
+    "service": {
+     "type": "service",
+     "id": "customer-ordering",
+     "version": "1.0.0",
+     "name": "Customer Ordering"
+    },
+    "interface": "customer-ordering-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/customer-ordering",
+      "commit": "01497acc4bc3171e9435a39a239c65503e2181e6",
+      "path": "system/0.1.13/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/customer-returns:a2a-skill:get_return_authorization",
+    "id": "customer-returns:a2a-skill:get_return_authorization",
+    "name": "get_return_authorization",
+    "kind": "a2a-skill",
+    "description": "Answer one return authorization as this service recorded it: the order and group, the reason code, the disposition decided at authorization (KEEP returnless, NEAREST_RETURNS_CENTER or ORIGIN_NODE), the method (DROP_OFF, or PICKUP while dormant), the state (AUTHORIZED, IN_TRANSIT, RECEIVED, CLOSED_KEEP, CANCELLED, PICKUP_FAILED), the authorized lines with the caller-declared prices and owner refs, the linked reverse-label tracking numbers, the expiry (authorizedAt + 30d) and pricesAbsent. Arguments: authorizationId (required). Answers a 404 problem for an unknown id. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.6",
+    "endpoint": "http://customer-returns-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "return",
+     "authorization",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "customer-returns",
+     "name": "Customer Returns"
+    },
+    "service": {
+     "type": "service",
+     "id": "customer-returns",
+     "version": "1.0.0",
+     "name": "Customer Returns"
+    },
+    "interface": "customer-returns-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/customer-returns",
+      "commit": "1f353c15fac49d100ab2c51d1e1129e84061667f",
+      "path": "system/0.1.6/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/delivery-promise:a2a-skill:book_capacity",
+    "id": "delivery-promise:a2a-skill:book_capacity",
+    "name": "book_capacity",
+    "kind": "a2a-skill",
+    "description": "Read the promise books of one fulfillment node whose pickup cutoff falls on a date (YYYY-MM-DD, the node's own time zone): per book its state and capacity ledger (share, provisional and confirmed holds), its pickup departure and cutoffAt. Read-only; a node or date without books is answered as an empty list.",
+    "authority": "L1",
+    "release": "0.1.14",
+    "endpoint": "http://delivery-promise-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "delivery-promise",
+     "capacity",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "delivery-promise",
+     "name": "Delivery Promise"
+    },
+    "service": {
+     "type": "service",
+     "id": "delivery-promise",
+     "version": "1.2.0",
+     "name": "Delivery Promise"
+    },
+    "interface": "delivery-promise-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/delivery-promise",
+      "commit": "ab1d8e84b4cefc0880ebe8e760812004abfffa18",
+      "path": "system/0.1.14/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/delivery-promise:a2a-skill:promise_status",
+    "id": "delivery-promise:a2a-skill:promise_status",
+    "name": "promise_status",
+    "kind": "a2a-skill",
+    "description": "Read the delivery promise(s) behind one customer order: pass orderId for every promise of the order (one per shipment group) or promiseId for one promise. Each promise carries its state (PROVISIONAL, CONFIRMED, AT_RISK, KEPT, BROKEN, RELEASED or CANCELLED), terms (tier, shipBy, deliverByEarliest, deliverByLatest, timeZone of the local calendar, basis, policyVersion), witness path, holdExpiresAt, revisions and, once judged, the judgement (outcome, cause, lateByMinutes). Pass exactly one of orderId and promiseId. Read-only; an unknown promise is answered as a 404 problem, an order with no promise as an empty list.",
+    "authority": "L1",
+    "release": "0.1.14",
+    "endpoint": "http://delivery-promise-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "delivery-promise",
+     "promise",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "delivery-promise",
+     "name": "Delivery Promise"
+    },
+    "service": {
+     "type": "service",
+     "id": "delivery-promise",
+     "version": "1.2.0",
+     "name": "Delivery Promise"
+    },
+    "interface": "delivery-promise-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/delivery-promise",
+      "commit": "ab1d8e84b4cefc0880ebe8e760812004abfffa18",
+      "path": "system/0.1.14/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/exception-management:a2a-skill:find_exceptions",
+    "id": "exception-management:a2a-skill:find_exceptions",
+    "name": "find_exceptions",
+    "kind": "a2a-skill",
+    "description": "Reads exception cases, newest opened first. Give caseId (starts with case-) to read exactly one case, or any of status (OPEN, TRIAGED, ASSIGNED or RESOLVED; omitted means every status, open and resolved alike), queue, siteId and sourceType (the full CloudEvents type that opened the case) to list the matching cases; caseId cannot be combined with the filters, and no argument lists every case. Each case carries its dedup identity, severity, queue, occurrenceCount, escalated flag, assignee, SLA clock (slaMinutes, slaDueAt), the frozen sourcePayload of the opening fact, the resolution once resolved and the audit trail. Read-only; an unknown caseId is answered as a 404 problem.",
+    "authority": "L1",
+    "release": "0.1.4",
+    "endpoint": "http://exception-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "exceptions",
+     "cases",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "exception-management",
+     "name": "Exception Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "exception-management",
+     "version": "1.0.0",
+     "name": "Exception Management"
+    },
+    "interface": "exception-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/exception-management",
+      "commit": "8b7bb95754fbe9c98e16624f9b6a803251e31c1c",
+      "path": "system/0.1.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/exception-management:a2a-skill:sla_status",
+    "id": "exception-management:a2a-skill:sla_status",
+    "name": "sla_status",
+    "kind": "a2a-skill",
+    "description": "How the open caseload sits against its SLA clocks at generatedAt: openCases, breached (open cases past their SLA due time), escalated (cases the SLA sweeper flagged) and the open counts bySeverity and byQueue. With includePolicies=true it also returns the exception policy declared for every source type (latest version, severity, queue, slaMinutes and the auto-resolve rule or null). Read-only; takes no required argument.",
+    "authority": "L1",
+    "release": "0.1.4",
+    "endpoint": "http://exception-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "exceptions",
+     "sla",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "exception-management",
+     "name": "Exception Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "exception-management",
+     "version": "1.0.0",
+     "name": "Exception Management"
+    },
+    "interface": "exception-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/exception-management",
+      "commit": "8b7bb95754fbe9c98e16624f9b6a803251e31c1c",
+      "path": "system/0.1.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/facility-layout:a2a-skill:site_layout",
+    "id": "facility-layout:a2a-skill:site_layout",
+    "name": "site_layout",
+    "kind": "a2a-skill",
+    "description": "Read: one site's full drawable structure as a compact nested map -- zones, then aisles in walk order, then slot codes, with each zone's temperature class and hazmat flag, each aisle's direction and sequence hint, the site's fixed structures, and the site header (name, role in the fulfilment network, transfer capability). Identify the site with siteCode (the canonical Site code, e.g. WH1). Answers a 404 problem when the site does not exist. Changes nothing.",
+    "authority": "unknown",
+    "release": "2.0.6",
+    "endpoint": "http://facility-layout-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "facility",
+     "layout",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "facility-layout",
+     "name": "Facility Layout"
+    },
+    "service": {
+     "type": "service",
+     "id": "facility-layout",
+     "version": "1.0.0",
+     "name": "Facility Layout"
+    },
+    "interface": "facility-layout-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/facility-layout",
+      "commit": "ceb85f8c666155aa2e7f992e7eaba2f9edfc180c",
+      "path": "system/2.0.6/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/facility-layout:a2a-skill:travel_distance",
+    "id": "facility-layout:a2a-skill:travel_distance",
+    "name": "travel_distance",
+    "kind": "a2a-skill",
+    "description": "Read: the shortest travel distance, in metres, between two coded locations (seven-segment codes, e.g. WH1-STOR-AMB-A07-01-01-A). Within one zone it routes over the zone's travel graph honouring one-way aisles and cross-aisles; the result is flagged estimated when any leg used a bay-pitch fallback instead of real geometry. Across zones it answers the straight-line distance, always flagged estimated, only when both locations have recorded position geometry, otherwise a 422 problem (it does not guess). Reports map TOPOLOGY only, never travel time or congestion. Changes nothing.",
+    "authority": "unknown",
+    "release": "2.0.6",
+    "endpoint": "http://facility-layout-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "facility",
+     "travel",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "facility-layout",
+     "name": "Facility Layout"
+    },
+    "service": {
+     "type": "service",
+     "id": "facility-layout",
+     "version": "1.0.0",
+     "name": "Facility Layout"
+    },
+    "interface": "facility-layout-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/facility-layout",
+      "commit": "ceb85f8c666155aa2e7f992e7eaba2f9edfc180c",
+      "path": "system/2.0.6/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/fulfillment-execution:a2a-skill:backlog_status",
+    "id": "fulfillment-execution:a2a-skill:backlog_status",
+    "name": "backlog_status",
+    "kind": "a2a-skill",
+    "description": "Composed read for one process-path queue (PICK, PACK, SLAM, RELOCATE, REPLENISH or BREAK_CASE): the number of Pending tasks, how many tasks a station could claim now with the highest-priority (earliest-CPT) one, and the claimed tasks of that path whose lease has already expired or expires within withinSeconds (default 0 = only already expired). Changes nothing.",
+    "authority": "unknown",
+    "release": "2.0.5",
+    "endpoint": "http://fulfillment-execution-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "fulfillment",
+     "backlog",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "fulfillment-execution",
+     "name": "Fulfillment Execution"
+    },
+    "service": {
+     "type": "service",
+     "id": "fulfillment-execution",
+     "version": "2.0.0",
+     "name": "Fulfillment Execution"
+    },
+    "interface": "fulfillment-execution-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/fulfillment-execution",
+      "commit": "f89ae2850fe5c61a874a9b5ac47faec6acc13432",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/fulfillment-execution:a2a-skill:complete_task",
+    "id": "fulfillment-execution:a2a-skill:complete_task",
+    "name": "complete_task",
+    "kind": "a2a-skill",
+    "description": "Completes a claimed task on behalf of the station that holds its active claim, exactly as the REST and MCP surfaces do, and publishes TaskCompleted through the transactional outbox. Rejected (as a problem answer, nothing written) when the task is unknown, not claimed, already completed, or the station does not own the claim. A RELOCATE task also needs the operator's counted quantity and the scanned fromBin (Assign) or toBin (Vacate) the move left open; a REPLENISH task needs the counted quantity (bins are optional scans that must equal the planned ones); never invent these values. NOT idempotent: a second call on the same task is rejected as already completed.",
+    "authority": "unknown",
+    "release": "2.0.5",
+    "endpoint": "http://fulfillment-execution-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "fulfillment",
+     "task",
+     "write"
+    ],
+    "system": {
+     "type": "system",
+     "id": "fulfillment-execution",
+     "name": "Fulfillment Execution"
+    },
+    "service": {
+     "type": "service",
+     "id": "fulfillment-execution",
+     "version": "2.0.0",
+     "name": "Fulfillment Execution"
+    },
+    "interface": "fulfillment-execution-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/fulfillment-execution",
+      "commit": "f89ae2850fe5c61a874a9b5ac47faec6acc13432",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/inbound-receiving:a2a-skill:asn_receiving_status",
+    "id": "inbound-receiving:a2a-skill:asn_receiving_status",
+    "name": "asn_receiving_status",
+    "kind": "a2a-skill",
+    "description": "Composed read for one advance ship notice by asnNumber: the ASN (supplierRef, expectedArrival when announced, state Registered, Receiving, Closed or Cancelled, lines with expectedQty) and the receipts counted against it (state Open or Closed, door and appointment when not a walk-in, per-line receivedGood and receivedDamaged, and the discrepancies Short, Over or Damaged: provisional while the receipt is Open, final once Closed). Answers a 404 problem for an unknown ASN. Persists nothing.",
+    "authority": "L1",
+    "release": "2.0.10",
+    "endpoint": "http://inbound-receiving-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "inbound",
+     "asn",
+     "receipt",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "inbound-receiving",
+     "name": "Inbound Receiving"
+    },
+    "service": {
+     "type": "service",
+     "id": "inbound-receiving",
+     "version": "1.0.0",
+     "name": "Inbound Receiving"
+    },
+    "interface": "inbound-receiving-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/inbound-receiving",
+      "commit": "b362c5094b3f123c4c373cec646019dec9ddae2e",
+      "path": "system/2.0.10/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/inbound-receiving:a2a-skill:dock_schedule",
+    "id": "inbound-receiving:a2a-skill:dock_schedule",
+    "name": "dock_schedule",
+    "kind": "a2a-skill",
+    "description": "Read the carrier dock appointments in ascending window-start order, optionally only those at one door, in one state (Booked, CheckedIn, Completed or Cancelled) and/or overlapping a from/to range (RFC 3339 instants: from keeps appointments whose window ends after it, to those whose window starts before it). Each entry carries appointmentId, doorCode, carrier, windowStart, windowEnd (UTC), the asnNumbers it covers and its state. At most limit entries (1..100, default 50) are returned; truncated is true when more exist, so narrow the range instead of paging. Persists nothing.",
+    "authority": "L1",
+    "release": "2.0.10",
+    "endpoint": "http://inbound-receiving-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "inbound",
+     "dock",
+     "appointment",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "inbound-receiving",
+     "name": "Inbound Receiving"
+    },
+    "service": {
+     "type": "service",
+     "id": "inbound-receiving",
+     "version": "1.0.0",
+     "name": "Inbound Receiving"
+    },
+    "interface": "inbound-receiving-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/inbound-receiving",
+      "commit": "b362c5094b3f123c4c373cec646019dec9ddae2e",
+      "path": "system/2.0.10/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/inventory-storage:a2a-skill:check_availability",
+    "id": "inventory-storage:a2a-skill:check_availability",
+    "name": "check_availability",
+    "kind": "a2a-skill",
+    "description": "Read the usable quantity of one SKU: on-hand across all its bins minus active reservations and held or unlocated stock, counted for fleet-owned stock. Usable, not total on-hand, is what constrains a release. Changes nothing. Unknown SKUs answer 0.",
+    "authority": "unknown",
+    "release": "2.0.7",
+    "endpoint": "http://inventory-storage-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "inventory",
+     "availability",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "inventory-storage",
+     "name": "Inventory Storage"
+    },
+    "service": {
+     "type": "service",
+     "id": "inventory-storage",
+     "version": "1.0.0",
+     "name": "Inventory Storage"
+    },
+    "interface": "inventory-storage-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/inventory-storage",
+      "commit": "c75678dcb2547b8d23552cb46c2210cf3cc18590",
+      "path": "system/2.0.7/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/inventory-storage:a2a-skill:revoke_reservation",
+    "id": "inventory-storage:a2a-skill:revoke_reservation",
+    "name": "revoke_reservation",
+    "kind": "a2a-skill",
+    "description": "Revokes an active reservation, returning its bound quantity to usable inventory so a failed physical delivery never strands an order, and publishes ReservationRevoked (plus the bin stock-level facts) through the transactional outbox. Rejected as a problem answer, with nothing written, when the reservation is unknown or already resolved (revoked, confirmed or expired). NOT idempotent: a second call on the same reservation is a 409, so a caller may treat that as already done.",
+    "authority": "unknown",
+    "release": "2.0.7",
+    "endpoint": "http://inventory-storage-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "inventory",
+     "reservation",
+     "write"
+    ],
+    "system": {
+     "type": "system",
+     "id": "inventory-storage",
+     "name": "Inventory Storage"
+    },
+    "service": {
+     "type": "service",
+     "id": "inventory-storage",
+     "version": "1.0.0",
+     "name": "Inventory Storage"
+    },
+    "interface": "inventory-storage-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/inventory-storage",
+      "commit": "c75678dcb2547b8d23552cb46c2210cf3cc18590",
+      "path": "system/2.0.7/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/labor-performance:a2a-skill:associate_scorecard",
+    "id": "labor-performance:a2a-skill:associate_scorecard",
+    "name": "associate_scorecard",
+    "kind": "a2a-skill",
+    "description": "Read-only scorecard for one associate: task count, mean efficiency percent (null when no task was scorable), a per-task-type breakdown, a trend (IMPROVING, DECLINING, STABLE or INSUFFICIENT_DATA) and a coaching flag over their most recent tasks. The coaching flag is a visibility signal for a human, never a trigger to act autonomously. Answered as a 404 problem when no task performance is recorded for the associate.",
+    "authority": "unknown",
+    "release": "2.0.4",
+    "endpoint": "http://labor-performance-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "labor",
+     "performance",
+     "associate",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "labor-performance",
+     "name": "Labor Performance"
+    },
+    "service": {
+     "type": "service",
+     "id": "labor-performance",
+     "version": "2.0.0",
+     "name": "Labor Performance"
+    },
+    "interface": "labor-performance-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/labor-performance",
+      "commit": "02140d56122d7d98e2cfa59524f184eef4aea26d",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/labor-performance:a2a-skill:task_type_status",
+    "id": "labor-performance:a2a-skill:task_type_status",
+    "name": "task_type_status",
+    "kind": "a2a-skill",
+    "description": "Read-only composed status of one task type (PICK, PACK or SLAM) across the whole floor: task count, mean efficiency percent and real measured mean duration (both null when nothing was measurable), the currently-active engineered labor standard (null when none is active, in which case efficiency cannot be scored) and idle-vs-busy utilization over a trailing window (windowSeconds, default 3600). utilizationPct is null when nothing was observed in the window; never treat null as 0%. Per-task-type utilization reports closed idle gaps only, so it can understate idleness by whatever gap is still open.",
+    "authority": "unknown",
+    "release": "2.0.4",
+    "endpoint": "http://labor-performance-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "labor",
+     "performance",
+     "task-type",
+     "standard",
+     "utilization",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "labor-performance",
+     "name": "Labor Performance"
+    },
+    "service": {
+     "type": "service",
+     "id": "labor-performance",
+     "version": "2.0.0",
+     "name": "Labor Performance"
+    },
+    "interface": "labor-performance-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/labor-performance",
+      "commit": "02140d56122d7d98e2cfa59524f184eef4aea26d",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/last-mile-delivery:a2a-skill:get_route",
+    "id": "last-mile-delivery:a2a-skill:get_route",
+    "name": "get_route",
+    "kind": "a2a-skill",
+    "description": "Read one route of a delivery service partner: its state (PLANNED, OUT_FOR_DELIVERY or COMPLETED), its numbered stops with the trackingNumbers of each and the outcome derived from the per-package attempts (omitted until every package of the stop has one), and every recorded attempt (trackingNumber, DELIVERED or FAILED, the optional outcomeDetail, failureReason, at). Answers a 404 not-found problem when no route has that id. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.13",
+    "endpoint": "http://last-mile-delivery-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "route",
+     "delivery-attempt",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "last-mile-delivery",
+     "name": "Last Mile Delivery"
+    },
+    "service": {
+     "type": "service",
+     "id": "last-mile-delivery",
+     "version": "1.0.0",
+     "name": "Last Mile Delivery"
+    },
+    "interface": "last-mile-delivery-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/last-mile-delivery",
+      "commit": "823394100c85587f7a6a23d0bd960df89f7d67bb",
+      "path": "system/0.1.13/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/last-mile-delivery:a2a-skill:list_waves",
+    "id": "last-mile-delivery:a2a-skill:list_waves",
+    "name": "list_waves",
+    "kind": "a2a-skill",
+    "description": "Read the delivery waves of one station on one service date, ordered by inductCutoffAt: state (OPEN, INDUCTION_CLOSED, DISPATCHED, COMPLETED or CANCELLED), the induct cutoff and delivery window, the stop capacity with assignedStops and remainingStops, and cancelReason on a cancelled wave. A station and date with no wave is an empty list. A station id or serviceDate that is not YYYY-MM-DD answers a 422 validation-failed problem. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.13",
+    "endpoint": "http://last-mile-delivery-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "delivery-wave",
+     "station",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "last-mile-delivery",
+     "name": "Last Mile Delivery"
+    },
+    "service": {
+     "type": "service",
+     "id": "last-mile-delivery",
+     "version": "1.0.0",
+     "name": "Last Mile Delivery"
+    },
+    "interface": "last-mile-delivery-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/last-mile-delivery",
+      "commit": "823394100c85587f7a6a23d0bd960df89f7d67bb",
+      "path": "system/0.1.13/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/linehaul-transportation:a2a-skill:get_departure",
+    "id": "linehaul-transportation:a2a-skill:get_departure",
+    "name": "get_departure",
+    "kind": "a2a-skill",
+    "description": "Read one departure by its departureId: lane, kind, origin and destination nodes, cutoffAt (no booking after it), departsAt, arrivesAt, capacityPackages, bookedPackages, remainingPackages and state, plus cancelReason and cancelledAt once cancelled, departedAt once it left and arrivedAt once it arrived. Answers a 404 problem when no departure has that id. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.9",
+    "endpoint": "http://linehaul-transportation-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "linehaul",
+     "departures",
+     "status",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "linehaul-transportation",
+     "name": "Linehaul Transportation"
+    },
+    "service": {
+     "type": "service",
+     "id": "linehaul-transportation",
+     "version": "1.0.0",
+     "name": "Linehaul Transportation"
+    },
+    "interface": "linehaul-transportation-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/linehaul-transportation",
+      "commit": "b8fea0e6c8a62cd7afe19064a58a0e91ff47f260",
+      "path": "system/0.1.9/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/linehaul-transportation:a2a-skill:list_departures",
+    "id": "linehaul-transportation:a2a-skill:list_departures",
+    "name": "list_departures",
+    "kind": "a2a-skill",
+    "description": "Read the departure horizon by cutoffAt (then departureId), optionally only departures leaving one origin node (origin), bound for one destination node (destination) and/or whose cutoffAt falls in a window [from, to) (RFC 3339 instants, from inclusive, to exclusive); at most limit rows (1..1000, default 500). Each departure carries its lane, kind (PICKUP, LINEHAUL, AIR), nodes, cutoff/departs/arrives, capacity, booked and remaining packages and state (SCHEDULED, CLOSED, DEPARTED, ARRIVED, CANCELLED). Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.9",
+    "endpoint": "http://linehaul-transportation-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "linehaul",
+     "departures",
+     "capacity",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "linehaul-transportation",
+     "name": "Linehaul Transportation"
+    },
+    "service": {
+     "type": "service",
+     "id": "linehaul-transportation",
+     "version": "1.0.0",
+     "name": "Linehaul Transportation"
+    },
+    "interface": "linehaul-transportation-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/linehaul-transportation",
+      "commit": "b8fea0e6c8a62cd7afe19064a58a0e91ff47f260",
+      "path": "system/0.1.9/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/material-flow-control:a2a-skill:container_position",
+    "id": "material-flow-control:a2a-skill:container_position",
+    "name": "container_position",
+    "kind": "a2a-skill",
+    "description": "Answer where a container physically is (IN_ASRS, AT_PORT, ON_ROBOT with the robot, AT_STATION, AT_HANDOFF, AT_CLARIFICATION, UNKNOWN), its active transport and its clarification reason. Arguments: containerId (required). Answers a container-track-not-found problem for an unknown container. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://material-flow-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "container",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "material-flow-control",
+     "name": "Material Flow Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "material-flow-control",
+     "version": "0.1.0",
+     "name": "Material Flow Control"
+    },
+    "interface": "material-flow-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/material-flow-control",
+      "commit": "b993b46c1637fd1b2289de1b959a92ff24a84381",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/material-flow-control:a2a-skill:equipment_units",
+    "id": "material-flow-control:a2a-skill:equipment_units",
+    "name": "equipment_units",
+    "kind": "a2a-skill",
+    "description": "Answer the last reported state of every shuttle-and-lift unit of one AS/RS (IDLE, EXECUTE, HELD), as asrs-control's EquipmentStateChanged reported it. Arguments: asrsId (required). Answers an asrs-not-found problem for an AS/RS the layout does not name. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://material-flow-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "asrs",
+     "equipment",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "material-flow-control",
+     "name": "Material Flow Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "material-flow-control",
+     "version": "0.1.0",
+     "name": "Material Flow Control"
+    },
+    "interface": "material-flow-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/material-flow-control",
+      "commit": "b993b46c1637fd1b2289de1b959a92ff24a84381",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/material-flow-control:a2a-skill:station_queue",
+    "id": "material-flow-control:a2a-skill:station_queue",
+    "name": "station_queue",
+    "kind": "a2a-skill",
+    "description": "Answer a goods-to-person station queue: buffer limit, the containers occupying it in position order and the containers waiting upstream in admission order (priority, then due time). Arguments: stationId (required). Answers a station-not-found problem for an unknown station. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://material-flow-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "station",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "material-flow-control",
+     "name": "Material Flow Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "material-flow-control",
+     "version": "0.1.0",
+     "name": "Material Flow Control"
+    },
+    "interface": "material-flow-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/material-flow-control",
+      "commit": "b993b46c1637fd1b2289de1b959a92ff24a84381",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/material-flow-control:a2a-skill:subsystem_capacity",
+    "id": "material-flow-control:a2a-skill:subsystem_capacity",
+    "name": "subsystem_capacity",
+    "kind": "a2a-skill",
+    "description": "Answer the capacity of the AMR fleet, the AS/RS and every station as SubsystemCapacityChanged publishes it (status, units total and available, open work, capacity per hour, queue depth). No arguments. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://material-flow-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "capacity",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "material-flow-control",
+     "name": "Material Flow Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "material-flow-control",
+     "version": "0.1.0",
+     "name": "Material Flow Control"
+    },
+    "interface": "material-flow-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/material-flow-control",
+      "commit": "b993b46c1637fd1b2289de1b959a92ff24a84381",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/material-flow-control:a2a-skill:transport_status",
+    "id": "material-flow-control:a2a-skill:transport_status",
+    "name": "transport_status",
+    "kind": "a2a-skill",
+    "description": "Answer one transport request: status (IN_PROGRESS, CANCEL_REQUESTED, COMPLETED, FAILED, REJECTED), reason, the container's last confirmed location and every leg with its subsystem, kind (RETRIEVE, MOVE, STORE), status, the subsystem's job or leg id and the robot. Arguments: transportRequestId (required). Answers a transport-request-not-found problem for an unknown id and a transport-request-expired problem for an id whose ended order the retention purged. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.1",
+    "endpoint": "http://material-flow-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "transport",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "material-flow-control",
+     "name": "Material Flow Control"
+    },
+    "service": {
+     "type": "service",
+     "id": "material-flow-control",
+     "version": "0.1.0",
+     "name": "Material Flow Control"
+    },
+    "interface": "material-flow-control-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/material-flow-control",
+      "commit": "b993b46c1637fd1b2289de1b959a92ff24a84381",
+      "path": "system/0.1.1/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/network-fulfillment:a2a-skill:advertised_availability",
+    "id": "network-fulfillment:a2a-skill:advertised_availability",
+    "name": "advertised_availability",
+    "kind": "a2a-skill",
+    "description": "Read the currently stored CapabilityOffers: the throughput-constrained advertised quantity this context would tell the network it can ship, per SKU and site, and whether that figure is limited by physical stock (PHYSICAL) or by the process path's remaining admission capacity before its next cutoff (THROUGHPUT_CONSTRAINED). Optionally narrow by sku and/or siteId. The offer is persisted and recomputed by the OLTP service; this skill reads the latest snapshot and computes nothing.",
+    "authority": "unknown",
+    "release": "2.0.6",
+    "endpoint": "http://network-fulfillment-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "network-fulfillment",
+     "capability",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "network-fulfillment",
+     "name": "Network Fulfillment"
+    },
+    "service": {
+     "type": "service",
+     "id": "network-fulfillment",
+     "version": "2.0.0",
+     "name": "Network Fulfillment"
+    },
+    "interface": "network-fulfillment-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/network-fulfillment",
+      "commit": "113bafe3c6ea78fe8a07bbbd35f2e8b7093c308c",
+      "path": "system/2.0.6/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/network-fulfillment:a2a-skill:network_demand_status",
+    "id": "network-fulfillment:a2a-skill:network_demand_status",
+    "name": "network_demand_status",
+    "kind": "a2a-skill",
+    "description": "Read network orders. With networkRef (the network's own purchase-order reference, e.g. po-4711): that one order, or a not-found problem. With state (NEW, SUBMITTED, ACKNOWLEDGED, REJECTED or CONFIRMED): every order in that state; with neither: every order. NEW is the unanswered working set the acknowledgement sweep acts on, SUBMITTED an acknowledgement told to the network but not yet reconciled. networkRef and state are mutually exclusive. Each order carries both vocabularies per line (the network's product id and the resolved SKU), its state, the acknowledgement deadline and whether that deadline has passed unanswered. Never carries ship-to PII.",
+    "authority": "unknown",
+    "release": "2.0.6",
+    "endpoint": "http://network-fulfillment-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "network-fulfillment",
+     "orders",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "network-fulfillment",
+     "name": "Network Fulfillment"
+    },
+    "service": {
+     "type": "service",
+     "id": "network-fulfillment",
+     "version": "2.0.0",
+     "name": "Network Fulfillment"
+    },
+    "interface": "network-fulfillment-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/network-fulfillment",
+      "commit": "113bafe3c6ea78fe8a07bbbd35f2e8b7093c308c",
+      "path": "system/2.0.6/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/network-inventory-planning:a2a-skill:find_stuck_transfers",
+    "id": "network-inventory-planning:a2a-skill:find_stuck_transfers",
+    "name": "find_stuck_transfers",
+    "kind": "a2a-skill",
+    "description": "Finds transfers in a NON-terminal state (RECEIVED, UNFULFILLABLE and CANCELLED are finished and never reported) whose state has been unchanged for MORE than olderThanMinutes, stalest first, with the total number of matches before paging. Optionally narrow to one state, e.g. ALLOCATING for an allocation reply that never arrived, and cap the page with limit (1 to 200, default 50).",
+    "authority": "unknown",
+    "release": "2.0.4",
+    "endpoint": "http://network-inventory-planning-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "transfers",
+     "stuck",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "network-inventory-planning",
+     "name": "Network Inventory Planning"
+    },
+    "service": {
+     "type": "service",
+     "id": "network-inventory-planning",
+     "version": "1.0.0",
+     "name": "Network Inventory Planning"
+    },
+    "interface": "network-inventory-planning-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/network-inventory-planning",
+      "commit": "8534fed3ac1b1ad078ed0413aef7bfecdf12510e",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/network-inventory-planning:a2a-skill:transfer_status",
+    "id": "network-inventory-planning:a2a-skill:transfer_status",
+    "name": "transfer_status",
+    "kind": "a2a-skill",
+    "description": "Reads one inter-warehouse transfer by id: its current state (DRAFT, PROPOSED, APPROVED, ALLOCATING, ALLOCATED, RELEASING, PICKED, IN_TRANSIT, ARRIVED, RECEIVED, UNFULFILLABLE or CANCELLED), sku, quantity, picked quantity, origin and destination sites, reservation id once allocated, rejection reason once unfulfillable, and the audit trail of state transitions (timestamp and cause of each). Answered as a 404 problem for an unknown id.",
+    "authority": "unknown",
+    "release": "2.0.4",
+    "endpoint": "http://network-inventory-planning-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "transfers",
+     "status",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "network-inventory-planning",
+     "name": "Network Inventory Planning"
+    },
+    "service": {
+     "type": "service",
+     "id": "network-inventory-planning",
+     "version": "1.0.0",
+     "name": "Network Inventory Planning"
+    },
+    "interface": "network-inventory-planning-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/network-inventory-planning",
+      "commit": "8534fed3ac1b1ad078ed0413aef7bfecdf12510e",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/node-performance:a2a-skill:node_performance",
+    "id": "node-performance:a2a-skill:node_performance",
+    "name": "node_performance",
+    "kind": "a2a-skill",
+    "description": "Read both scorecards of one node by nodeId: the 7-day and the 30-day window, in that order, each with its state (PROVISIONAL or GRADED), its grade (A, B, C, D, or PROVISIONAL below the observation minimum of 50), its metrics (onTimeHandoverRate, lateAckRate, rejectRate, expiryRate, promiseKeptRate, feedFreshnessP95Minutes, observations) and computedAt, omitted before the first recompute. Answers a 404 problem for a node nothing was observed about and a 422 problem for a malformed nodeId. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.8",
+    "endpoint": "http://node-performance-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "node-performance",
+     "scorecard",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "node-performance",
+     "name": "Node Performance"
+    },
+    "service": {
+     "type": "service",
+     "id": "node-performance",
+     "version": "1.0.0",
+     "name": "Node Performance"
+    },
+    "interface": "node-performance-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/node-performance",
+      "commit": "597bd2dee731fda3a541b9cd638ffec273644227",
+      "path": "system/0.1.8/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/node-performance:a2a-skill:nodes_by_grade",
+    "id": "node-performance:a2a-skill:nodes_by_grade",
+    "name": "nodes_by_grade",
+    "kind": "a2a-skill",
+    "description": "List the scorecards whose current grade matches, ordered by scorecardId ascending, one page at a time: grade is required (A, B, C, D or PROVISIONAL); the window filter (7d or 30d), the page size (limit, 1..500, default 100) and the cursor are optional. Pass the returned nextCursor as after to get the next page; it is absent on the last page. Answers a 422 problem for a bad grade, window, limit or cursor. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.8",
+    "endpoint": "http://node-performance-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "node-performance",
+     "scorecard",
+     "grade",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "node-performance",
+     "name": "Node Performance"
+    },
+    "service": {
+     "type": "service",
+     "id": "node-performance",
+     "version": "1.0.0",
+     "name": "Node Performance"
+    },
+    "interface": "node-performance-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/node-performance",
+      "commit": "597bd2dee731fda3a541b9cd638ffec273644227",
+      "path": "system/0.1.8/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/node-topology:a2a-skill:find_nodes",
+    "id": "node-topology:a2a-skill:find_nodes",
+    "name": "find_nodes",
+    "kind": "a2a-skill",
+    "description": "Lists the network's nodes by id ascending, optionally filtered by type (FULFILLMENT_CENTER, INBOUND_CROSS_DOCK, RETURNS_CENTER, SORTATION_CENTER, DELIVERY_STATION or AIR_HUB), regionId and/or status (PROPOSED, ACTIVE, SUSPENDED or RETIRED); the filters combine with AND and no match is an empty list. A type or status that is not an enumeration value is answered as a validation problem.",
+    "authority": "L1",
+    "release": "0.1.12",
+    "endpoint": "http://node-topology-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "topology",
+     "node",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "node-topology",
+     "name": "Node Topology"
+    },
+    "service": {
+     "type": "service",
+     "id": "node-topology",
+     "version": "1.0.0",
+     "name": "Node Topology"
+    },
+    "interface": "node-topology-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/node-topology",
+      "commit": "299fcd024c5c24b3209dc93a5457bf187194e670",
+      "path": "system/0.1.12/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/node-topology:a2a-skill:serving_station",
+    "id": "node-topology:a2a-skill:serving_station",
+    "name": "serving_station",
+    "kind": "a2a-skill",
+    "description": "Composed read: resolves the delivery station that serves a postal prefix (matched exactly) and returns the assignment (deliveryStationNodeId, regionId, assignmentVersion) together with that station's node: type, operator, region, timezone, location, status and its current operational profile (operating hours, holidays, handling time, cutoffs, throughput cap). An unassigned prefix is answered as a not-found problem.",
+    "authority": "L1",
+    "release": "0.1.12",
+    "endpoint": "http://node-topology-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "topology",
+     "service-area",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "node-topology",
+     "name": "Node Topology"
+    },
+    "service": {
+     "type": "service",
+     "id": "node-topology",
+     "version": "1.0.0",
+     "name": "Node Topology"
+    },
+    "interface": "node-topology-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/node-topology",
+      "commit": "299fcd024c5c24b3209dc93a5457bf187194e670",
+      "path": "system/0.1.12/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/offer-availability:a2a-skill:check_availability",
+    "id": "offer-availability:a2a-skill:check_availability",
+    "name": "check_availability",
+    "kind": "a2a-skill",
+    "description": "Composed read of this context's own listings, narrowed by catalogItemId and/or nodeId (at least one is required). With catalogItemId the answer also carries that catalogue item (title, dimensions in mm, weightG, hazmat and fragile flags, state ACTIVE or DISCONTINUED) and an unknown item is a not-found problem. Each listing says LIVE or SUPPRESSED (reason DISCONTINUED, NODE_NOT_SELLABLE or OWNER_SUSPENDED), its ownerRef when owned by a seller, and the availability a vendor's feed last gave it (availableQty, basis, asOf, feedId). Listings come one keyset page at a time: pass the returned nextCursor as after; limit is 1..500 (default 100).",
+    "authority": "L1",
+    "release": "0.1.12",
+    "endpoint": "http://offer-availability-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "offer-availability",
+     "availability",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "offer-availability",
+     "name": "Offer Availability"
+    },
+    "service": {
+     "type": "service",
+     "id": "offer-availability",
+     "version": "1.0.0",
+     "name": "Offer Availability"
+    },
+    "interface": "offer-availability-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/offer-availability",
+      "commit": "22d6419a0bbb9df3756ee88d5cbb604fe3b8532a",
+      "path": "system/0.1.12/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/offer-availability:a2a-skill:feed_outcome",
+    "id": "offer-availability:a2a-skill:feed_outcome",
+    "name": "feed_outcome",
+    "kind": "a2a-skill",
+    "description": "Read one vendor inventory feed by feedId: the node it was sent for (nodeId), whether it was a fullUpdate, its asOf, its state APPLIED, SUPERSEDED or FAILED with the counters (lineCount, appliedCount, staleCount, zeroedCount), receivedAt, appliedAt and, when it FAILED, the failureCode (listing-not-on-node or negative-availability). An unknown feedId is a not-found problem. Reading a feed changes nothing; applying one stays a REST operation.",
+    "authority": "L1",
+    "release": "0.1.12",
+    "endpoint": "http://offer-availability-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "offer-availability",
+     "inventory-feed",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "offer-availability",
+     "name": "Offer Availability"
+    },
+    "service": {
+     "type": "service",
+     "id": "offer-availability",
+     "version": "1.0.0",
+     "name": "Offer Availability"
+    },
+    "interface": "offer-availability-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/offer-availability",
+      "commit": "22d6419a0bbb9df3756ee88d5cbb604fe3b8532a",
+      "path": "system/0.1.12/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/order-management:a2a-skill:order_status",
+    "id": "order-management:a2a-skill:order_status",
+    "name": "order_status",
+    "kind": "a2a-skill",
+    "description": "Current state of one order by id: status, allow-partial-shipment flag, promise date and every line's SKU, quantity, process path, gift-wrap, status and reservation id (present only once the line is allocated). Use it for allocation, backorder, release or cancellation progress. An unknown id is answered as a 404 problem.",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://order-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "orders",
+     "status",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "order-management",
+     "name": "Order Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "order-management",
+     "version": "1.0.0",
+     "name": "Order Management"
+    },
+    "interface": "order-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/order-management",
+      "commit": "4e7d39db247cacfcb82917768cacce2bfe7031a8",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/order-management:a2a-skill:promise_health",
+    "id": "order-management:a2a-skill:promise_health",
+    "name": "promise_health",
+    "kind": "a2a-skill",
+    "description": "Promise-health KPIs for a time window [from, to) (RFC3339) and an optional exact-match pathId, from the Order Funnel & Allocation Health data product: promise basis distribution (capability-derived CPT window, LeadTimePolicy fallback, or an external network deadline), re-promise rate (fleet-wide, NOT path-scoped: a pathId filter zeroes it), split-shipment rate and the mean promise-to-cutoff gap in seconds. Does NOT include on-time-to-CPT, which lives in fulfillment-execution's own analytics. The data product is eventually consistent.",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://order-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "orders",
+     "promise",
+     "analytics",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "order-management",
+     "name": "Order Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "order-management",
+     "version": "1.0.0",
+     "name": "Order Management"
+    },
+    "interface": "order-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/order-management",
+      "commit": "4e7d39db247cacfcb82917768cacce2bfe7031a8",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/order-sourcing:a2a-skill:assignment_detail",
+    "id": "order-sourcing:a2a-skill:assignment_detail",
+    "name": "assignment_detail",
+    "kind": "a2a-skill",
+    "description": "Reads one fulfillment assignment in full by assignmentId: the promise it must keep (tier, deliverByLatest, witness node), its lines, the current candidate node and path with the cost in cost points, the VirtualQueue release point, the whole release history with each outcome (ACCEPTED, REJECTED, EXPIRED, WITHDRAWN, PENDING), the nodes that were excluded and why, and the lock, shipment and delivery facts once they apply. Answered as a not-found problem for an unknown id. Read-only.",
+    "authority": "unknown",
+    "release": "0.1.11",
+    "endpoint": "http://order-sourcing-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "order-sourcing",
+     "assignment",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "order-sourcing",
+     "name": "Order Sourcing"
+    },
+    "service": {
+     "type": "service",
+     "id": "order-sourcing",
+     "version": "1.0.0",
+     "name": "Order Sourcing"
+    },
+    "interface": "order-sourcing-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/order-sourcing",
+      "commit": "285691e68db73aa0d977b9d27b4024155a8340f5",
+      "path": "system/0.1.11/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/order-sourcing:a2a-skill:find_assignments",
+    "id": "order-sourcing:a2a-skill:find_assignments",
+    "name": "find_assignments",
+    "kind": "a2a-skill",
+    "description": "Lists the fulfillment assignments (one per shipment group of a customer order), ordered by assignmentId ascending, optionally narrowed by state (QUEUED, RELEASED, LOCKED, SHIPPED, DELIVERED, UNSOURCEABLE or CANCELLED), orderId and nodeId (the candidate node while QUEUED, the node of the latest release later); filters combine with AND. Each item carries the promise constraint, the lines, the current candidate with its cost and the releaseAt point. limit caps the page, 1..500 (default 100). Read-only.",
+    "authority": "unknown",
+    "release": "0.1.11",
+    "endpoint": "http://order-sourcing-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "order-sourcing",
+     "assignment",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "order-sourcing",
+     "name": "Order Sourcing"
+    },
+    "service": {
+     "type": "service",
+     "id": "order-sourcing",
+     "version": "1.0.0",
+     "name": "Order Sourcing"
+    },
+    "interface": "order-sourcing-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/order-sourcing",
+      "commit": "285691e68db73aa0d977b9d27b4024155a8340f5",
+      "path": "system/0.1.11/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/pick-face-replenishment:a2a-skill:pick_face_status",
+    "id": "pick-face-replenishment:a2a-skill:pick_face_status",
+    "name": "pick_face_status",
+    "kind": "a2a-skill",
+    "description": "Read the forward pick faces of one site ordered by forward bin, a page at a time (limit 1..500, default 100): SKU, onHand, reserved and available quantity, the policy minQty and maxQty (absent without a policy), the openRequestId (absent without an open request) and a status: BELOW_MIN (projected level at or below the minimum), OK, NO_SOURCE (below minimum but no reserve bin can supply it) or NO_POLICY. Optionally only one status. Pass the returned nextCursor for the next page. siteId is required.",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://pick-face-replenishment-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "replenishment",
+     "pick-face",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "pick-face-replenishment",
+     "name": "Pick Face Replenishment"
+    },
+    "service": {
+     "type": "service",
+     "id": "pick-face-replenishment",
+     "version": "1.0.0",
+     "name": "Pick Face Replenishment"
+    },
+    "interface": "pick-face-replenishment-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/pick-face-replenishment",
+      "commit": "9f5ed390f47228a976d9cb950d55341e031e5a1c",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/pick-face-replenishment:a2a-skill:replenishment_lookup",
+    "id": "pick-face-replenishment:a2a-skill:replenishment_lookup",
+    "name": "replenishment_lookup",
+    "kind": "a2a-skill",
+    "description": "Read replenishment requests. With requestId (starting with repl-) it answers that one request: forward and reserve source bin, quantity, movedQuantity once completed, priority, state (Requested, Completed or Cancelled), the policy min and max it was raised under, requestedAt, completedAt or cancelledAt with cancelReason, and version. Without requestId it lists requests newest first, a page at a time (limit 1..500, default 100), optionally only those of one siteId, one sku and/or one state; pass the returned nextCursor for the next page. requestId cannot be combined with filters or paging.",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://pick-face-replenishment-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "replenishment",
+     "request",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "pick-face-replenishment",
+     "name": "Pick Face Replenishment"
+    },
+    "service": {
+     "type": "service",
+     "id": "pick-face-replenishment",
+     "version": "1.0.0",
+     "name": "Pick Face Replenishment"
+    },
+    "interface": "pick-face-replenishment-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/pick-face-replenishment",
+      "commit": "9f5ed390f47228a976d9cb950d55341e031e5a1c",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/pricing:a2a-skill:item_price",
+    "id": "pricing:a2a-skill:item_price",
+    "name": "item_price",
+    "kind": "a2a-skill",
+    "description": "Read of one item price by catalogItemId: its state (ACTIVE or WITHDRAWN), list price, the effective price at this instant (the running sale price, else the list price), every sale window with its saleId, price and from/to instants, and the version. Amounts are minor units of the stated currency. Answers a 404 problem when the item has no price.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://pricing-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "pricing",
+     "item-price",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "pricing",
+     "name": "Pricing"
+    },
+    "service": {
+     "type": "service",
+     "id": "pricing",
+     "version": "1.0.0",
+     "name": "Pricing"
+    },
+    "interface": "pricing-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/pricing",
+      "commit": "984de7e9ee4a9164ef3d8c40822cb42e09ce5b57",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/pricing:a2a-skill:quote_status",
+    "id": "pricing:a2a-skill:quote_status",
+    "name": "quote_status",
+    "kind": "a2a-skill",
+    "description": "Read of one price quote by quoteId: ISSUED or EXPIRED at this instant (a quote past its expiresAt is EXPIRED whether or not the policy stored it yet), the cart it priced, its lines (unit price and line total), the delivery charge per shipment group, tax, total, the price/schedule/tax-table versions it used, and issuedAt/expiresAt. Amounts are minor units of the quote currency. Answers a 404 problem for an unknown quote. It never issues a quote.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://pricing-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "pricing",
+     "price-quote",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "pricing",
+     "name": "Pricing"
+    },
+    "service": {
+     "type": "service",
+     "id": "pricing",
+     "version": "1.0.0",
+     "name": "Pricing"
+    },
+    "interface": "pricing-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/pricing",
+      "commit": "984de7e9ee4a9164ef3d8c40822cb42e09ce5b57",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/process-path-management:a2a-skill:get_process_flow",
+    "id": "process-path-management:a2a-skill:get_process_flow",
+    "name": "get_process_flow",
+    "kind": "a2a-skill",
+    "description": "Read one process flow by flowId (ADR 0042): the ordered stages a workload passes through, each a pathId naming a process path and the processType of the work done there (PICK, REBIN, PACK, SLAM, DISPATCH, ARRIVAL, RELOCATE or REPLENISH), plus name, status (ACTIVE or RETIRED), version and timestamps. Works for retired flows too. Answers a 404 problem when no flow has that id. Persists nothing.",
+    "authority": "L1",
+    "release": "2.0.4",
+    "endpoint": "http://process-path-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "process-flow",
+     "flows",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "process-path-management",
+     "name": "Process Path Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "process-path-management",
+     "version": "1.0.0",
+     "name": "Process Path Management"
+    },
+    "interface": "process-path-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/process-path-management",
+      "commit": "c2088fa2a8d5187bdb5f86025863ce28ec1ab40f",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/process-path-management:a2a-skill:get_process_path",
+    "id": "process-path-management:a2a-skill:get_process_path",
+    "name": "get_process_path",
+    "kind": "a2a-skill",
+    "description": "Read the full definition of one process path by its canonical pathId (e.g. PICK, PACK, REBIN, SLAM): matchPrefix, direct, requiredCapabilities, cycleTimeP95, eligibility, intake (the demand sources allowed to route work onto it; [] means only an explicit path id reaches it), status and timestamps. Works for deactivated paths too. Answers a 404 problem when no path has that id. Persists nothing.",
+    "authority": "L1",
+    "release": "2.0.4",
+    "endpoint": "http://process-path-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "process-path",
+     "catalogue",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "process-path-management",
+     "name": "Process Path Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "process-path-management",
+     "version": "1.0.0",
+     "name": "Process Path Management"
+    },
+    "interface": "process-path-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/process-path-management",
+      "commit": "c2088fa2a8d5187bdb5f86025863ce28ec1ab40f",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/process-path-management:a2a-skill:list_process_flows",
+    "id": "process-path-management:a2a-skill:list_process_flows",
+    "name": "list_process_flows",
+    "kind": "a2a-skill",
+    "description": "Read the process flows in id order: every ACTIVE flow by default, or, with activeOnly=false, retired ones too. Each entry carries the same fields as get_process_flow. Persists nothing.",
+    "authority": "L1",
+    "release": "2.0.4",
+    "endpoint": "http://process-path-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "process-flow",
+     "flows",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "process-path-management",
+     "name": "Process Path Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "process-path-management",
+     "version": "1.0.0",
+     "name": "Process Path Management"
+    },
+    "interface": "process-path-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/process-path-management",
+      "commit": "c2088fa2a8d5187bdb5f86025863ce28ec1ab40f",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/process-path-management:a2a-skill:list_process_paths",
+    "id": "process-path-management:a2a-skill:list_process_paths",
+    "name": "list_process_paths",
+    "kind": "a2a-skill",
+    "description": "Read the process-path catalogue: every ACTIVE path by default, or, with activeOnly=false, deactivated paths too (the audit view). Each entry carries the same fields as get_process_path. The catalogue is small and bounded. Persists nothing.",
+    "authority": "L1",
+    "release": "2.0.4",
+    "endpoint": "http://process-path-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "process-path",
+     "catalogue",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "process-path-management",
+     "name": "Process Path Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "process-path-management",
+     "version": "1.0.0",
+     "name": "Process Path Management"
+    },
+    "interface": "process-path-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/process-path-management",
+      "commit": "c2088fa2a8d5187bdb5f86025863ce28ec1ab40f",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/product-content:a2a-skill:get_product_content",
+    "id": "product-content:a2a-skill:get_product_content",
+    "name": "get_product_content",
+    "kind": "a2a-skill",
+    "description": "Reads the product content of one catalogue item exactly as GET /product-contents/{catalogItemId} returns it: state (DRAFT, PUBLISHED or RETIRED), description, bullets, attributes, media, primary category, revision and published revision. Answers a not-found problem when the item has no content. Changes nothing.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://product-content-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "product-content",
+     "catalogue",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "product-content",
+     "name": "Product Content"
+    },
+    "service": {
+     "type": "service",
+     "id": "product-content",
+     "version": "1.0.0",
+     "name": "Product Content"
+    },
+    "interface": "product-content-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/product-content",
+      "commit": "8bd3abbcbe0aa8a1955f26bbd9123324b6d2b605",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/product-content:a2a-skill:list_categories",
+    "id": "product-content:a2a-skill:list_categories",
+    "name": "list_categories",
+    "kind": "a2a-skill",
+    "description": "Reads the whole live category tree exactly as GET /categories returns it: the tree version and every category with its id, parent id, name and path from the root. Before the first category the tree is version 0 and empty. Takes no arguments. Changes nothing.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://product-content-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "product-content",
+     "categories",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "product-content",
+     "name": "Product Content"
+    },
+    "service": {
+     "type": "service",
+     "id": "product-content",
+     "version": "1.0.0",
+     "name": "Product Content"
+    },
+    "interface": "product-content-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/product-content",
+      "commit": "8bd3abbcbe0aa8a1955f26bbd9123324b6d2b605",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/product-discovery:a2a-skill:get_product",
+    "id": "product-discovery:a2a-skill:get_product",
+    "name": "get_product",
+    "kind": "a2a-skill",
+    "description": "Read the full view of one catalogue item by catalogItemId: title, hazmat and fragile flags, description, bullets, attributes, media, categoryId and categoryPath (once content is published), list and effective price (once priced), inStock and purchasable. An item the item master has not announced yet is invisible: it answers a 404 problem, like an unknown id. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.5",
+    "endpoint": "http://product-discovery-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "product",
+     "catalogue",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "product-discovery",
+     "name": "Product Discovery"
+    },
+    "service": {
+     "type": "service",
+     "id": "product-discovery",
+     "version": "1.0.0",
+     "name": "Product Discovery"
+    },
+    "interface": "product-discovery-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/product-discovery",
+      "commit": "92b1ca024666612cb1d6e2a12062c45a752e55ba",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/product-discovery:a2a-skill:search_products",
+    "id": "product-discovery:a2a-skill:search_products",
+    "name": "search_products",
+    "kind": "a2a-skill",
+    "description": "Find purchasable products. Arguments (all optional): q (free text, at most 200 characters; a product-type query also returns categorySuggestions), categoryId (restrict to that category subtree), inStock (true / false), priceMin and priceMax (effective price in minor units, not negative), sort (relevance | price-asc | price-desc | title), limit (1 to 500, default 100) and after (the next cursor of a previous answer). Each hit carries catalogItemId, title, effectivePrice, primaryMedia, categoryPath, inStock and purchasable; the answer also carries the facets and a next cursor (null on the last page). A bad value is answered as a 422 validation-failed problem. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.5",
+    "endpoint": "http://product-discovery-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "product",
+     "search",
+     "catalogue",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "product-discovery",
+     "name": "Product Discovery"
+    },
+    "service": {
+     "type": "service",
+     "id": "product-discovery",
+     "version": "1.0.0",
+     "name": "Product Discovery"
+    },
+    "interface": "product-discovery-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/product-discovery",
+      "commit": "92b1ca024666612cb1d6e2a12062c45a752e55ba",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/product-master:a2a-skill:declare_pack_level",
+    "id": "product-master:a2a-skill:declare_pack_level",
+    "name": "declare_pack_level",
+    "kind": "a2a-skill",
+    "description": "Declares one packaging level (EACH, INNER, CASE or PALLET) of a registered SKU with its GTIN, exactly as the REST and MCP surfaces do, and publishes ProductPackLevelDeclared (and ProductPackLevelRetired when it supersedes a level) through the transactional outbox. Every level but EACH names childGtin (an active lower level of this SKU) and qtyOfChild (at least 2). A GTIN identifies exactly one (sku, level), fleet-wide. Idempotent: repeating an identical declaration changes nothing; declaring an active level's GTIN with another quantity is rejected (a new quantity needs a new GTIN). Rejections come back as problem answers and nothing is written.",
+    "authority": "L3",
+    "release": "2.0.4",
+    "endpoint": "http://product-master-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "product",
+     "packaging",
+     "write",
+     "authority:L3"
+    ],
+    "system": {
+     "type": "system",
+     "id": "product-master",
+     "name": "Product Master"
+    },
+    "service": {
+     "type": "service",
+     "id": "product-master",
+     "version": "1.1.0",
+     "name": "Product Master"
+    },
+    "interface": "product-master-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/product-master",
+      "commit": "e63e3efb5162cad84e81bf38cc987aee29ac078d",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/product-master:a2a-skill:product_profile",
+    "id": "product-master:a2a-skill:product_profile",
+    "name": "product_profile",
+    "kind": "a2a-skill",
+    "description": "Composed read of one product: description and version, its handling classification (tags, temperature class, DOT hazard class; absent when unclassified), its physical profile (declared and latest measured unit dimensions, the effective ones and whether they disagree by more than 10%) and its whole packaging hierarchy, retired levels included. Identify the product with exactly one of sku or gtin; a GTIN (8, 12, 13 or 14 digits as printed on the barcode) is resolved to its SKU and the pack level it identifies is returned as identifiedBy.",
+    "authority": "L1",
+    "release": "2.0.4",
+    "endpoint": "http://product-master-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "product",
+     "classification",
+     "packaging",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "product-master",
+     "name": "Product Master"
+    },
+    "service": {
+     "type": "service",
+     "id": "product-master",
+     "version": "1.1.0",
+     "name": "Product Master"
+    },
+    "interface": "product-master-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/product-master",
+      "commit": "e63e3efb5162cad84e81bf38cc987aee29ac078d",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/returns-processing:a2a-skill:disposition_policy",
+    "id": "returns-processing:a2a-skill:disposition_policy",
+    "name": "disposition_policy",
+    "kind": "a2a-skill",
+    "description": "Read the disposition policy table: version, returnWindowDays, maxUnitsPerLine, the vetoOutcome a guardrail demotes to, declaredAt and the rules mapping each inspection grade (A, B, C, SCRAP) and product class to an outcome (RESTOCK, REFURBISH, LIQUIDATE, DISPOSE, RTV; \"*\" is a rule's default product class). Omitting version reads the CURRENT policy; a positive version reads that declared one (the policy is append-only). Answers a 404 problem when no such version exists. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://returns-processing-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "returns",
+     "disposition",
+     "policy",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "returns-processing",
+     "name": "Returns Processing"
+    },
+    "service": {
+     "type": "service",
+     "id": "returns-processing",
+     "version": "1.0.0",
+     "name": "Returns Processing"
+    },
+    "interface": "returns-processing-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/returns-processing",
+      "commit": "23071ab474387eb8a776c98877226b7c69567b48",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/returns-processing:a2a-skill:return_status",
+    "id": "returns-processing:a2a-skill:return_status",
+    "name": "return_status",
+    "kind": "a2a-skill",
+    "description": "Read the state of returns, addressed by EXACTLY ONE of rmaId (one return authorization) or orderId (every RMA of one original order, ordered by line number then id; an order with no returns, or an unknown one, answers an empty list). Each return carries its orderId and lineNo, the work unit it shipped in, sku, quantity, site, reasonCode, status, the rejectionCode of a refused return, the instant the return window ends and the aggregate version. Answers a 404 problem for an unknown rmaId. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://returns-processing-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "returns",
+     "rma",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "returns-processing",
+     "name": "Returns Processing"
+    },
+    "service": {
+     "type": "service",
+     "id": "returns-processing",
+     "version": "1.0.0",
+     "name": "Returns Processing"
+    },
+    "interface": "returns-processing-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/returns-processing",
+      "commit": "23071ab474387eb8a776c98877226b7c69567b48",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/seller-inbound:a2a-skill:inbound_status",
+    "id": "seller-inbound:a2a-skill:inbound_status",
+    "name": "inbound_status",
+    "kind": "a2a-skill",
+    "description": "Read the state of one inbound: pass planId for an inbound plan (seller, destination node, packing option, state DRAFT / CONFIRMED / CANCELLED and the declared lines in eaches) or shipmentId for an inbound shipment (plan, seller, destination node, state PLANNED / PACKING / LABELLED / SHIPPED / RECEIVED and every carton packed so far with its SSCC, contents and receipt status). Exactly one of the two is required. Answers a 404 problem when the id is unknown. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.8",
+    "endpoint": "http://seller-inbound-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "inbound",
+     "plan",
+     "shipment",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "seller-inbound",
+     "name": "Seller Inbound"
+    },
+    "service": {
+     "type": "service",
+     "id": "seller-inbound",
+     "version": "1.0.0",
+     "name": "Seller Inbound"
+    },
+    "interface": "seller-inbound-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/seller-inbound",
+      "commit": "a01df5d5d39fca0df437a4c3ae40cd9fb4b4e6a7",
+      "path": "system/0.1.8/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/seller-inbound:a2a-skill:seller_compliance",
+    "id": "seller-inbound:a2a-skill:seller_compliance",
+    "name": "seller_compliance",
+    "kind": "a2a-skill",
+    "description": "Answer one seller's rolling-window compliance scorecard from the facts this service recorded: shipments received in the window, cartons reported and received, receiptAccuracyRate (omitted when nothing was reported), discrepancies by kind, discrepancyRatePerShipment (omitted when no shipment closed), compliance violations and the derived complianceTier (GOOD, WATCH or AT_RISK), which is informational only. Arguments: sellerId (required) and window (optional: 7d or 30d, default 30d). Answers a 404 problem for an unknown seller and a 400 problem for another window. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.8",
+    "endpoint": "http://seller-inbound-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "seller",
+     "compliance",
+     "scorecard",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "seller-inbound",
+     "name": "Seller Inbound"
+    },
+    "service": {
+     "type": "service",
+     "id": "seller-inbound",
+     "version": "1.0.0",
+     "name": "Seller Inbound"
+    },
+    "interface": "seller-inbound-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/seller-inbound",
+      "commit": "a01df5d5d39fca0df437a4c3ae40cd9fb4b4e6a7",
+      "path": "system/0.1.8/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/shipping-and-tracking:a2a-skill:get_journey",
+    "id": "shipping-and-tracking:a2a-skill:get_journey",
+    "name": "get_journey",
+    "kind": "a2a-skill",
+    "description": "Read the customer-visible journey of one package by its trackingNumber: the state (LABELLED, HANDED_OVER, IN_TRANSIT, AT_STATION, OUT_FOR_DELIVERY, DELIVERED, RETURNED, LOST or VOIDED), the poNumber, assignmentId, orderId and tier of its label, handedOverAt and deliveredAt when they happened, the day-of ETA window (etaStart, etaEnd) while the package is out for delivery, and every stored scan in the order they were recorded, each with its scanType, nodeId, when, and applied (false for a scan stored out of order or without an edge from the state it met). Answers a 404 problem when no journey has that tracking number. Persists nothing.",
+    "authority": "unknown",
+    "release": "0.1.12",
+    "endpoint": "http://shipping-and-tracking-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "shipping",
+     "tracking",
+     "journey",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "shipping-and-tracking",
+     "name": "Shipping And Tracking"
+    },
+    "service": {
+     "type": "service",
+     "id": "shipping-and-tracking",
+     "version": "1.0.0",
+     "name": "Shipping And Tracking"
+    },
+    "interface": "shipping-and-tracking-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/shipping-and-tracking",
+      "commit": "957adf0d95d796aabea4fe8ae74174caf8767f0d",
+      "path": "system/0.1.12/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/shopping-cart:a2a-skill:get_cart",
+    "id": "shopping-cart:a2a-skill:get_cart",
+    "name": "get_cart",
+    "kind": "a2a-skill",
+    "description": "Read one cart by its cartId: lines, destinationPostalPrefix, deliveryQuote, selections, the labelled estimate (minor units, estimateComplete says whether every line is priced) and checkoutReadiness. The same document GET /carts/{cartId} returns, for a cart of any state. Answers a 404 problem when no cart has that id. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://shopping-cart-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "cart",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "shopping-cart",
+     "name": "Shopping Cart"
+    },
+    "service": {
+     "type": "service",
+     "id": "shopping-cart",
+     "version": "1.0.0",
+     "name": "Shopping Cart"
+    },
+    "interface": "shopping-cart-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/shopping-cart",
+      "commit": "ef02773ea761d2aa5a0595cc6ac069610724e6b1",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/shopping-cart:a2a-skill:list_shopper_carts",
+    "id": "shopping-cart:a2a-skill:list_shopper_carts",
+    "name": "list_shopper_carts",
+    "kind": "a2a-skill",
+    "description": "Read the carts of one shopper, newest first, optionally of one state (OPEN, CHECKED_OUT, ABANDONED or MERGED). Each entry is the same document get_cart returns. The same answer as GET /carts?shopperId=&state= with every page followed (up to 1000 carts, the newest). A shopper with no carts gets an empty list, not a problem. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.5",
+    "endpoint": "http://shopping-cart-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "cart",
+     "shopper",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "shopping-cart",
+     "name": "Shopping Cart"
+    },
+    "service": {
+     "type": "service",
+     "id": "shopping-cart",
+     "version": "1.0.0",
+     "name": "Shopping Cart"
+    },
+    "interface": "shopping-cart-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "storefront",
+     "version": "1.0.0",
+     "name": "Digital Storefront"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/shopping-cart",
+      "commit": "ef02773ea761d2aa5a0595cc6ac069610724e6b1",
+      "path": "system/0.1.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/slotting-optimization:a2a-skill:forward_slot_map",
+    "id": "slotting-optimization:a2a-skill:forward_slot_map",
+    "name": "forward_slot_map",
+    "kind": "a2a-skill",
+    "description": "Read the CURRENT forward slot map of a site: the assignments (sku, slot, abcClass, pickUnit, casesCapacity for CASE faces) of its Approved slot plan, with that planId and approvedAt. A site without an Approved plan yields an empty assignment list and no planId, not a problem. siteId defaults to the service's default site; a malformed site (or none given while no default is configured) is answered as a 400 problem. Read-only.",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://slotting-optimization-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "slotting",
+     "forward-slots",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "slotting-optimization",
+     "name": "Slotting Optimization"
+    },
+    "service": {
+     "type": "service",
+     "id": "slotting-optimization",
+     "version": "1.0.0",
+     "name": "Slotting Optimization"
+    },
+    "interface": "slotting-optimization-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/slotting-optimization",
+      "commit": "52291f6a80f4eba0c1ee324ec8bd053d0e05b09e",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/slotting-optimization:a2a-skill:slot_plan_review",
+    "id": "slotting-optimization:a2a-skill:slot_plan_review",
+    "name": "slot_plan_review",
+    "kind": "a2a-skill",
+    "description": "Read one slot plan in full: siteId, state (Draft, Approved, Rejected or Superseded), policy, the demand window, generatedAt and the decision instants (approvedAt, rejectedAt, supersededAt, each omitted until it happens), rejectReason and supersedesPlanId (omitted when none), the assignments (sku, slot, abcClass, picks, units), the moves against the previous plan (sku, fromSlot, toSlot, kind), the unassigned SKUs with their reason, the version and the execution progress of its relocations. Give planId to read that plan (404 problem when unknown, 400 when malformed); without planId the NEWEST plan matching the optional siteId and/or state (Draft, Approved, Rejected, Superseded) is read, and a 404 problem says when none matches. planId cannot be combined with siteId or state. Read-only.",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://slotting-optimization-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "slotting",
+     "slot-plan",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "slotting-optimization",
+     "name": "Slotting Optimization"
+    },
+    "service": {
+     "type": "service",
+     "id": "slotting-optimization",
+     "version": "1.0.0",
+     "name": "Slotting Optimization"
+    },
+    "interface": "slotting-optimization-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wms",
+     "version": "1.0.0",
+     "name": "WMS"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/slotting-optimization",
+      "commit": "52291f6a80f4eba0c1ee324ec8bd053d0e05b09e",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/task-interleaving:a2a-skill:site_interleaving_overview",
+    "id": "task-interleaving:a2a-skill:site_interleaving_overview",
+    "name": "site_interleaving_overview",
+    "kind": "a2a-skill",
+    "description": "Read how interleaving is set up and behaving at one site: the policy the site declared (maxDetourM, maxCandidates, hintTtlSeconds, eligibleTaskTypes, verticalWeight, version, declaredAt) and its most recent hints, newest first, with how each ended (Active, Consumed, Expired or Superseded) and a count per state. limit (optional, 1..20, default 5) sizes the recent-hint window. A site that never declared a policy is inert (no hint is ever issued for it) and is answered as policy-not-found (404).",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://task-interleaving-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "interleaving",
+     "site",
+     "policy",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "task-interleaving",
+     "name": "Task Interleaving"
+    },
+    "service": {
+     "type": "service",
+     "id": "task-interleaving",
+     "version": "1.0.0",
+     "name": "Task Interleaving"
+    },
+    "interface": "task-interleaving-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/task-interleaving",
+      "commit": "101182646238d1a422c9c37e53a57581e97a99a8",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/task-interleaving:a2a-skill:station_hint_status",
+    "id": "task-interleaving:a2a-skill:station_hint_status",
+    "name": "station_hint_status",
+    "kind": "a2a-skill",
+    "description": "Read where one station stands and what it should take next: its site, its position (location code and the point in metres when the geometry is known), the last task it completed and when, and the hint it currently holds, if any, with its ranked candidate tasks (rank, taskId, taskType, location, detourM). Advisory only: a hint never assigns or claims a task. A station that never recorded a completion is answered as station-not-found (404).",
+    "authority": "L1",
+    "release": "2.0.5",
+    "endpoint": "http://task-interleaving-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "interleaving",
+     "station",
+     "hint",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "task-interleaving",
+     "name": "Task Interleaving"
+    },
+    "service": {
+     "type": "service",
+     "id": "task-interleaving",
+     "version": "1.0.0",
+     "name": "Task Interleaving"
+    },
+    "interface": "task-interleaving-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/task-interleaving",
+      "commit": "101182646238d1a422c9c37e53a57581e97a99a8",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/vendor-connectivity:a2a-skill:get_node_scorecard",
+    "id": "vendor-connectivity:a2a-skill:get_node_scorecard",
+    "name": "get_node_scorecard",
+    "kind": "a2a-skill",
+    "description": "Read a vendor node's rolling scorecards, by vendorId and nodeId, relayed live from the node-performance context: per window (7d, 30d, 90d) the grade, on-time handover rate, late acknowledgement rate, reject rate, expiry rate, promise-kept rate and feed freshness p95, with the observation count. The node must belong to the vendor. Answers a 404 problem for an unknown vendor, a node of another vendor or a node without a scorecard yet, and a 503/502 problem when node-performance is unavailable or refuses. Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.13",
+    "endpoint": "http://vendor-connectivity-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "vendor",
+     "node",
+     "scorecard",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "vendor-connectivity",
+     "name": "Vendor Connectivity"
+    },
+    "service": {
+     "type": "service",
+     "id": "vendor-connectivity",
+     "version": "1.0.0",
+     "name": "Vendor Connectivity"
+    },
+    "interface": "vendor-connectivity-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/vendor-connectivity",
+      "commit": "a3c381a20ae8a2ffccee8fd4490d52b9444abf36",
+      "path": "system/0.1.13/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/vendor-connectivity:a2a-skill:get_purchase_order",
+    "id": "vendor-connectivity:a2a-skill:get_purchase_order",
+    "name": "get_purchase_order",
+    "kind": "a2a-skill",
+    "description": "Read one purchase order released to a vendor, by vendorId and poNumber: state (ISSUED, ACK_PROCESSING, ACCEPTED, REJECTED, EXPIRED, SHIPMENT_PROCESSING, SHIPPED or CANCELLED), nodeId, the windows (issuedAt, requiredShipBy, ackBy), the lines (lineNo, listingId, quantity) and, once they exist, the acknowledgement, the labels, the tracking numbers and shippedAt. Never a ship-to address, an orderId or a delivery promise. Answers a 404 problem for an unknown vendor or order and for an order of another vendor (node-not-owned-by-vendor). Persists nothing.",
+    "authority": "L1",
+    "release": "0.1.13",
+    "endpoint": "http://vendor-connectivity-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "vendor",
+     "purchase-order",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "vendor-connectivity",
+     "name": "Vendor Connectivity"
+    },
+    "service": {
+     "type": "service",
+     "id": "vendor-connectivity",
+     "version": "1.0.0",
+     "name": "Vendor Connectivity"
+    },
+    "interface": "vendor-connectivity-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "retail-network",
+     "version": "1.0.0",
+     "name": "Retail Network"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/vendor-connectivity",
+      "commit": "a3c381a20ae8a2ffccee8fd4490d52b9444abf36",
+      "path": "system/0.1.13/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/warehouse-planning:a2a-skill:evaluate_capacity_plan",
+    "id": "warehouse-planning:a2a-skill:evaluate_capacity_plan",
+    "name": "evaluate_capacity_plan",
+    "kind": "a2a-skill",
+    "description": "Write: evaluates the demand assigned to a window against a process path's capacity and records a DRAFT capacity plan (capacity over the window, shortage, bottleneck), exactly as the REST and MCP create-plan operation does, and stores its CapacityPlanCreated CloudEvents in the transactional outbox. assignedDemand (ORDERS, 0 is a real figure) is optional: when omitted the demand is the number of orders order-management has promised at the location in the window, and the call is rejected (nothing written) when there are none. siteId is the REQUIRED canonical site code. The plan is NOT published by this skill. NOT idempotent: every accepted call records a new plan, so a caller must not blindly retry an ambiguous failure.",
+    "authority": "unknown",
+    "release": "2.0.5",
+    "endpoint": "http://warehouse-planning-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "planning",
+     "capacity-plan",
+     "write"
+    ],
+    "system": {
+     "type": "system",
+     "id": "warehouse-planning",
+     "name": "Warehouse Planning"
+    },
+    "service": {
+     "type": "service",
+     "id": "warehouse-planning",
+     "version": "0.9.0",
+     "name": "Warehouse Planning"
+    },
+    "interface": "warehouse-planning-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/warehouse-planning",
+      "commit": "72d90fb9ddc18acd6e477460ab78f3ae29800add",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/warehouse-planning:a2a-skill:path_capacity",
+    "id": "warehouse-planning:a2a-skill:path_capacity",
+    "name": "path_capacity",
+    "kind": "a2a-skill",
+    "description": "Read: the end-to-end capacity of one registered process path at one location for [windowStart, windowEnd) in ORDER per HOUR, the bottleneck step and the constraint binding it, each step's own rate and the composition warnings. A registered capacity window applies when it COVERS the requested window, not only when equal. unitsPerOrder / packagesPerOrder are the workload conversion factors and are required when a step is measured in UNIT / PACKAGE. Windows are RFC3339 timestamps. Persists nothing.",
+    "authority": "unknown",
+    "release": "2.0.5",
+    "endpoint": "http://warehouse-planning-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "planning",
+     "capacity",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "warehouse-planning",
+     "name": "Warehouse Planning"
+    },
+    "service": {
+     "type": "service",
+     "id": "warehouse-planning",
+     "version": "0.9.0",
+     "name": "Warehouse Planning"
+    },
+    "interface": "warehouse-planning-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/warehouse-planning",
+      "commit": "72d90fb9ddc18acd6e477460ab78f3ae29800add",
+      "path": "system/2.0.5/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/wes-work-planning:a2a-skill:flow_status",
+    "id": "wes-work-planning:a2a-skill:flow_status",
+    "name": "flow_status",
+    "kind": "a2a-skill",
+    "description": "Composed read for one process path: backlog telemetry (pending depth, released WIP, feed mode, alarm state) plus the flow-balancing recommendation (NoActionNeeded, ThrottleUpstream, or ReassignLabor). Side effect: telemetry sampling publishes BacklogThresholdBreached when the pool is over its alarm threshold, and every ThrottleUpstream/ReassignLabor answer publishes PathThrottled/LaborReassignmentFlagged to the work-planning and analytics topics.",
+    "authority": "unknown",
+    "release": "2.0.4",
+    "endpoint": "http://wes-work-planning-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "wes",
+     "flow-balancing",
+     "telemetry",
+     "read"
+    ],
+    "system": {
+     "type": "system",
+     "id": "wes-work-planning",
+     "name": "Wes Work Planning"
+    },
+    "service": {
+     "type": "service",
+     "id": "wes-work-planning",
+     "version": "1.0.0",
+     "name": "Wes Work Planning"
+    },
+    "interface": "wes-work-planning-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/wes-work-planning",
+      "commit": "dcbdf7541549010f4da9b6516c5992fdf2ca7996",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/wes-work-planning:a2a-skill:release_next_work",
+    "id": "wes-work-planning:a2a-skill:release_next_work",
+    "name": "release_next_work",
+    "kind": "a2a-skill",
+    "description": "Admits the next highest-priority (earliest CPT) pending work unit into a path's work pool, exactly as the REST and MCP surfaces do, and publishes WorkReleased through the transactional outbox. Safe by construction: at most one unit per call, rejected once the WIP limit is reached or the pool is empty.",
+    "authority": "unknown",
+    "release": "2.0.4",
+    "endpoint": "http://wes-work-planning-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "wes",
+     "release",
+     "write"
+    ],
+    "system": {
+     "type": "system",
+     "id": "wes-work-planning",
+     "name": "Wes Work Planning"
+    },
+    "service": {
+     "type": "service",
+     "id": "wes-work-planning",
+     "version": "1.0.0",
+     "name": "Wes Work Planning"
+    },
+    "interface": "wes-work-planning-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/wes-work-planning",
+      "commit": "dcbdf7541549010f4da9b6516c5992fdf2ca7996",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/workforce-management:a2a-skill:assign_labor",
+    "id": "workforce-management:a2a-skill:assign_labor",
+    "name": "assign_labor",
+    "kind": "a2a-skill",
+    "description": "Puts an associate on a process path, ending their prior active assignment if any, exactly as the REST and MCP surfaces do, and publishes LaborAssigned or LaborReassigned through the transactional outbox. Rejected (as a problem answer, nothing written) when the associate is unknown, lacks the path's required certification, is on break, or their shift has ended. NOT idempotent: each accepted call closes the prior interval and starts a new one, so a caller must not blindly retry an ambiguous failure. Optional proposalId, approvedBy and agentId (trimmed, max 128 characters each) are recorded on the published event as initiated_by so the assignment is attributable; they grant nothing, and the adapter itself stamps via=a2a.",
+    "authority": "L3",
+    "release": "2.0.4",
+    "endpoint": "http://workforce-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "workforce",
+     "assignment",
+     "write",
+     "authority:L3"
+    ],
+    "system": {
+     "type": "system",
+     "id": "workforce-management",
+     "name": "Workforce Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "workforce-management",
+     "version": "1.0.0",
+     "name": "Workforce Management"
+    },
+    "interface": "workforce-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/workforce-management",
+      "commit": "e81b08b68fa6dac623ac8af7541b1f7a71fc753e",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   },
+   {
+    "self": "/v1/agent-surfaces/workforce-management:a2a-skill:staffing_status",
+    "id": "workforce-management:a2a-skill:staffing_status",
+    "name": "staffing_status",
+    "kind": "a2a-skill",
+    "description": "Composed read for one process path in one site's committed shift plan: planned vs active heads and whether the path is understaffed. When charge and plannedRate are both given, also the headcount needed to clear that charge at that rate (ceil(charge/rate)); the sizing persists nothing. Identify the site with siteCode (the canonical facility-layout Site code, e.g. WH1).",
+    "authority": "L1",
+    "release": "2.0.4",
+    "endpoint": "http://workforce-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "tags": [
+     "workforce",
+     "staffing",
+     "read",
+     "authority:L1"
+    ],
+    "system": {
+     "type": "system",
+     "id": "workforce-management",
+     "name": "Workforce Management"
+    },
+    "service": {
+     "type": "service",
+     "id": "workforce-management",
+     "version": "1.0.0",
+     "name": "Workforce Management"
+    },
+    "interface": "workforce-management-a2a",
+    "domain": {
+     "type": "domain",
+     "id": "wes",
+     "version": "1.0.0",
+     "name": "WES"
+    },
+    "evidence": [
+     {
+      "repository": "IQVO/workforce-management",
+      "commit": "e81b08b68fa6dac623ac8af7541b1f7a71fc753e",
+      "path": "system/2.0.4/a2a/agent-card.json"
+     }
+    ]
+   }
+  ]
+ },
+ "cards": {
+  "amr-fleet-control": {
+   "supportedInterfaces": [
+    {
+     "url": "http://amr-fleet-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "AMR Fleet Control agent of the warehouse WCS tier (read-only): the VDA 5050 master control of the autonomous mobile robots. It answers where a leg stands, what the robots are doing and how much capacity the fleet has. It never changes data: legs are requested and cancelled by material-flow-control over REST.",
+   "name": "amr-fleet-control",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/amr-fleet-control"
+   },
+   "skills": [
+    {
+     "description": "The map version, handoff points, every robot's PackML state, battery and errors, and the capacity counts. Arguments: fleetId (required). Answers a fleet-not-found problem for a fleet the map does not name. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"get_fleet\",\"arguments\":{\"fleetId\":\"AMR1\"}}"
+     ],
+     "id": "get_fleet",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Read the fleet",
+     "tags": [
+      "amr-fleet-control",
+      "fleet",
+      "capacity",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "The fleet's QUEUED, ASSIGNED, PICKED_UP and CANCEL_REQUESTED legs in acceptance order. Arguments: fleetId (required). Answers a fleet-not-found problem for a fleet the map does not name (never an empty list). Persists nothing.",
+     "examples": [
+      "{\"skill\":\"list_open_legs\",\"arguments\":{\"fleetId\":\"AMR1\"}}"
+     ],
+     "id": "list_open_legs",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "List the open legs",
+     "tags": [
+      "amr-fleet-control",
+      "leg",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "One leg: container, from and to handoff points, status, robot, and once failed the reason and the robot's errorType. Arguments: fleetId, legId (required). Answers a fleet-not-found problem for an unknown fleet and a leg-not-found problem for an unknown leg.",
+     "examples": [
+      "{\"skill\":\"get_leg\",\"arguments\":{\"fleetId\":\"AMR1\",\"legId\":\"leg-0f3a91\"}}"
+     ],
+     "id": "get_leg",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Read one leg",
+     "tags": [
+      "amr-fleet-control",
+      "leg",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "One robot: connection, PackML state, battery, charging, availability, node, mission, errors. Arguments: fleetId, manufacturer, serialNumber (required). Answers a fleet-not-found problem for an unknown fleet and a robot-not-found problem for a robot not seen yet (a robot appears on its first report, so a later read may find it).",
+     "examples": [
+      "{\"skill\":\"get_robot\",\"arguments\":{\"fleetId\":\"AMR1\",\"manufacturer\":\"EMU\",\"serialNumber\":\"R1\"}}"
+     ],
+     "id": "get_robot",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Read one robot",
+     "tags": [
+      "amr-fleet-control",
+      "robot",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "c9a54ba-arm64"
+  },
+  "asrs-control": {
+   "supportedInterfaces": [
+    {
+     "url": "http://asrs-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "asrs-control agent (read-only): the WCS subsystem controller of the automated storage and retrieval systems. It answers where one storage job stands and how much capacity an AS/RS has. It never changes data: requesting and cancelling jobs and confirming pickups stay on the REST API.",
+   "name": "asrs-control",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/asrs-control"
+   },
+   "skills": [
+    {
+     "description": "Answer one STORE or RETRIEVE job as asrs-control recorded it: kind, container, port, status (QUEUED, DISPATCHED, ACKNOWLEDGED, CANCEL_REQUESTED, AWAITING_ARRIVAL, DONE, FAILED, CANCELLED), the failure reason and PLC reason code, accepted and ended times. Arguments: asrsId and storageJobId (both required). Answers a 404 problem for an unknown AS/RS or job. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"job_status\",\"arguments\":{\"asrsId\":\"ASRS1\",\"storageJobId\":\"sj-3f2a\"}}"
+     ],
+     "id": "job_status",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Storage job status",
+     "tags": [
+      "asrs",
+      "storage-job",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "Answer one AS/RS's capacity snapshot (what AsrsCapacityChanged publishes): units total and available, positions total and free, open external jobs. Arguments: asrsId (required). Answers a 404 problem for an unknown AS/RS. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"asrs_capacity\",\"arguments\":{\"asrsId\":\"ASRS1\"}}"
+     ],
+     "id": "asrs_capacity",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "AS/RS capacity",
+     "tags": [
+      "asrs",
+      "capacity",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "1ed1375-arm64"
+  },
+  "customer-ordering": {
+   "supportedInterfaces": [
+    {
+     "url": "http://customer-ordering-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Customer Ordering agent of the retail network: the read-only source of truth for placed customer orders. It answers where an order stands (its status, cart lines and the promise of every shipment group) and how it is travelling (per shipment group the promise window, verdict, at-risk signals and packages). It never places, cancels or changes an order, it does not register shoppers, and it does not expose the ship-to address.",
+   "name": "customer-ordering",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/customer-ordering"
+   },
+   "skills": [
+    {
+     "description": "Find out where one customer order stands, by its orderId: its status (PLACED, IN_FULFILLMENT, PARTIALLY_SHIPPED, SHIPPED, PARTIALLY_DELIVERED, DELIVERED, LOST, RETURNED or CANCELLED), the shopper, the destination postal prefix, when it was placed, the cart lines and every shipment group with its promise (promiseId, tier, shipBy, deliverByEarliest, deliverByLatest), its status and revision and any cancellation request or refusal. The ship-to address is not part of it. Answers a 404 problem when no order has that id. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"get_order\",\"arguments\":{\"orderId\":\"ord-3f9c1a2b\"}}"
+     ],
+     "id": "get_order",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Look up a placed order",
+     "tags": [
+      "order",
+      "customer-ordering",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "Find out how one order is travelling, by its orderId: for every shipment group its promise window, status, lock and ship times, the at-risk and unsourceable signals, the promise verdict (and how many minutes late it ran) and its packages with carrier, state, last scan and exception; a lost or returned group also carries the outcome. Answers a 404 problem when no order has that id. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"get_order_tracking\",\"arguments\":{\"orderId\":\"ord-3f9c1a2b\"}}"
+     ],
+     "id": "get_order_tracking",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Follow an order's delivery",
+     "tags": [
+      "order",
+      "tracking",
+      "customer-ordering",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "1426ff6-arm64"
+  },
+  "customer-returns": {
+   "supportedInterfaces": [
+    {
+     "url": "http://customer-returns-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Customer Returns agent of the retail network (read-only): the shopper-facing front door for returning goods. It answers where one return stands (the authorization with its disposition, method, state, lines, reverse labels and expiry). It never changes data: authorizing, cancelling and linking labels stay on the REST API.",
+   "name": "customer-returns",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/customer-returns"
+   },
+   "skills": [
+    {
+     "description": "Answer one return authorization as this service recorded it: the order and group, the reason code, the disposition decided at authorization (KEEP returnless, NEAREST_RETURNS_CENTER or ORIGIN_NODE), the method (DROP_OFF, or PICKUP while dormant), the state (AUTHORIZED, IN_TRANSIT, RECEIVED, CLOSED_KEEP, CANCELLED, PICKUP_FAILED), the authorized lines with the caller-declared prices and owner refs, the linked reverse-label tracking numbers, the expiry (authorizedAt + 30d) and pricesAbsent. Arguments: authorizationId (required). Answers a 404 problem for an unknown id. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"get_return_authorization\",\"arguments\":{\"authorizationId\":\"ret-0f3a91\"}}"
+     ],
+     "id": "get_return_authorization",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Read one return authorization",
+     "tags": [
+      "return",
+      "authorization",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "fb504b5-arm64"
+  },
+  "delivery-promise": {
+   "supportedInterfaces": [
+    {
+     "url": "http://delivery-promise-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Delivery Promise agent of the retail network (read-only): answers whether the delivery promises of a customer order, or one promise, are intact -- their state, terms, witness path, revisions and the KEPT or BROKEN judgement -- and how full a node's promise books are on a date (share, provisional and confirmed holds per pickup cutoff). It never quotes, makes, confirms, cancels or revises a promise and never publishes a policy; those stay on REST and the event consumers.",
+   "name": "delivery-promise",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/delivery-promise"
+   },
+   "skills": [
+    {
+     "description": "Read the delivery promise(s) behind one customer order: pass orderId for every promise of the order (one per shipment group) or promiseId for one promise. Each promise carries its state (PROVISIONAL, CONFIRMED, AT_RISK, KEPT, BROKEN, RELEASED or CANCELLED), terms (tier, shipBy, deliverByEarliest, deliverByLatest, timeZone of the local calendar, basis, policyVersion), witness path, holdExpiresAt, revisions and, once judged, the judgement (outcome, cause, lateByMinutes). Pass exactly one of orderId and promiseId. Read-only; an unknown promise is answered as a 404 problem, an order with no promise as an empty list.",
+     "examples": [
+      "{\"skill\":\"promise_status\",\"arguments\":{\"orderId\":\"ord-1001\"}}",
+      "{\"skill\":\"promise_status\",\"arguments\":{\"promiseId\":\"prm-1\"}}"
+     ],
+     "id": "promise_status",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Status of the delivery promises of an order",
+     "tags": [
+      "delivery-promise",
+      "promise",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "Read the promise books of one fulfillment node whose pickup cutoff falls on a date (YYYY-MM-DD, the node's own time zone): per book its state and capacity ledger (share, provisional and confirmed holds), its pickup departure and cutoffAt. Read-only; a node or date without books is answered as an empty list.",
+     "examples": [
+      "{\"skill\":\"book_capacity\",\"arguments\":{\"nodeId\":\"N-AUS3\",\"date\":\"2026-10-22\"}}"
+     ],
+     "id": "book_capacity",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Promise book capacity of a node on a date",
+     "tags": [
+      "delivery-promise",
+      "capacity",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "422fced-arm64"
+  },
+  "exception-management": {
+   "supportedInterfaces": [
+    {
+     "url": "http://exception-management-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Exception Management agent for the warehouse (read-only): answers how the open exception caseload sits against its SLA clocks (open, breached, escalated, by severity and queue, optionally with the severity/queue/SLA policy declared per source type) and finds exception cases, one by id or a filtered list by status, queue, site and source type, with their SLA clock, occurrence count, assignee, resolution and audit trail. It reads this context's own state only; triaging, assigning and resolving a case and declaring a policy are REST operations and are not offered here.",
+   "name": "exception-management",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/exception-management"
+   },
+   "skills": [
+    {
+     "description": "How the open caseload sits against its SLA clocks at generatedAt: openCases, breached (open cases past their SLA due time), escalated (cases the SLA sweeper flagged) and the open counts bySeverity and byQueue. With includePolicies=true it also returns the exception policy declared for every source type (latest version, severity, queue, slaMinutes and the auto-resolve rule or null). Read-only; takes no required argument.",
+     "examples": [
+      "{\"skill\":\"sla_status\",\"arguments\":{}}",
+      "{\"skill\":\"sla_status\",\"arguments\":{\"includePolicies\":true}}"
+     ],
+     "id": "sla_status",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "SLA status of the open exception caseload",
+     "tags": [
+      "exceptions",
+      "sla",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "Reads exception cases, newest opened first. Give caseId (starts with case-) to read exactly one case, or any of status (OPEN, TRIAGED, ASSIGNED or RESOLVED; omitted means every status, open and resolved alike), queue, siteId and sourceType (the full CloudEvents type that opened the case) to list the matching cases; caseId cannot be combined with the filters, and no argument lists every case. Each case carries its dedup identity, severity, queue, occurrenceCount, escalated flag, assignee, SLA clock (slaMinutes, slaDueAt), the frozen sourcePayload of the opening fact, the resolution once resolved and the audit trail. Read-only; an unknown caseId is answered as a 404 problem.",
+     "examples": [
+      "{\"skill\":\"find_exceptions\",\"arguments\":{\"status\":\"OPEN\",\"queue\":\"ps-main\"}}",
+      "{\"skill\":\"find_exceptions\",\"arguments\":{\"caseId\":\"case-1b4e28ba\"}}"
+     ],
+     "id": "find_exceptions",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Find exception cases",
+     "tags": [
+      "exceptions",
+      "cases",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "1.0.0"
+  },
+  "facility-layout": {
+   "supportedInterfaces": [
+    {
+     "url": "http://facility-layout-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Facility Layout agent for the warehouse map: answers what a site physically looks like (zones, aisles, coded storage slots and fixed structures) and how far apart two coded locations are on the map. Read-only: it never changes the map, which is edited only through this context's REST API, and it reports map topology only -- never occupancy, stock, travel time or congestion.",
+   "name": "facility-layout",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/facility-layout"
+   },
+   "skills": [
+    {
+     "description": "Read: one site's full drawable structure as a compact nested map -- zones, then aisles in walk order, then slot codes, with each zone's temperature class and hazmat flag, each aisle's direction and sequence hint, the site's fixed structures, and the site header (name, role in the fulfilment network, transfer capability). Identify the site with siteCode (the canonical Site code, e.g. WH1). Answers a 404 problem when the site does not exist. Changes nothing.",
+     "examples": [
+      "{\"skill\":\"site_layout\",\"arguments\":{\"siteCode\":\"WH1\"}}"
+     ],
+     "id": "site_layout",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Layout of a site",
+     "tags": [
+      "facility",
+      "layout",
+      "read"
+     ]
+    },
+    {
+     "description": "Read: the shortest travel distance, in metres, between two coded locations (seven-segment codes, e.g. WH1-STOR-AMB-A07-01-01-A). Within one zone it routes over the zone's travel graph honouring one-way aisles and cross-aisles; the result is flagged estimated when any leg used a bay-pitch fallback instead of real geometry. Across zones it answers the straight-line distance, always flagged estimated, only when both locations have recorded position geometry, otherwise a 422 problem (it does not guess). Reports map TOPOLOGY only, never travel time or congestion. Changes nothing.",
+     "examples": [
+      "{\"skill\":\"travel_distance\",\"arguments\":{\"from\":\"WH1-STOR-AMB-A07-01-01-A\",\"to\":\"WH1-STOR-AMB-A07-02-01-A\"}}"
+     ],
+     "id": "travel_distance",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Travel distance between two locations",
+     "tags": [
+      "facility",
+      "travel",
+      "read"
+     ]
+    }
+   ],
+   "version": "273283a-arm64"
+  },
+  "fulfillment-execution": {
+   "supportedInterfaces": [
+    {
+     "url": "http://fulfillment-execution-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Fulfillment Execution agent for the Warehouse Execution System: reports how one process-path queue is doing (pending depth, the most urgent claimable task, claimed tasks whose lease has lapsed or is about to) and completes a claimed task on behalf of the station that holds the claim, under this context's invariants (at-most-once completion, claim ownership, RELOCATE/REPLENISH confirmation). It never claims, releases or creates work.",
+   "name": "fulfillment-execution",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/fulfillment-execution"
+   },
+   "skills": [
+    {
+     "description": "Composed read for one process-path queue (PICK, PACK, SLAM, RELOCATE, REPLENISH or BREAK_CASE): the number of Pending tasks, how many tasks a station could claim now with the highest-priority (earliest-CPT) one, and the claimed tasks of that path whose lease has already expired or expires within withinSeconds (default 0 = only already expired). Changes nothing.",
+     "examples": [
+      "{\"skill\":\"backlog_status\",\"arguments\":{\"processPath\":\"PICK\"}}",
+      "{\"skill\":\"backlog_status\",\"arguments\":{\"processPath\":\"PACK\",\"withinSeconds\":300}}"
+     ],
+     "id": "backlog_status",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Backlog status for a process path",
+     "tags": [
+      "fulfillment",
+      "backlog",
+      "read"
+     ]
+    },
+    {
+     "description": "Completes a claimed task on behalf of the station that holds its active claim, exactly as the REST and MCP surfaces do, and publishes TaskCompleted through the transactional outbox. Rejected (as a problem answer, nothing written) when the task is unknown, not claimed, already completed, or the station does not own the claim. A RELOCATE task also needs the operator's counted quantity and the scanned fromBin (Assign) or toBin (Vacate) the move left open; a REPLENISH task needs the counted quantity (bins are optional scans that must equal the planned ones); never invent these values. NOT idempotent: a second call on the same task is rejected as already completed.",
+     "examples": [
+      "{\"skill\":\"complete_task\",\"arguments\":{\"taskId\":\"task-1\",\"stationId\":\"station-1\"}}",
+      "{\"skill\":\"complete_task\",\"arguments\":{\"taskId\":\"task-2\",\"stationId\":\"station-1\",\"quantity\":4,\"fromBin\":\"A-01-01\"}}"
+     ],
+     "id": "complete_task",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Complete a claimed task",
+     "tags": [
+      "fulfillment",
+      "task",
+      "write"
+     ]
+    }
+   ],
+   "version": "9019d1d-arm64"
+  },
+  "inbound-receiving": {
+   "supportedInterfaces": [
+    {
+     "url": "http://inbound-receiving-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Inbound Receiving agent for the Warehouse Management System (read-only): answers where an advance ship notice stands in the inbound dock workflow (its state and lines, the receipts counted against it and the Short, Over or Damaged discrepancies they found) and what is booked at the dock doors (carrier appointments by door, state and time window). It never registers, books, receives or closes anything, and it does not decide stow or putaway.",
+   "name": "inbound-receiving",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/inbound-receiving"
+   },
+   "skills": [
+    {
+     "description": "Composed read for one advance ship notice by asnNumber: the ASN (supplierRef, expectedArrival when announced, state Registered, Receiving, Closed or Cancelled, lines with expectedQty) and the receipts counted against it (state Open or Closed, door and appointment when not a walk-in, per-line receivedGood and receivedDamaged, and the discrepancies Short, Over or Damaged: provisional while the receipt is Open, final once Closed). Answers a 404 problem for an unknown ASN. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"asn_receiving_status\",\"arguments\":{\"asnNumber\":\"ASN-1001\"}}"
+     ],
+     "id": "asn_receiving_status",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Receiving status of an ASN",
+     "tags": [
+      "inbound",
+      "asn",
+      "receipt",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "Read the carrier dock appointments in ascending window-start order, optionally only those at one door, in one state (Booked, CheckedIn, Completed or Cancelled) and/or overlapping a from/to range (RFC 3339 instants: from keeps appointments whose window ends after it, to those whose window starts before it). Each entry carries appointmentId, doorCode, carrier, windowStart, windowEnd (UTC), the asnNumbers it covers and its state. At most limit entries (1..100, default 50) are returned; truncated is true when more exist, so narrow the range instead of paging. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"dock_schedule\",\"arguments\":{}}",
+      "{\"skill\":\"dock_schedule\",\"arguments\":{\"door\":\"DOOR-3\",\"state\":\"Booked\",\"from\":\"2026-10-29T00:00:00Z\",\"to\":\"2026-10-30T00:00:00Z\",\"limit\":20}}"
+     ],
+     "id": "dock_schedule",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Dock appointment schedule",
+     "tags": [
+      "inbound",
+      "dock",
+      "appointment",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "a7c0e39-arm64"
+  },
+  "inventory-storage": {
+   "supportedInterfaces": [
+    {
+     "url": "http://inventory-storage-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Inventory & Storage agent for the Warehouse Management System: answers how much of a SKU is usable (on-hand minus active reservations and held or unlocated stock, which is what actually constrains a release) and revokes a reservation so its quantity returns to usable. It reports and releases stock from this context's own ledger; it never stows, receives, picks or moves stock.",
+   "name": "inventory-storage",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/inventory-storage"
+   },
+   "skills": [
+    {
+     "description": "Read the usable quantity of one SKU: on-hand across all its bins minus active reservations and held or unlocated stock, counted for fleet-owned stock. Usable, not total on-hand, is what constrains a release. Changes nothing. Unknown SKUs answer 0.",
+     "examples": [
+      "{\"skill\":\"check_availability\",\"arguments\":{\"sku\":\"SKU-1\"}}"
+     ],
+     "id": "check_availability",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Usable availability of a SKU",
+     "tags": [
+      "inventory",
+      "availability",
+      "read"
+     ]
+    },
+    {
+     "description": "Revokes an active reservation, returning its bound quantity to usable inventory so a failed physical delivery never strands an order, and publishes ReservationRevoked (plus the bin stock-level facts) through the transactional outbox. Rejected as a problem answer, with nothing written, when the reservation is unknown or already resolved (revoked, confirmed or expired). NOT idempotent: a second call on the same reservation is a 409, so a caller may treat that as already done.",
+     "examples": [
+      "{\"skill\":\"revoke_reservation\",\"arguments\":{\"reservationId\":\"res-123\"}}"
+     ],
+     "id": "revoke_reservation",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Revoke a reservation",
+     "tags": [
+      "inventory",
+      "reservation",
+      "write"
+     ]
+    }
+   ],
+   "version": "89deb13-arm64"
+  },
+  "labor-performance": {
+   "supportedInterfaces": [
+    {
+     "url": "http://labor-performance-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Labor Performance agent for the Warehouse Execution System (read-only): answers how an associate is performing (task count, mean efficiency vs. the engineered labor standard, per-task-type breakdown, trend and a coaching-flag visibility signal) and how a task type is performing across the whole floor (task count, mean efficiency, measured mean duration, the active engineered standard and idle-vs-busy utilization over a trailing window). Efficiency and utilization figures are null, never 0, when nothing was measurable. It never changes state: performance rows are recorded only from fulfillment-execution's TaskCompleted event, and standards are defined by an operator over REST.",
+   "name": "labor-performance",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/labor-performance"
+   },
+   "skills": [
+    {
+     "description": "Read-only scorecard for one associate: task count, mean efficiency percent (null when no task was scorable), a per-task-type breakdown, a trend (IMPROVING, DECLINING, STABLE or INSUFFICIENT_DATA) and a coaching flag over their most recent tasks. The coaching flag is a visibility signal for a human, never a trigger to act autonomously. Answered as a 404 problem when no task performance is recorded for the associate.",
+     "examples": [
+      "{\"skill\":\"associate_scorecard\",\"arguments\":{\"associateId\":\"assoc-1\"}}"
+     ],
+     "id": "associate_scorecard",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Performance scorecard for one associate",
+     "tags": [
+      "labor",
+      "performance",
+      "associate",
+      "read"
+     ]
+    },
+    {
+     "description": "Read-only composed status of one task type (PICK, PACK or SLAM) across the whole floor: task count, mean efficiency percent and real measured mean duration (both null when nothing was measurable), the currently-active engineered labor standard (null when none is active, in which case efficiency cannot be scored) and idle-vs-busy utilization over a trailing window (windowSeconds, default 3600). utilizationPct is null when nothing was observed in the window; never treat null as 0%. Per-task-type utilization reports closed idle gaps only, so it can understate idleness by whatever gap is still open.",
+     "examples": [
+      "{\"skill\":\"task_type_status\",\"arguments\":{\"taskType\":\"PICK\"}}",
+      "{\"skill\":\"task_type_status\",\"arguments\":{\"taskType\":\"PACK\",\"windowSeconds\":7200}}"
+     ],
+     "id": "task_type_status",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Performance status of a task type",
+     "tags": [
+      "labor",
+      "performance",
+      "task-type",
+      "standard",
+      "utilization",
+      "read"
+     ]
+    }
+   ],
+   "version": "87879d7-arm64"
+  },
+  "linehaul-transportation": {
+   "supportedInterfaces": [
+    {
+     "url": "http://linehaul-transportation-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Linehaul Transportation agent of the retail network (read-only): it answers which departures leave a node and how much capacity they still have, and where one departure stands (lane, kind, cutoff/departs/arrives, capacity, booked and remaining packages, state and the cancel/depart/arrive trail). It never schedules lanes, cancels or re-capacitates departures or changes a load: those stay REST operations of this context.",
+   "name": "linehaul-transportation",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/linehaul-transportation"
+   },
+   "skills": [
+    {
+     "description": "Read the departure horizon by cutoffAt (then departureId), optionally only departures leaving one origin node (origin), bound for one destination node (destination) and/or whose cutoffAt falls in a window [from, to) (RFC 3339 instants, from inclusive, to exclusive); at most limit rows (1..1000, default 500). Each departure carries its lane, kind (PICKUP, LINEHAUL, AIR), nodes, cutoff/departs/arrives, capacity, booked and remaining packages and state (SCHEDULED, CLOSED, DEPARTED, ARRIVED, CANCELLED). Persists nothing.",
+     "examples": [
+      "{\"skill\":\"list_departures\",\"arguments\":{}}",
+      "{\"skill\":\"list_departures\",\"arguments\":{\"origin\":\"n-a\",\"from\":\"2026-10-24T08:00:00Z\",\"to\":\"2026-10-25T08:00:00Z\",\"limit\":20}}"
+     ],
+     "id": "list_departures",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Find departures and their remaining capacity",
+     "tags": [
+      "linehaul",
+      "departures",
+      "capacity",
+      "read"
+     ]
+    },
+    {
+     "description": "Read one departure by its departureId: lane, kind, origin and destination nodes, cutoffAt (no booking after it), departsAt, arrivesAt, capacityPackages, bookedPackages, remainingPackages and state, plus cancelReason and cancelledAt once cancelled, departedAt once it left and arrivedAt once it arrived. Answers a 404 problem when no departure has that id. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"get_departure\",\"arguments\":{\"departureId\":\"dep-7f3a\"}}"
+     ],
+     "id": "get_departure",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Look up where one departure stands",
+     "tags": [
+      "linehaul",
+      "departures",
+      "status",
+      "read"
+     ]
+    }
+   ],
+   "version": "e316af4-arm64"
+  },
+  "node-performance": {
+   "supportedInterfaces": [
+    {
+     "url": "http://node-performance-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Node Performance agent for the retail network (read-only): answers how a node is performing, from the two scorecards (7-day and 30-day window) this context grades from observed facts only (on-time handover, acknowledgement latency, rejections, expiry, promise-kept rate and inventory feed freshness), and which nodes currently sit at a given grade (A, B, C, D or PROVISIONAL below 50 observations). It never changes data: observations are recorded by the event consumers and grades are computed by the service itself.",
+   "name": "node-performance",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/node-performance"
+   },
+   "skills": [
+    {
+     "description": "Read both scorecards of one node by nodeId: the 7-day and the 30-day window, in that order, each with its state (PROVISIONAL or GRADED), its grade (A, B, C, D, or PROVISIONAL below the observation minimum of 50), its metrics (onTimeHandoverRate, lateAckRate, rejectRate, expiryRate, promiseKeptRate, feedFreshnessP95Minutes, observations) and computedAt, omitted before the first recompute. Answers a 404 problem for a node nothing was observed about and a 422 problem for a malformed nodeId. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"node_performance\",\"arguments\":{\"nodeId\":\"N-0042\"}}"
+     ],
+     "id": "node_performance",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "How is this node performing",
+     "tags": [
+      "node-performance",
+      "scorecard",
+      "read"
+     ]
+    },
+    {
+     "description": "List the scorecards whose current grade matches, ordered by scorecardId ascending, one page at a time: grade is required (A, B, C, D or PROVISIONAL); the window filter (7d or 30d), the page size (limit, 1..500, default 100) and the cursor are optional. Pass the returned nextCursor as after to get the next page; it is absent on the last page. Answers a 422 problem for a bad grade, window, limit or cursor. Persists nothing.",
+     "examples": [
+      "{\"skill\":\"nodes_by_grade\",\"arguments\":{\"grade\":\"D\"}}",
+      "{\"skill\":\"nodes_by_grade\",\"arguments\":{\"grade\":\"A\",\"window\":\"7d\",\"limit\":50}}"
+     ],
+     "id": "nodes_by_grade",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Which nodes sit at this grade",
+     "tags": [
+      "node-performance",
+      "scorecard",
+      "grade",
+      "read"
+     ]
+    }
+   ],
+   "version": "8b3fb28-arm64"
+  },
+  "node-topology": {
+   "supportedInterfaces": [
+    {
+     "url": "http://node-topology-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Node Topology agent of the retail network (read-only): answers which delivery station serves a postal prefix, with that station's region and current operational profile (operating hours, cutoffs, handling time, throughput cap), and finds the network's nodes by type, region and status. It reads the authoritative registry of nodes, regions and postal service areas; it never changes it (registering nodes, profile revisions, lifecycle transitions, lanes, service areas and regions are REST operations of node-topology).",
+   "name": "node-topology",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/node-topology"
+   },
+   "skills": [
+    {
+     "description": "Composed read: resolves the delivery station that serves a postal prefix (matched exactly) and returns the assignment (deliveryStationNodeId, regionId, assignmentVersion) together with that station's node: type, operator, region, timezone, location, status and its current operational profile (operating hours, holidays, handling time, cutoffs, throughput cap). An unassigned prefix is answered as a not-found problem.",
+     "examples": [
+      "{\"skill\":\"serving_station\",\"arguments\":{\"postalPrefix\":\"013\"}}"
+     ],
+     "id": "serving_station",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Delivery station serving a postal prefix",
+     "tags": [
+      "topology",
+      "service-area",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "Lists the network's nodes by id ascending, optionally filtered by type (FULFILLMENT_CENTER, INBOUND_CROSS_DOCK, RETURNS_CENTER, SORTATION_CENTER, DELIVERY_STATION or AIR_HUB), regionId and/or status (PROPOSED, ACTIVE, SUSPENDED or RETIRED); the filters combine with AND and no match is an empty list. A type or status that is not an enumeration value is answered as a validation problem.",
+     "examples": [
+      "{\"skill\":\"find_nodes\",\"arguments\":{}}",
+      "{\"skill\":\"find_nodes\",\"arguments\":{\"type\":\"DELIVERY_STATION\",\"status\":\"ACTIVE\"}}"
+     ],
+     "id": "find_nodes",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Find network nodes",
+     "tags": [
+      "topology",
+      "node",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "f9cf37a-arm64"
+  },
+  "order-sourcing": {
+   "supportedInterfaces": [
+    {
+     "url": "http://order-sourcing-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Order Sourcing agent of the retail network (read-only): answers which vendor node and path will fulfil each shipment group of a customer order, in which state, and why (the promise it must keep, the candidate with its cost, the VirtualQueue release point, the release history, the excluded nodes and the lock and shipment facts). It never changes data: asking for an immediate re-optimisation is a REST operation of order-sourcing, and every other lifecycle change arrives as a consumed event.",
+   "name": "order-sourcing",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/order-sourcing"
+   },
+   "skills": [
+    {
+     "description": "Lists the fulfillment assignments (one per shipment group of a customer order), ordered by assignmentId ascending, optionally narrowed by state (QUEUED, RELEASED, LOCKED, SHIPPED, DELIVERED, UNSOURCEABLE or CANCELLED), orderId and nodeId (the candidate node while QUEUED, the node of the latest release later); filters combine with AND. Each item carries the promise constraint, the lines, the current candidate with its cost and the releaseAt point. limit caps the page, 1..500 (default 100). Read-only.",
+     "examples": [
+      "{\"skill\":\"find_assignments\",\"arguments\":{\"orderId\":\"ord-1\"}}",
+      "{\"skill\":\"find_assignments\",\"arguments\":{\"state\":\"UNSOURCEABLE\",\"limit\":50}}"
+     ],
+     "id": "find_assignments",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Find fulfillment assignments",
+     "tags": [
+      "order-sourcing",
+      "assignment",
+      "read"
+     ]
+    },
+    {
+     "description": "Reads one fulfillment assignment in full by assignmentId: the promise it must keep (tier, deliverByLatest, witness node), its lines, the current candidate node and path with the cost in cost points, the VirtualQueue release point, the whole release history with each outcome (ACCEPTED, REJECTED, EXPIRED, WITHDRAWN, PENDING), the nodes that were excluded and why, and the lock, shipment and delivery facts once they apply. Answered as a not-found problem for an unknown id. Read-only.",
+     "examples": [
+      "{\"skill\":\"assignment_detail\",\"arguments\":{\"assignmentId\":\"fa-1b4e28ba-2fa1-4d3c-8f6e-0a1b2c3d4e5f\"}}"
+     ],
+     "id": "assignment_detail",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Explain one fulfillment assignment",
+     "tags": [
+      "order-sourcing",
+      "assignment",
+      "read"
+     ]
+    }
+   ],
+   "version": "f7508f8-arm64"
+  },
+  "pricing": {
+   "supportedInterfaces": [
+    {
+     "url": "http://pricing-a2a.warehouse-systems.svc.cluster.local:8093/",
+     "protocolBinding": "JSONRPC",
+     "protocolVersion": "1.0"
+    }
+   ],
+   "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+   },
+   "defaultInputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+   ],
+   "description": "Pricing agent for the retail network: answers what a catalogue item sells for right now (state, list price, effective price at this instant, planned and running sale windows) and what a previously issued price quote priced (lines, delivery charges, tax, total, and whether it is still ISSUED or already EXPIRED). It is read-only: it returns what the REST GET routes return and never changes a price, a sale or a quote, and it exposes no cost or margin data.",
+   "name": "pricing",
+   "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/pricing"
+   },
+   "skills": [
+    {
+     "description": "Read of one item price by catalogItemId: its state (ACTIVE or WITHDRAWN), list price, the effective price at this instant (the running sale price, else the list price), every sale window with its saleId, price and from/to instants, and the version. Amounts are minor units of the stated currency. Answers a 404 problem when the item has no price.",
+     "examples": [
+      "{\"skill\":\"item_price\",\"arguments\":{\"catalogItemId\":\"sku-1\"}}"
+     ],
+     "id": "item_price",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Current price of a catalogue item",
+     "tags": [
+      "pricing",
+      "item-price",
+      "read",
+      "authority:L1"
+     ]
+    },
+    {
+     "description": "Read of one price quote by quoteId: ISSUED or EXPIRED at this instant (a quote past its expiresAt is EXPIRED whether or not the policy stored it yet), the cart it priced, its lines (unit price and line total), the delivery charge per shipment group, tax, total, the price/schedule/tax-table versions it used, and issuedAt/expiresAt. Amounts are minor units of the quote currency. Answers a 404 problem for an unknown quote. It never issues a quote.",
+     "examples": [
+      "{\"skill\":\"quote_status\",\"arguments\":{\"quoteId\":\"quote-1\"}}"
+     ],
+     "id": "quote_status",
+     "inputModes": [
+      "application/json"
+     ],
+     "name": "Status and breakdown of an issued price quote",
+     "tags": [
+      "pricing",
+      "price-quote",
+      "read",
+      "authority:L1"
+     ]
+    }
+   ],
+   "version": "ccd232f-arm64"
+  }
+ },
+ "self": {
+  "supportedInterfaces": [
+   {
+    "url": "http://iqvo-assets-control-a2a.warehouse-systems.svc.cluster.local:8093/",
+    "protocolBinding": "JSONRPC",
+    "protocolVersion": "1.0"
+   }
+  ],
+  "capabilities": {
+   "pushNotifications": false,
+   "streaming": false
+  },
+  "defaultInputModes": [
+   "application/json",
+   "text/plain"
+  ],
+  "defaultOutputModes": [
+   "application/json",
+   "text/plain"
+  ],
+  "description": "Agent registry and design-time architecture registry of the IQVO fleet, read-only: answers which agent or tool can do something and at what authority level (L1 read, L2 recommend, L3 write on human approval) behind which declared address, and what a change to a system, service, message or channel would affect, from the latest completed import of the release bundles. It never changes the fleet or the registry and never calls a live agent.",
+  "name": "iqvo-assets-control",
+  "provider": {
+   "organization": "IQVO",
+   "url": "https://github.com/IQVO/iqvo-assets-control"
+  },
+  "skills": [
+   {
+    "description": "Read: the MCP tools and A2A skills of the fleet's release bundles that match q (words or a sentence, matched against names, descriptions, tags and the owning context), best first and always in the same order for the same question, each with its kind, the authority level it declares (L1, L2, L3, L4 or unknown), the owning system, the release and the endpoint its card declares. kind (mcp-tool or a2a-skill), maxAuthority (the most powerful level you accept; a surface that declares none is left out) and limit (1 to 100, default 20) are optional; total counts every match. Persists nothing and calls no live agent.",
+    "examples": [
+     "{\"skill\":\"find_capability\",\"arguments\":{\"q\":\"reschedule a dock appointment\",\"maxAuthority\":\"L3\"}}"
+    ],
+    "id": "find_capability",
+    "inputModes": [
+     "application/json"
+    ],
+    "name": "Find which agent can do something",
+    "tags": [
+     "registry",
+     "capability",
+     "read",
+     "authority:L1"
+    ]
+   },
+   {
+    "description": "Read: the systems that depend on target (<type>:<id> of a system, service, event, command, query or channel, e.g. system:product-master), directly or transitively up to depth hops (1 to 6, default 3), each with its distance, the path, the technologies (rest, event, mcp, a2a) and the relationships that prove it. The registry is design-time: nothing is changed and no runtime traffic is read.",
+    "examples": [
+     "{\"skill\":\"assess_change_impact\",\"arguments\":{\"target\":\"system:product-master\",\"depth\":3}}"
+    ],
+    "id": "assess_change_impact",
+    "inputModes": [
+     "application/json"
+    ],
+    "name": "Assess what a change would affect",
+    "tags": [
+     "registry",
+     "impact",
+     "read",
+     "authority:L1"
+    ]
+   }
+  ],
+  "version": "0.1.8"
+ }
+}

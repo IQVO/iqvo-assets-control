@@ -25,6 +25,9 @@ const SystemSpecs = lazy(() => import("./pages/SystemSpecs"));
 // Event storming (Analysis) builds its wall from every message of the snapshot: code-split as well.
 const EventStormingIndex = lazy(() => import("./pages/EventStorming").then((m) => ({ default: m.EventStormingIndex })));
 const EventStormingStory = lazy(() => import("./pages/EventStorming").then((m) => ({ default: m.EventStormingStory })));
+// The Agent console (ADR 0014) carries the A2A SDK: its own lazy chunk.
+const AgentsIndex = lazy(() => import("./pages/Agents").then((m) => ({ default: m.AgentsIndex })));
+const AgentConsole = lazy(() => import("./pages/Agents").then((m) => ({ default: m.AgentConsole })));
 const EventStormingSystem = lazy(() => import("./pages/EventStorming").then((m) => ({ default: m.EventStormingSystem })));
 
 function NotFound() {
@@ -82,6 +85,8 @@ export const routes: RouteObject[] = [
           { path: "event-storming", element: <Suspense fallback={<Loading label="Loading the wall" kind="map" />}><EventStormingIndex /></Suspense> },
           { path: "event-storming/stories/:id", element: <Suspense fallback={<Loading label="Loading the story" kind="page" />}><EventStormingStory /></Suspense> },
           { path: "event-storming/systems/:id", element: <Suspense fallback={<Loading label="Loading the board" kind="page" />}><EventStormingSystem /></Suspense> },
+          { path: "agents", element: <Suspense fallback={<Loading label="Loading the agents" kind="cards" />}><AgentsIndex /></Suspense> },
+          { path: "agents/:id", element: <Suspense fallback={<Loading label="Loading the agent" kind="page" />}><AgentConsole /></Suspense> },
           { path: "findings", element: <Findings /> },
           { path: "snapshots", element: <Snapshots /> },
           { path: "*", element: <NotFound /> },

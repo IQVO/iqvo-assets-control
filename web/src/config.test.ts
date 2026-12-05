@@ -11,6 +11,11 @@ describe("runtime config", () => {
     expect(parseConfig({ apiBaseUrl: "/api", catalogOrigin: "https://catalog.example/" })).toEqual({ apiBaseUrl: "/api", catalogOrigin: "https://catalog.example" });
     expect(parseConfig({ apiBaseUrl: "/api", catalogOrigin: "" })).toEqual({ apiBaseUrl: "/api" });
   });
+  it("keeps an optional a2aBaseUrl for the Agent console (ADR 0014)", () => {
+    expect(parseConfig({ apiBaseUrl: "/api", a2aBaseUrl: "http://localhost:8010/api/a2a/" })).toEqual({ apiBaseUrl: "/api", a2aBaseUrl: "http://localhost:8010/api/a2a" });
+    expect(parseConfig({ apiBaseUrl: "/api", a2aBaseUrl: " " })).toEqual({ apiBaseUrl: "/api" });
+    expect(() => parseConfig({ apiBaseUrl: "/api", a2aBaseUrl: 8010 })).toThrow(/a2aBaseUrl/);
+  });
   it("loads config.json relative to the base path", async () => {
     const calls: string[] = [];
     const fetcher = (async (url: string) => {

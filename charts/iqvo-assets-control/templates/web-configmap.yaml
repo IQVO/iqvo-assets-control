@@ -9,12 +9,20 @@ metadata:
     app.kubernetes.io/component: frontend
 # The UI's runtime configuration, served as /config.json, and the nginx security headers (both mounted by
 # subPath into the web pod). connect-src = 'self' plus the API's origin when apiBaseUrl is absolute (Kong on
-# another origin than the page, the split localhost edge); a relative apiBaseUrl keeps 'self' only. style-src
+# another origin than the page, the split localhost edge), and the Agent Router's origin when a2aBaseUrl is absolute
+# (the Agent console, ADR 0014); relative URLs keep 'self' only. style-src
 # carries the per-response nonce nginx also writes into index.html (sub_filter; ADR 0008), as the image's copy does.
 {{- $apiOrigin := regexFind "^https?://[^/]+" .Values.web.config.apiBaseUrl }}
-{{- $connect := trim (printf "'self' %s" $apiOrigin) }}
+{{- $a2aBase := .Values.web.config.a2aBaseUrl | default "" }}
+{{- $a2aOrigin := regexFind "^https?://[^/]+" $a2aBase }}
+{{- $origins := list "'self'" }}
+{{- if $apiOrigin }}{{- $origins = append $origins $apiOrigin }}{{- end }}
+{{- if and $a2aOrigin (ne $a2aOrigin $apiOrigin) }}{{- $origins = append $origins $a2aOrigin }}{{- end }}
+{{- $connect := join " " $origins }}
+{{- $cfg := dict "apiBaseUrl" .Values.web.config.apiBaseUrl }}
+{{- if $a2aBase }}{{- $_ := set $cfg "a2aBaseUrl" $a2aBase }}{{- end }}
 data:
-  config.json: {{ dict "apiBaseUrl" .Values.web.config.apiBaseUrl | toJson | quote }}
+  config.json: {{ $cfg | toJson | quote }}
   security-headers.conf: |
     add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'nonce-$request_id'; script-src 'self'; connect-src {{ $connect }}; font-src 'self'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options "nosniff" always;

@@ -10,19 +10,23 @@
 #             (first import at boot when no snapshot exists, then every IMPORT_INTERVAL)
 #   mcp       cmd/mcp: the MCP server, reads + request_snapshot_refresh (Streamable HTTP at /mcp, card at
 #             /.well-known/mcp-server-card), published on localhost:8090
+#   a2a       cmd/a2a: the read-only A2A agent (JSON-RPC, card at /.well-known/agent-card.json, ADR 0010), reached
+#             by the UI's Agent console through the edge at /api/a2a/iqvo-assets-control (ADR 0014)
 #   web       the UI image (nginx-unprivileged, built with VITE_BASE=/assets-control/)
 #   edge      one nginx in front, standing in for the cluster's two gateways on ONE origin:
 #             /assets-control/ -> web (the web gateway), /api/iqvo-assets-control/ -> api (Kong,
-#             prefix stripped). Same origin, so the UI's CSP connect-src 'self' and the default
-#             /config.json ({"apiBaseUrl": "/api/iqvo-assets-control"}) work unchanged and the API
-#             needs no CORS. html/css/js still never pass through anything Kong-shaped.
+#             prefix stripped), /api/a2a/iqvo-assets-control/ -> a2a (the Agent Router, prefix
+#             stripped). Same origin, so the UI's CSP connect-src 'self' and the default /config.json
+#             ({"apiBaseUrl": "/api/iqvo-assets-control", "a2aBaseUrl": "/api/a2a"}) work unchanged and
+#             neither the API nor the agent needs CORS. html/css/js never pass through anything
+#             Kong-shaped.
 #
 # The importer reads public GitHub repositories (IQVO/ecosystem and every IQVO repo's
 # system/<version>/ bundle and contracts/pinned.json). Anonymous calls are limited to 60/hour,
 # which one import exceeds: export GITHUB_TOKEN (any token, no scopes needed for public repos),
 # e.g. `GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait`.
 #
-# Images: ghcr.io/iqvo/iqvo-assets-control (both binaries: /app/api, /app/mcp) and
+# Images: ghcr.io/iqvo/iqvo-assets-control (every binary: /app/api, /app/mcp, /app/a2a) and
 # ghcr.io/iqvo/iqvo-assets-control-web, tagged by the release job with the release version.
 
 name: iqvo-assets-control
@@ -49,7 +53,7 @@ services:
       retries: 20
 
   api:
-    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.8}
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.9}
     build:
       context: .
     environment:
@@ -73,7 +77,7 @@ services:
       retries: 30
 
   mcp:
-    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.8}
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.9}
     build:
       context: .
     entrypoint: ["./mcp"]
@@ -81,7 +85,7 @@ services:
       <<: *db-env
       MCP_ADDR: ":8090"
       # The card's version; the chart sets it to the chart's appVersion.
-      MCP_SERVER_VERSION: ${MCP_SERVER_VERSION:-0.1.8}
+      MCP_SERVER_VERSION: ${MCP_SERVER_VERSION:-0.1.9}
     ports:
       - "127.0.0.1:8090:8090"
     depends_on:
@@ -94,8 +98,31 @@ services:
       timeout: 3s
       retries: 30
 
+  a2a:
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.9}
+    build:
+      context: .
+    entrypoint: ["./a2a"]
+    environment:
+      <<: *db-env
+      A2A_ADDR: ":8093"
+      # The absolute address the Agent Card advertises: where OTHER agents reach this one. The edge's own URL by
+      # default; a public deployment sets its public origin (e.g. https://iqvo.cloud/api/a2a/iqvo-assets-control).
+      A2A_AGENT_URL: ${A2A_AGENT_URL:-http://localhost:8088/api/a2a/iqvo-assets-control}
+      # The card's version; the chart sets it to the chart's appVersion.
+      SERVICE_VERSION: ${A2A_SERVICE_VERSION:-0.1.9}
+    depends_on:
+      # The schema is the api's (it runs the migrations); the agent only reads it.
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8093/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
   web:
-    image: ghcr.io/iqvo/iqvo-assets-control-web:${IAC_VERSION:-v0.1.8}
+    image: ghcr.io/iqvo/iqvo-assets-control-web:${IAC_VERSION:-v0.1.9}
     build:
       context: web
       args:
@@ -115,6 +142,8 @@ services:
       - "127.0.0.1:${IAC_PORT:-8088}:8080"
     depends_on:
       api:
+        condition: service_healthy
+      a2a:
         condition: service_healthy
       web:
         condition: service_healthy

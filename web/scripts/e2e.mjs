@@ -74,6 +74,8 @@ const ROUTES = [
   ["impact", `/impact?target=${enc("system:inventory-storage")}&depth=3`, "table, .card"],
   ["findings", "/findings", ".codes"],
   ["snapshots", "/snapshots", "table"],
+  ["agents", "/agents", ".agrid .reach--ok"],
+  ["agent", "/agents/amr-fleet-control", ".skills .skill"],
   ["not-found", "/no-such-page", ".notfound"],
 ].filter(([name]) => !ONLY.length || ONLY.some((f) => name.includes(f)));
 
@@ -113,6 +115,11 @@ function serve(dir) {
 // ---------- page checks ----------
 const ERROR_TEXT = /Unexpected Application Error|Hey developer|This page could not be shown|A new version of Assets Control is available|The app could not start/;
 
+// The Agent console probes every agent's card (ADR 0014): an agent this deployment does not run answers 404 at
+// the edge by design ("not in this deployment"), and the browser logs that 404 as a console error.
+const AGENT_PROBE = /\/api\/a2a\/[^/?#]+\/\.well-known\/agent-card\.json$/;
+const isAgentProbe = (url = "") => AGENT_PROBE.test(url);
+
 function watch(page, allow = () => false) {
   const problems = [];
   // requests in flight (documents, scripts, API calls): a page is settled when none is pending
@@ -123,10 +130,12 @@ function watch(page, allow = () => false) {
   problems.pending = pending;
   page.on("console", (m) => {
     const t = m.text();
+    if (/^Failed to load resource/.test(t) && isAgentProbe(m.location()?.url)) return;
     if ((m.type() === "error" || /Content Security Policy|Refused to/.test(t)) && !allow(t)) problems.push(`console: ${t.slice(0, 240)}`);
   });
   page.on("pageerror", (e) => problems.push(`pageerror: ${e.message.slice(0, 240)}`));
   page.on("response", (r) => {
+    if (r.status() === 404 && isAgentProbe(r.url())) return;
     if (r.status() >= 400 && !allow(r.url())) problems.push(`HTTP ${r.status()} ${r.url()}`);
   });
   page.on("requestfailed", (r) => {
