@@ -36,6 +36,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | One service per bounded context, its interfaces, and its containers rendered from Helm charts | [ADR 0009](docs/adr/0009-services-and-containers.md) |
 | The estate's agent registry: agent surfaces, `find_capability`, the read-only A2A agent | [ADR 0010](docs/adr/0010-agent-registry.md), [A2A agent](#a2a-agent) |
 | Agent-surface governance findings (no authority, write below L3, too many skills, A2A write without MCP write, MCP without agent), report-only | [ADR 0011](docs/adr/0011-agent-surface-governance-findings.md) |
+| The Agent console: the browser talks A2A to the fleet's agents through the deployment's agent edge | [ADR 0014](docs/adr/0014-agent-console.md), [Agent console](#agent-console) |
 | The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
 | Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
 | Packaging record that gates the first release | [docs/before-first-release.md](docs/before-first-release.md) |
@@ -97,8 +98,8 @@ producing context, and a type is produced by the owner of the channel it is decl
 
 ### Docker Compose (the whole application)
 
-`docker-compose.yml` runs everything on one machine: Postgres, `api`, `mcp`, the `web` UI, and an
-`edge` nginx that stands in for the cluster's web gateway and Kong on one origin
+`docker-compose.yml` runs everything on one machine: Postgres, `api`, `mcp`, `a2a`, the `web` UI, and an
+`edge` nginx that stands in for the cluster's web gateway, Kong and the Agent Router on one origin
 (`deploy/compose/edge.conf`).
 
 ```bash
@@ -107,12 +108,13 @@ GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --bu
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
 curl localhost:8090/.well-known/mcp-server-card                    # MCP (Streamable HTTP at /mcp)
+curl localhost:8088/api/a2a/iqvo-assets-control/.well-known/agent-card.json   # A2A, as the Agent Router exposes it
 docker compose down        # add -v to drop the database volume
 ```
 
 | Port (localhost only) | What |
 |---|---|
-| 8088 (`IAC_PORT`) | edge: `/assets-control/` UI, `/api/iqvo-assets-control/` REST |
+| 8088 (`IAC_PORT`) | edge: `/assets-control/` UI, `/api/iqvo-assets-control/` REST, `/api/a2a/iqvo-assets-control` A2A |
 | 8090 | MCP server |
 | 18080 | api, direct |
 | 5434 | Postgres (`iqvo`/`iqvo`, database `iqvo_assets_control`) |
@@ -231,6 +233,20 @@ every fleet endpoint.
 | `SERVICE_VERSION` | (required) | the Agent Card's version (the chart version) |
 | `DATABASE_URL` | (required) | PostgreSQL, every statement READ ONLY |
 | `MIGRATIONS_DATABASE_URL` | `DATABASE_URL` | the role that runs migrations/ at boot |
+
+## Agent console
+
+`/agents` in the web UI ([ADR 0014](docs/adr/0014-agent-console.md), sidebar section Live) lists every A2A agent of
+the snapshot plus this registry's own, with whether it answers in this deployment, and opens a conversation with
+one: the browser sends A2A 1.0 JSON-RPC messages with the official `@a2a-js/sdk` to `<a2aBaseUrl>/<system>`, the
+deployment's agent edge, never to the in-cluster address a card advertises. A skill pre-fills its card example; a
+skill that declares L3, L4 or no authority asks for a confirmation before the message leaves (the fleet has no
+auth, so that confirmation is the human approval). No backend relays the calls.
+
+| Deployment | `a2aBaseUrl` | Edge |
+|---|---|---|
+| Docker Compose (and the public VPS copy) | `/api/a2a` (the image's `config.json`) | the Compose `edge`, same origin: only this registry's agent runs there |
+| k3s | `http://localhost:8010/api/a2a` (chart `web.config.a2aBaseUrl`) | the Agent Router; it grants CORS to the UI origin, the chart adds the origin to `connect-src` |
 
 ## Web UI
 

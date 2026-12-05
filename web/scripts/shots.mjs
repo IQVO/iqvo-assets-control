@@ -73,6 +73,9 @@ const ROUTES = [
   ["findings", "/findings"],
   ["snapshots", "/snapshots"],
   ["search", "/systems"],
+  ["agents", "/agents"],
+  ["agent-console", "/agents/iqvo-assets-control"],
+  ...(MOCK ? [["agent-confirm", "/agents/fulfillment-execution"]] : []),
   ...(MOCK ? [["empty", "/?mock=empty"], ["error", "/systems?mock=error"]] : []),
 ];
 
@@ -86,6 +89,8 @@ for (const width of WIDTHS) {
     const page = await ctx.newPage();
     const problems = [];
     page.on("console", (m) => {
+      // the Agent console's probe of an agent this deployment does not run answers 404 by design (ADR 0014)
+      if (/^Failed to load resource/.test(m.text()) && /\/api\/a2a\/[^/]+\/\.well-known\/agent-card\.json$/.test(m.location()?.url ?? "")) return;
       if (m.type() === "error" || /Content Security Policy|Refused to/.test(m.text())) problems.push(m.text().slice(0, 300));
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
@@ -106,6 +111,17 @@ for (const width of WIDTHS) {
       await page.keyboard.press("/");
       await page.keyboard.type("stock");
       await page.waitForTimeout(800);
+    }
+    if (name === "agent-console") {
+      // one real exchange: send the first skill's example and wait for the answer
+      await page.getByRole("button", { name: "Send" }).click();
+      await page.locator(".turn__agent .turn__label").first().waitFor({ timeout: 15000 }).catch(() => problems.push("no answer"));
+      await page.waitForFunction(() => !document.querySelector(".turn__agent")?.textContent?.includes("Waiting"), null, { timeout: 15000 }).catch(() => problems.push("still waiting"));
+    }
+    if (name === "agent-confirm") {
+      await page.getByRole("button", { name: /complete_task/ }).click();
+      await page.getByRole("button", { name: "Send" }).click();
+      await page.getByRole("alertdialog").waitFor({ timeout: 5000 }).catch(() => problems.push("no confirmation"));
     }
     if (name === "flow-walk") {
       await page.getByRole("button", { name: "Start" }).click();

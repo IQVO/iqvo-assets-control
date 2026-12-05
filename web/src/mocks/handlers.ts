@@ -3,6 +3,7 @@
 // real landscape (landscape.ts).
 import { delay, http, HttpResponse } from "msw";
 import type { Snapshot } from "../api/types";
+import { agentHandlers, type AgentFixtures } from "./agents";
 import { withDependencyMessages } from "./dependencyMessages";
 import { Landscape, ProblemError, type Fixtures } from "./landscape";
 import { specificationBody, specificationRefs } from "./specs";
@@ -14,7 +15,7 @@ const problem = (status: number, code: string, title: string, detail?: string) =
 
 type Ctx = { url: URL; params: Record<string, string | readonly string[] | undefined> };
 
-export function createHandlers(recorded: Fixtures, opts: { base?: string; scenario?: () => MockScenario } = {}) {
+export function createHandlers(recorded: Fixtures, opts: { base?: string; scenario?: () => MockScenario; agents?: AgentFixtures; a2aBase?: string } = {}) {
   const fx = withDependencyMessages(recorded); // fixtures recorded before SystemRelationship.messages
   // ADR 0009: a per-interface service id of v1 (`<ctx>-api`) -> the service whose interface it is
   const legacy = new Map(fx.services.flatMap((s) => (s.interfaces ?? []).filter((i) => i.id !== s.id).map((i) => [i.id, s.id] as const)));
@@ -203,5 +204,8 @@ export function createHandlers(recorded: Fixtures, opts: { base?: string; scenar
       route((c) => list(c, fx.findings.filter((f) => (!q(c, "severity") || q(c, "severity")!.split(",").includes(f.severity)) && (!q(c, "code") || f.code === q(c, "code")) && (!q(c, "system") || f.system?.id === q(c, "system"))))),
     ),
     http.get(`${base}/v1/search`, route((c) => list(c, L().search(q(c, "q") ?? "")))),
+    // ADR 0010 agent surfaces (recorded separately, src/mocks/agents.json) and the Agent console's edge (ADR 0014)
+    http.get(`${base}/v1/agent-surfaces`, route((c) => list(c, (opts.agents?.surfaces.items ?? []).filter((s) => !q(c, "kind") || s.kind === q(c, "kind"))))),
+    ...(opts.agents && opts.a2aBase ? agentHandlers(opts.agents, opts.a2aBase) : []),
   ];
 }
