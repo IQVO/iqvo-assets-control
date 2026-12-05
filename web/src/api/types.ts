@@ -1555,6 +1555,18 @@ export interface components {
             path: string;
             operationId: string;
         };
+        /** @description The specification document the message is defined in (the OpenAPI of a REST operation, the AsyncAPI of an event, the MCP primitives of a tool, the A2A agent card of a skill), resolved to the document the snapshot lists for the message's system. */
+        MessageSpec: {
+            kind: components["schemas"]["SpecificationKind"];
+            source: components["schemas"]["SpecificationSource"];
+            /**
+             * @description The document path in its source repository.
+             * @example system/1.4.0/apis/openapi.yaml
+             */
+            path: string;
+            /** @example IQVO/delivery-promise */
+            repository: string;
+        };
         /** @description An event, a command or a query. Lists omit `schema`. */
         Message: {
             /** @description Absolute path of the resource (on list items). */
@@ -1578,6 +1590,7 @@ export interface components {
             /** @enum {string} */
             stream?: "events" | "analytics";
             http?: components["schemas"]["HTTPOperation"];
+            spec?: components["schemas"]["MessageSpec"];
             schema?: {
                 [key: string]: unknown;
             };
@@ -2273,6 +2286,7 @@ export type AgentSurfaceList = components['schemas']['AgentSurfaceList'];
 export type ServiceList = components['schemas']['ServiceList'];
 export type MessageKind = components['schemas']['MessageKind'];
 export type HttpOperation = components['schemas']['HTTPOperation'];
+export type MessageSpec = components['schemas']['MessageSpec'];
 export type Message = components['schemas']['Message'];
 export type MessageList = components['schemas']['MessageList'];
 export type Channel = components['schemas']['Channel'];

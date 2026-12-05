@@ -146,7 +146,7 @@ func (d *eventDerivation) eventTypes(allowlist map[string]string, domainOf map[s
 		out = append(out, EventType{Type: t, Name: name, Entity: entity, DomainID: domainOf[e.ctx], ProducerID: e.ctx,
 			Channel: primary, Channels: channels, Stream: stream, NoConsumerReason: reason, Summary: summary,
 			Version: str(obj(e.doc["info"])["version"]), Description: str(e.message["description"]),
-			Schema: deref(e.doc, e.message["payload"])})
+			Schema: deref(e.doc, e.message["payload"]), SpecPath: e.path})
 	}
 	slices.SortFunc(out, func(a, b EventType) int { return cmp.Compare(a.Type, b.Type) })
 	return out

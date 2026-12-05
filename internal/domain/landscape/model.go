@@ -131,6 +131,8 @@ type EventType struct {
 	Version          string
 	Description      string
 	Schema           map[string]any
+	// SpecPath is the ecosystem AsyncAPI copy the type was read from (`specs/<ctx>/asyncapi.yaml`).
+	SpecPath string
 }
 
 // OperationRef locates the operation a relation invokes or subscribes to.

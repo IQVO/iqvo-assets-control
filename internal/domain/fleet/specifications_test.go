@@ -125,6 +125,45 @@ func TestABundleOfNoSystemAndAMissingDocumentStoreNothing(t *testing.T) {
 	}
 }
 
+// TestMessagesCarryTheirSpecification: an event maps to the producer's AsyncAPI, a REST
+// operation to the OpenAPI it was read from, an MCP tool to the primitives document and an A2A
+// skill to the agent card; the bundle's declared document wins over the ecosystem copy, and a
+// system with no stored document keeps the path the message was read from.
+func TestMessagesCarryTheirSpecification(t *testing.T) {
+	m := buildSpecs(specInputs(""))
+	ix := NewIndex(&m)
+	specs := map[string]MessageSpec{}
+	for _, id := range []string{tCreated, "alpha-api-listItems", "alpha-api-purgeItems", tDone, "beta-mcp-get_task", "beta-a2a-plan"} {
+		msg, ok := ix.Message(id)
+		if !ok || msg.Spec == nil {
+			t.Fatalf("message %s has no spec", id)
+		}
+		specs[id] = *msg.Spec
+	}
+	same(t, "message specs", specs, map[string]MessageSpec{
+		tCreated:              {Kind: SpecAsyncAPI, Source: SourceEcosystem, Path: "domains/wms/services/alpha/asyncapi.yaml", Repository: "IQVO/ecosystem"},
+		"alpha-api-listItems": {Kind: SpecOpenAPI, Source: SourceEcosystem, Path: "domains/wms/services/alpha-api/openapi.yaml", Repository: "IQVO/ecosystem"},
+		// purgeItems is catalog-only: no path hint, still resolves to the ecosystem copy
+		"alpha-api-purgeItems": {Kind: SpecOpenAPI, Source: SourceEcosystem, Path: "domains/wms/services/alpha-api/openapi.yaml", Repository: "IQVO/ecosystem"},
+		// beta is onboarded: the bundle's declared (and verified) documents win
+		tDone:               {Kind: SpecAsyncAPI, Source: SourceBundle, Path: "system/1.4.0/asyncapi/asyncapi.yaml", Repository: "IQVO/beta"},
+		"beta-mcp-get_task": {Kind: SpecMCPPrimitives, Source: SourceBundle, Path: "system/1.4.0/mcp/primitives.json", Repository: "IQVO/beta"},
+		"beta-a2a-plan":     {Kind: SpecA2AAgentCard, Source: SourceBundle, Path: "system/1.4.0/a2a/agent-card.json", Repository: "IQVO/beta"},
+	})
+}
+
+// TestMessageSpecHintKeptWithoutADocument: no stored document of the kind -> the message keeps
+// the ecosystem path it was read from.
+func TestMessageSpecHintKeptWithoutADocument(t *testing.T) {
+	m := fixture()
+	ix := NewIndex(&m)
+	msg, ok := ix.Message(tCreated)
+	if !ok || msg.Spec == nil {
+		t.Fatalf("event %s has no spec", tCreated)
+	}
+	same(t, "hint", *msg.Spec, MessageSpec{Kind: SpecAsyncAPI, Source: SourceEcosystem, Path: "specs/alpha/asyncapi.yaml", Repository: "IQVO/ecosystem"})
+}
+
 func TestMediaTypeByKindAndExtension(t *testing.T) {
 	cases := map[[2]string]string{
 		{SpecOpenAPI, "a.yaml"}: "application/vnd.oai.openapi", {SpecOpenAPI, "a.JSON"}: "application/vnd.oai.openapi+json",

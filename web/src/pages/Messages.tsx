@@ -5,7 +5,7 @@ import type { Message, MessageKind, MessageList, Ref } from "../api/types";
 import { ResourcePage } from "../components/ResourcePage";
 import { Async, DomainChip, Empty, Num, PageHeader, Pager, RefChips, RefLink, SLink, TypeBadge, usePaged } from "../components/ui";
 import { shortType, typeLabel } from "../lib/format";
-import { refPath } from "../lib/paths";
+import { refPath, specLabel, specPath } from "../lib/paths";
 import { DomainSelect, useUrlFilter } from "./Systems";
 
 const SUB: Record<MessageKind, string> = {
@@ -176,6 +176,49 @@ function Schema({ schema }: { schema?: Record<string, unknown> }) {
   );
 }
 
+/** The contract a message is defined in: the specification document, where in it, and a link
+ * to the rendered specification page of the system. */
+function Contract({ x }: { x: Message }) {
+  const s = x.spec;
+  if (!s) {
+    return x.http ? (
+      <p className="httpop">
+        <span className={`method method--${x.http.method}`}>{x.http.method}</span> <span className="mono">{x.http.path}</span> <span className="muted">operationId</span>{" "}
+        <span className="mono">{x.http.operationId}</span>
+      </p>
+    ) : null;
+  }
+  const label = specLabel(s.kind);
+  const locator = s.kind.startsWith("mcp") ? "tool" : s.kind === "a2a-agent-card" ? "skill" : "message";
+  return (
+    <section className="card contract" aria-label="Contract">
+      <div className="contract__row">
+        <span className="chip">{label}</span>
+        <span className="mono contract__path">{s.path}</span>
+        <span
+          className="chip chip--note"
+          title={s.source === "bundle" ? `The declared document of the System Assets bundle of ${s.repository}` : `The copy of ${s.repository} the ecosystem's EventCatalog carries`}
+        >
+          {s.source === "bundle" ? "declared bundle" : "ecosystem copy"}
+        </span>
+        <SLink to={specPath(x.system.id, s)} className="contract__open">
+          Open the {label} specification →
+        </SLink>
+      </div>
+      {x.http ? (
+        <p className="httpop">
+          <span className={`method method--${x.http.method}`}>{x.http.method}</span> <span className="mono">{x.http.path}</span> <span className="muted">operationId</span>{" "}
+          <span className="mono">{x.http.operationId}</span>
+        </p>
+      ) : (
+        <p className="contract__loc">
+          <span className="muted">{locator}</span> <span className="mono">{x.name}</span>
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function MessagePage() {
   const { id = "" } = useParams();
   const [sp, setSp] = useSearchParams();
@@ -223,11 +266,7 @@ export default function MessagePage() {
             { label: "Versions", value: x.versions.length > 1 ? x.versions.join(", ") : undefined },
           ]}
         >
-          {x.http && (
-            <p className="httpop">
-              <span className={`method method--${x.http.method}`}>{x.http.method}</span> <span className="mono">{x.http.path}</span> <span className="muted">operationId</span> <span className="mono">{x.http.operationId}</span>
-            </p>
-          )}
+          <Contract x={x} />
           <section className="dark msgflow" aria-label="Producers, channels and consumers">
             <Column title="Producers" refs={x.producers} none="No producer in the snapshot." />
             <div className="flowmid">
