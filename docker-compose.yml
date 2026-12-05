@@ -99,7 +99,7 @@ services:
       retries: 30
 
   a2a:
-    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.7}
+    image: ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-v0.1.8}
     build:
       context: .
     entrypoint: ["./a2a"]
@@ -110,7 +110,7 @@ services:
       # default; a public deployment sets its public origin (e.g. https://iqvo.cloud/api/a2a/iqvo-assets-control).
       A2A_AGENT_URL: ${A2A_AGENT_URL:-http://localhost:8088/api/a2a/iqvo-assets-control}
       # The card's version; the chart sets it to the chart's appVersion.
-      SERVICE_VERSION: ${A2A_SERVICE_VERSION:-0.1.7}
+      SERVICE_VERSION: ${A2A_SERVICE_VERSION:-0.1.8}
     depends_on:
       # The schema is the api's (it runs the migrations); the agent only reads it.
       api:
