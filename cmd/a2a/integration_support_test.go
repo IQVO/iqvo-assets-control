@@ -171,13 +171,19 @@ func freeAddr(t *testing.T) string {
 	return l.Addr().String()
 }
 
-// waitHealthy polls /healthz until the binary answers.
+// waitHealthy polls /healthz until the binary answers. The probe must NOT go through get(): that helper
+// t.Fatal()s on a dial error, so the first poll before run() has bound its listener would fail the test
+// instead of retrying (connection refused is the expected answer while the binary is still booting).
 func waitHealthy(t *testing.T, base string) {
 	t.Helper()
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
-		if status, _, _ := get(t, base+"/healthz", nil); status == http.StatusOK {
-			return
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, base+"/healthz", nil)
+		if resp, err := http.DefaultClient.Do(req); err == nil {
+			_ = resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				return
+			}
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
