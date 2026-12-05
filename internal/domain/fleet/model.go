@@ -211,6 +211,16 @@ type HTTPOperation struct {
 	OperationID string `json:"operationId"`
 }
 
+// MessageSpec is the specification document a message is defined in: the OpenAPI of a REST
+// operation, the AsyncAPI of an event, the MCP primitives of a tool, the A2A agent card of a
+// skill. After the build it names the document the snapshot lists for the message's system.
+type MessageSpec struct {
+	Kind       string `json:"kind"`
+	Source     string `json:"source"`
+	Path       string `json:"path"`
+	Repository string `json:"repository"`
+}
+
 // Message is an event, a command or a query.
 type Message struct {
 	ID               string         `json:"id"`
@@ -230,6 +240,7 @@ type Message struct {
 	Channels         []Ref          `json:"channels"`
 	Stream           string         `json:"stream,omitempty"`
 	HTTP             *HTTPOperation `json:"http,omitempty"`
+	Spec             *MessageSpec   `json:"spec,omitempty"`
 	Schema           map[string]any `json:"schema,omitempty"`
 	NoConsumerReason string         `json:"noConsumerReason,omitempty"`
 	NoEventReason    string         `json:"noEventReason,omitempty"`

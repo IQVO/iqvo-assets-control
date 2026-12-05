@@ -58,24 +58,42 @@ func (b *builder) buildMessages() {
 		m := b.newMessage(e.Type, TypeEvent, e.Name, e.Version, e.ProducerID, svc)
 		m.Summary, m.Description, m.Stream, m.NoConsumerReason = e.Summary, e.Description, e.Stream, e.NoConsumerReason
 		m.Schema = e.Schema
+		m.Spec = &MessageSpec{Kind: SpecAsyncAPI, Source: SourceEcosystem, Path: e.SpecPath, Repository: b.in.Ecosystem.Repository}
 	}
 	for i := range b.l.Applications {
 		a := &b.l.Applications[i]
 		for _, as := range a.Assets {
-			b.assetMessages(a.ID, as)
+			b.assetMessages(a, as)
 		}
 	}
 	b.catalogMessages()
 }
 
+// assetSpecKind is the kind of specification document an asset's operations are defined in.
+var assetSpecKind = map[string]string{landscape.AssetOpenAPI: SpecOpenAPI, landscape.AssetMCP: SpecMCPPrimitives,
+	landscape.AssetA2A: SpecA2AAgentCard}
+
 // assetMessages turns the operations of an asset into queries and commands: REST operations by
 // HTTP method, MCP tools and A2A skills by their declared effect.
-func (b *builder) assetMessages(app string, as landscape.Asset) {
+func (b *builder) assetMessages(a *landscape.Application, as landscape.Asset) {
 	kind, ok := assetServiceKind[as.Kind]
 	if !ok || kind == ServiceEvents {
 		return
 	}
-	svc := b.ensureService(app, kind)
+	svc := b.ensureService(a.ID, kind)
+	// The document the operations were read from: the bundle's declared document when the
+	// application is onboarded, else the ecosystem's spec copy.
+	source, repository := SourceEcosystem, b.in.Ecosystem.Repository
+	if a.Standard.Level == landscape.LevelBundle {
+		source, repository = SourceBundle, a.Repository
+	}
+	var spec *MessageSpec
+	if sk, ok := assetSpecKind[as.Kind]; ok {
+		spec = &MessageSpec{Kind: sk, Source: source, Repository: repository}
+		if len(as.Documents) > 0 {
+			spec.Path = as.Documents[0]
+		}
+	}
 	for _, op := range as.Operations {
 		var msgKind string
 		switch op.Kind {
@@ -90,8 +108,9 @@ func (b *builder) assetMessages(app string, as landscape.Asset) {
 		if _, dup := b.messages[id]; dup {
 			continue
 		}
-		m := b.newMessage(id, msgKind, op.ID, as.Version, app, svc)
+		m := b.newMessage(id, msgKind, op.ID, as.Version, a.ID, svc)
 		m.Summary, m.NoEventReason = op.Summary, op.NoEventReason
+		m.Spec = spec
 		if op.Kind == "http" {
 			m.HTTP = &HTTPOperation{Method: op.Method, Path: op.Path, OperationID: op.ID}
 		}
@@ -235,6 +254,8 @@ func (b *builder) catalogOnly(e landscape.CatalogEntry, cid string) *Message {
 	m := b.newMessage(cid, kind, name, str(f["version"]), systemID, svc)
 	if op != nil {
 		m.HTTP = &HTTPOperation{Method: strings.ToUpper(str(op["method"])), Path: str(op["path"]), OperationID: name}
+		// The catalog page was generated from the ecosystem's OpenAPI copy of the service.
+		m.Spec = &MessageSpec{Kind: SpecOpenAPI, Source: SourceEcosystem, Repository: b.in.Ecosystem.Repository}
 	}
 	return m
 }

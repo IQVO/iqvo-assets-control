@@ -518,6 +518,14 @@ pre.code { margin: 0; max-height: 420px; overflow: auto; padding: 0.85rem 1rem; 
 .restable .filters { align-items: center; }
 .httpop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; margin-bottom: 0.8rem; padding: 0.55rem 0.8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
 
+/* the contract a message is defined in (its OpenAPI/AsyncAPI/MCP/A2A document) */
+.contract { display: grid; gap: 0.55rem; margin-bottom: 0.8rem; }
+.contract__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.contract__path { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.contract__open { margin-left: auto; font-size: 0.83rem; white-space: nowrap; }
+.contract .httpop { margin-bottom: 0; padding: 0; border: 0; background: transparent; }
+.contract__loc { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; margin: 0; }
+
 /* domain cards */
 .dcard { display: grid; gap: 0.6rem; align-content: start; text-decoration: none; color: inherit; border-top: 3px solid var(--tint); }
 a.dcard:hover { border-color: var(--tint); box-shadow: 0 10px 30px -20px rgba(11, 29, 45, 0.5); }

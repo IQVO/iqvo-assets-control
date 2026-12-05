@@ -299,7 +299,8 @@ func TestEventTypes(t *testing.T) {
 		Channel: "warehouse.alpha.events", Channels: []string{"warehouse.alpha.analytics", "warehouse.alpha.events"},
 		Stream: StreamEvents, ConsumerIDs: []string{"beta", "gamma"}, NoConsumerReason: "analytics channel", Summary: "An item was created.",
 		Version: "1.2.0", Description: "Raised on create.",
-		Schema: Doc{"type": "object", "properties": Doc{"type": Doc{"type": "string", "const": tCreated}}}}
+		Schema:   Doc{"type": "object", "properties": Doc{"type": Doc{"type": "string", "const": tCreated}}},
+		SpecPath: "specs/alpha/asyncapi.yaml"}
 	if !reflect.DeepEqual(created, wantCreated) {
 		t.Fatalf("ItemCreated = %+v\nwant       %+v", created, wantCreated)
 	}
@@ -354,7 +355,7 @@ func TestVersionedTypeIsItsOwnEvent(t *testing.T) {
 	if want := (EventType{Type: tShippedV2, Name: "ItemShipped", Entity: "item", DomainID: "wms", ProducerID: "alpha",
 		Channel: "warehouse.alpha.events", Channels: []string{"warehouse.alpha.events"}, Stream: StreamEvents,
 		ConsumerIDs: []string{"beta"}, Summary: "An item shipped.", Version: "2.0.0",
-		Schema: Doc{"type": Doc{"const": tShippedV2}}}); !reflect.DeepEqual(e, want) {
+		Schema: Doc{"type": Doc{"const": tShippedV2}}, SpecPath: "specs/alpha/asyncapi.yaml"}); !reflect.DeepEqual(e, want) {
 		t.Fatalf("event = %+v\nwant   %+v", e, want)
 	}
 	if _, ok := l.EventType("com.warehouse.wms.alpha.item.ItemShipped"); ok {
