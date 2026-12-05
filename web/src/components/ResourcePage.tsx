@@ -15,6 +15,7 @@ import type { Ref } from "../api/types";
 import { typeLabel } from "../lib/format";
 import { catalogHref, graphPath, impactPath, lensFor } from "../lib/paths";
 import { IconExternal } from "./Icons";
+import { codeRuns, splitDescription } from "../lib/description";
 import { ResourcesTable } from "./ResourcesTable";
 import { RefChips, SLink, TypeBadge } from "./ui";
 
@@ -36,6 +37,42 @@ function stormLink(type: string, id: string): string | undefined {
   return undefined;
 }
 
+function Runs({ text }: { text: string }) {
+  return (
+    <>
+      {codeRuns(text).map((r, i) => (r.code ? <code key={i} className="mono">{r.text}</code> : <span key={i}>{r.text}</span>))}
+    </>
+  );
+}
+
+/** Business sentences up front; the implementation detail (Kafka key, payload fields, outbox, migrations, ADRs) folded below. */
+export function SplitDesc({ text }: { text: string }) {
+  const d = splitDescription(text);
+  const hasTech = d.technical.length > 0 || d.decisions.length > 0;
+  return (
+    <div className="rdesc rsplit">
+      <p>
+        <Runs text={d.business.join(" ")} />
+      </p>
+      {hasTech && (
+        <details className="rsplit__tech">
+          <summary>Technical details</summary>
+          {d.technical.length > 0 && (
+            <ul>
+              {d.technical.map((t) => (
+                <li key={t}>
+                  <Runs text={t} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {d.decisions.length > 0 && <p className="muted">Decision records: {d.decisions.join("; ")}</p>}
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function ResourcePage({
   type,
   id,
@@ -48,6 +85,7 @@ export function ResourcePage({
   badges,
   summary,
   description,
+  splitDescriptionText = false,
   quick,
   catalogUrl,
   graph = true,
@@ -68,6 +106,8 @@ export function ResourcePage({
   badges?: string[];
   summary?: string;
   description?: string;
+  /** Show the description as business text plus collapsed technical details (messages). */
+  splitDescriptionText?: boolean;
   quick: QuickRef[];
   catalogUrl?: string;
   graph?: boolean;
@@ -171,7 +211,7 @@ export function ResourcePage({
             <ResourcesTable type={type} id={id} />
           ) : (
             <>
-              {description && description !== summary && <p className="rdesc">{description}</p>}
+              {description && description !== summary && (splitDescriptionText ? <SplitDesc text={description} /> : <p className="rdesc">{description}</p>)}
               {children}
               {graph && GRAPH_TYPES.includes(type) && (
                 <section className="section" aria-labelledby="arch-title">

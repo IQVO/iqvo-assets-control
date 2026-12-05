@@ -1210,3 +1210,11 @@ a.row__code:hover { color: var(--blue); text-decoration: underline; }
   .jlink__status { margin-top: 0; }
   .jfacts { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- message description: business text, technical details folded ---------- */
+.rsplit p { margin: 0 0 0.6rem; }
+.rsplit code { font-size: 0.85em; padding: 0.05rem 0.3rem; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.rsplit__tech { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 0.5rem 0.85rem; font-size: 0.85rem; }
+.rsplit__tech summary { cursor: pointer; font-weight: 600; }
+.rsplit__tech ul { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.rsplit__tech .muted { margin: 0.5rem 0 0; }
