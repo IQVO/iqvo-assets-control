@@ -220,6 +220,20 @@ assert svc["spec"]["type"] == "ClusterIP", "the web Service must stay ClusterIP"
 assert svc["spec"]["ports"][0]["port"] == 80, svc["spec"]["ports"]
 PY
 rm -f "$web_file"
+# The Agent console (ADR 0014): a2aBaseUrl reaches config.json and its origin connect-src; empty leaves both alone.
+a2a_cm="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set web.config.apiBaseUrl=http://localhost:8000/api/iqvo-assets-control \
+  --set web.config.a2aBaseUrl=http://localhost:8010/api/a2a --show-only templates/web-configmap.yaml)"
+python3 -c '
+import json, sys, yaml
+cm = yaml.safe_load(sys.stdin)
+cfg = json.loads(cm["data"]["config.json"])
+assert cfg == {"apiBaseUrl": "http://localhost:8000/api/iqvo-assets-control", "a2aBaseUrl": "http://localhost:8010/api/a2a"}, cfg
+csp = next(l for l in cm["data"]["security-headers.conf"].splitlines() if "Content-Security-Policy" in l)
+assert "connect-src '"'"'self'"'"' http://localhost:8000 http://localhost:8010;" in csp, csp
+' <<<"$a2a_cm" || fail "web.config.a2aBaseUrl (config.json + connect-src)"
+same="$(helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set web.config.apiBaseUrl=http://localhost:8000/api/iqvo-assets-control \
+  --set web.config.a2aBaseUrl=http://localhost:8000/api/a2a --show-only templates/web-configmap.yaml)"
+grep -q "connect-src 'self' http://localhost:8000;" <<<"$same" || fail "an a2a origin equal to the API origin is listed twice in connect-src"
 python3 - "$all" <<'PY' || fail "UI routing"
 import sys, yaml
 for d in (x for x in yaml.safe_load_all(sys.argv[1]) if x):

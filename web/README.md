@@ -14,6 +14,8 @@ sigma.js v3 + graphology, flow diagrams with Cytoscape.js. It calls the REST API
 npm ci
 npm run dev:mock      # http://localhost:5180 — mock API (MSW) over recorded fixtures, no backend needed
 npm run dev           # real API: /api is proxied to Kong (http://localhost:8000, override with API_PROXY)
+                      # and /api/a2a to the Agent Router (http://localhost:8010, override with A2A_PROXY;
+                      # A2A_STRIP=1 for a local cmd/a2a: A2A_PROXY=http://localhost:18093)
 npm run preview       # the production bundle on http://localhost:5180
 npm run preview:mock  # the mock build + the production CSP header + the mock API (port 5181)
 ```
@@ -74,6 +76,7 @@ answer against the same file, so a view and the API can only disagree through a 
 | `/impact` | What breaks when a contract changes (`target`, `depth`) |
 | `/findings` | The drift findings of the snapshot, by severity and code |
 | `/snapshots` | History, status, diff between two snapshots |
+| `/agents`, `/agents/:id` | Agent console ([ADR 0014](../docs/adr/0014-agent-console.md), section Live): every A2A agent with whether it answers in this deployment, and a conversation with one over A2A from the browser (`@a2a-js/sdk`); L3, L4 and undeclared skills ask for a confirmation |
 
 Every screen keeps the selected snapshot in the URL (`?snapshot=`); the sidebar switches it.
 
@@ -82,11 +85,13 @@ Every screen keeps the selected snapshot in the URL (`?snapshot=`); the sidebar 
 The SPA fetches `${BASE_URL}config.json` before it mounts and calls `${apiBaseUrl}/v1/...`:
 
 ```json
-{ "apiBaseUrl": "/api/iqvo-assets-control", "catalogOrigin": "https://catalog.example/" }
+{ "apiBaseUrl": "/api/iqvo-assets-control", "catalogOrigin": "https://catalog.example/", "a2aBaseUrl": "/api/a2a" }
 ```
 
 `apiBaseUrl` (required) is the REST API as Kong exposes it; `catalogOrigin` (optional) prefixes every
-`catalogUrl` so a resource links into the deployed EventCatalog. One image serves every environment:
+`catalogUrl` so a resource links into the deployed EventCatalog; `a2aBaseUrl` (optional) is the agent edge the
+Agent console calls, `<a2aBaseUrl>/<system>` (absent = the console is off). The image's own `config.json` carries
+`/api/a2a`, the Docker Compose edge. One image serves every environment:
 mount a ConfigMap over `/usr/share/nginx/html/config.json` (the chart's `web.config`).
 
 ## Served under a path prefix
@@ -117,6 +122,11 @@ API_URL=http://localhost:18081 npm run fixtures    # SCHEMAS=<n> limits how many
 `scripts/build-fixtures.mjs` stores the backend's own answers for every list, the full relationship
 graph (`lens=all`), a sample of message schemas, the snapshot history and the real diff;
 `src/mocks/landscape.test.ts` proves the mock's projections equal the recorded answers.
+
+The Agent console's mock agents (`src/mocks/agents.ts`) answer from `src/mocks/agents.json`: the snapshot's A2A
+skills, each agent's released card and this registry's live card, recorded with
+`API_URL=http://localhost:18081 A2A_URL=http://localhost:18093 node scripts/build-agent-fixtures.mjs` (cmd/api and
+cmd/a2a on the same database). An agent without a recorded card answers 404, as on Docker Compose.
 
 ## Visual QA
 

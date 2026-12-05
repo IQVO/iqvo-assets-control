@@ -145,8 +145,12 @@ web:
   # apiBaseUrl: the REST API's base URL through Kong. Relative only when Kong shares the page origin; on the
   # split localhost edge it is Kong's origin + /api/iqvo-assets-control. An absolute URL's origin is added to
   # the UI's CSP connect-src (templates/web-configmap.yaml); a relative one keeps connect-src 'self'.
+  # a2aBaseUrl: where the Agent console reaches the fleet's A2A agents, <a2aBaseUrl>/<system> (ADR 0014): the Agent
+  # Router's edge + /api/a2a (the fleet's A2A path contract). Empty = the console is off (config.json omits it). An
+  # absolute URL's origin is added to connect-src too, and the Agent Router must grant CORS to the page origin.
   config:
     apiBaseUrl: /api/iqvo-assets-control
+    a2aBaseUrl: ""
   # nginx-unprivileged runs as uid/gid 101.
   podSecurityContext:
     runAsNonRoot: true

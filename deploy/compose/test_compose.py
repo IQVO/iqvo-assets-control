@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Contract test for docker-compose.yml: the Compose stack runs the same runtime the chart does.
 
-- the five services, with every published port bound to 127.0.0.1 only;
-- cmd/mcp gets exactly the env the chart's render test pins (the same four names);
+- the six services, with every published port bound to 127.0.0.1 only;
+- cmd/mcp and cmd/a2a get exactly the env the chart's render test pins (MCP_ENV, A2A_ENV);
 - every api env name is one cmd/api actually reads (cmd/api/config.go), DATABASE_URL included;
-- api and mcp run the same image (both binaries ship in it), web the -web image, all on IAC_VERSION;
-- the defaults follow the chart: images "v" + Chart.yaml appVersion, MCP_SERVER_VERSION its appVersion;
-- the edge serves the UI under /assets-control/ and the API under /api/iqvo-assets-control/ on one origin.
+- api, mcp and a2a run the same image (both binaries ship in it), web the -web image, all on IAC_VERSION;
+- the defaults follow the chart: images "v" + Chart.yaml appVersion, MCP_SERVER_VERSION and the a2a
+  SERVICE_VERSION its appVersion;
+- the edge serves the UI under /assets-control/, the API under /api/iqvo-assets-control/ and the agent under
+  /api/a2a/iqvo-assets-control/ on one origin (ADR 0014).
 Run from the repo root: python3 deploy/compose/test_compose.py
 """
 import pathlib
@@ -17,6 +19,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MCP_ENV = {"DATABASE_URL", "MCP_ADDR", "MCP_SERVER_VERSION", "MIGRATIONS_DATABASE_URL"}
+A2A_ENV = {"A2A_ADDR", "A2A_AGENT_URL", "DATABASE_URL", "MIGRATIONS_DATABASE_URL", "SERVICE_VERSION"}
 
 
 def main() -> int:
@@ -24,7 +27,7 @@ def main() -> int:
     services = compose["services"]
     errors = []
 
-    if set(services) != {"postgres", "api", "mcp", "web", "edge"}:
+    if set(services) != {"postgres", "api", "mcp", "a2a", "web", "edge"}:
         errors.append(f"services {sorted(services)}")
 
     for name, svc in services.items():
@@ -37,6 +40,13 @@ def main() -> int:
         errors.append(f"mcp env {sorted(mcp_env)}, want {sorted(MCP_ENV)} (charts/.../tests/render_test.sh)")
     if services["mcp"].get("entrypoint") != ["./mcp"]:
         errors.append(f"mcp entrypoint {services['mcp'].get('entrypoint')}")
+    a2a_env = set(services["a2a"]["environment"])
+    if a2a_env != A2A_ENV:
+        errors.append(f"a2a env {sorted(a2a_env)}, want {sorted(A2A_ENV)} (charts/.../tests/render_test.sh)")
+    if services["a2a"].get("entrypoint") != ["./a2a"]:
+        errors.append(f"a2a entrypoint {services['a2a'].get('entrypoint')}")
+    if "ports" in services["a2a"]:
+        errors.append("a2a publishes a port: the UI reaches it through the edge only")
 
     read = set(re.findall(r'getenv\("([A-Z_]+)"\)', (ROOT / "cmd/api/config.go").read_text()))
     api_env = set(services["api"]["environment"])
@@ -48,7 +58,7 @@ def main() -> int:
         errors.append("api has no DATABASE_URL")
 
     image = "ghcr.io/iqvo/iqvo-assets-control:${IAC_VERSION:-"
-    for name in ("api", "mcp"):
+    for name in ("api", "mcp", "a2a"):
         if not services[name]["image"].startswith(image):
             errors.append(f"{name} image {services[name]['image']}")
     if not services["web"]["image"].startswith("ghcr.io/iqvo/iqvo-assets-control-web:${IAC_VERSION:-"):
@@ -62,15 +72,19 @@ def main() -> int:
     if not app:
         errors.append("no appVersion in charts/iqvo-assets-control/Chart.yaml")
     else:
-        for name in ("api", "mcp", "web"):
+        for name in ("api", "mcp", "a2a", "web"):
             if not services[name]["image"].endswith(f"${{IAC_VERSION:-v{app[1]}}}"):
                 errors.append(f"{name} image default {services[name]['image']}, want v{app[1]} (Chart.yaml appVersion)")
         mcp_version = services["mcp"]["environment"]["MCP_SERVER_VERSION"]
         if mcp_version != f"${{MCP_SERVER_VERSION:-{app[1]}}}":
             errors.append(f"mcp MCP_SERVER_VERSION default {mcp_version}, want {app[1]} (Chart.yaml appVersion)")
+        a2a_version = services["a2a"]["environment"]["SERVICE_VERSION"]
+        if a2a_version != f"${{A2A_SERVICE_VERSION:-{app[1]}}}":
+            errors.append(f"a2a SERVICE_VERSION default {a2a_version}, want {app[1]} (Chart.yaml appVersion)")
 
     edge = (ROOT / "deploy/compose/edge.conf").read_text()
-    for needle in ("location /assets-control/", "location /api/iqvo-assets-control/", "$request_uri"):
+    for needle in ("location /assets-control/", "location /api/iqvo-assets-control/", "$request_uri",
+                   "location = /api/a2a/iqvo-assets-control", "location /api/a2a/iqvo-assets-control/", "set $a2a http://a2a:8093"):
         if needle not in edge:
             errors.append(f"edge.conf lacks {needle!r}")
 

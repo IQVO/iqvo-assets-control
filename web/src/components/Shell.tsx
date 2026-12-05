@@ -5,7 +5,7 @@ import type { FindingList, SnapshotList } from "../api/types";
 import { ageHours, dateTime, relativeTime, shortSha } from "../lib/format";
 import mark from "../assets/img/iqvo-mark.svg";
 import {
-  IconChannels, IconChevron, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconEventStorming, IconImpact, IconJourneys, IconKeyboard, IconMenu, IconOverview,
+  IconAgents, IconChannels, IconChevron, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconEventStorming, IconImpact, IconJourneys, IconKeyboard, IconMenu, IconOverview,
   IconOwners, IconQueries, IconSearch, IconServices, IconContainers, IconSnapshots, IconSystems,
 } from "./Icons";
 import { SearchDialog, useSlashShortcut } from "./Search";
@@ -34,6 +34,7 @@ export const GO_KEYS: { key: string; to: string; label: string }[] = [
   { key: "b", to: "/event-storming", label: "Event storming" },
   { key: "i", to: "/impact", label: "Impact" },
   { key: "x", to: "/findings", label: "Findings" },
+  { key: "l", to: "/agents", label: "Agent console" },
   { key: "p", to: "/snapshots", label: "Snapshots" },
 ];
 const goKey = (to: string) => GO_KEYS.find((g) => g.to === to)?.key;
@@ -325,9 +326,13 @@ export function Shell() {
           <NavItem to="/snapshots" icon={<IconSnapshots />}>
             Snapshots
           </NavItem>
+          <span className="nav__label">Live</span>
+          <NavItem to="/agents" icon={<IconAgents />}>
+            Agent console
+          </NavItem>
         </nav>
         <div className="side__foot">
-          <span className="side__note">Read from contracts in git, never from the cluster.</span>
+          <span className="side__note">Read from contracts in git; only the Agent console talks to running agents.</span>
           <div className="side__tools">
             <button type="button" className="sidebtn" onClick={openKeys} data-tip="Keyboard shortcuts  ·  ?">
               <IconKeyboard />

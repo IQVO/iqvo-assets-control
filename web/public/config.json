@@ -1,1 +1,1 @@
-{ "apiBaseUrl": "/api/iqvo-assets-control" }
+{ "apiBaseUrl": "/api/iqvo-assets-control", "a2aBaseUrl": "/api/a2a" }

@@ -14,7 +14,7 @@ async function boot() {
     // a production build drops this branch and never ships the mocks.
     if (import.meta.env.MODE === "mock") {
       const { startMockWorker } = await import("./mocks/browser");
-      await startMockWorker(cfg.apiBaseUrl);
+      await startMockWorker(cfg.apiBaseUrl, cfg.a2aBaseUrl);
     }
     root.render(
       <StrictMode>

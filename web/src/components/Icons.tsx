@@ -153,6 +153,13 @@ export const IconOwners = () => (
     <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M16 5.2a3 3 0 0 1 0 5.6M17.5 14.2a5 5 0 0 1 3 4.8" />
   </Svg>
 );
+export const IconAgents = () => (
+  <Svg>
+    <rect x="4" y="7" width="16" height="12" rx="3" />
+    <path d="M12 7V4M9 12.5h.01M15 12.5h.01M9.5 16h5" />
+    <circle cx="12" cy="3.2" r="0.9" />
+  </Svg>
+);
 export const IconJourneys = () => (
   <Svg>
     <circle cx="5" cy="17" r="2.2" />
