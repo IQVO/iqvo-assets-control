@@ -200,6 +200,7 @@ export default function MessagePage() {
           owners={x.owners}
           summary={x.summary}
           description={x.description}
+          splitDescriptionText
           catalogUrl={x.catalogUrl}
           stats={[
             { label: "Producers", value: x.producers.length },
@@ -249,6 +250,12 @@ export default function MessagePage() {
             <p className={`inline-note${x.noConsumerReason ? "" : " inline-note--attn"}`}>
               <strong>{x.noConsumerReason ? "No consumer reason" : "Orphan event"}</strong>
               <span>{x.noConsumerReason ?? "No system consumes this event and no x-no-consumer-reason explains why."}</span>
+            </p>
+          )}
+          {x.kind === "command" && !x.triggers.length && x.noEventReason && (
+            <p className="inline-note">
+              <strong>No event, on purpose</strong>
+              <span>{x.noEventReason}</span>
             </p>
           )}
           <div className="grid grid--2 section">

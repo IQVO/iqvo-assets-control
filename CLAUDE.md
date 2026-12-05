@@ -32,7 +32,7 @@ three binaries: `cmd/api` (REST API + import worker), `cmd/mcp` (the MCP server:
    required and the binary refuses to boot without it.
 7. **Read sources by evaluating or decoding them, never by regex.** `catalog.contexts.mjs` is evaluated with
    goja (`github.EvaluateCatalog`, 5 s timeout); YAML/JSON specs are decoded. Event derivation mirrors the
-   ecosystem repository's orphan sensor, check-orphan-events.mjs (ADR 0002): change both together.
+   ecosystem repository's orphan sensor, check-orphan-events.mjs (ADR 0002): change both together. A write operation's `x-no-event-reason` (or `x-retired`/`deprecated`) silences the `no-outcome` hot spot (ADR 0013); it never adds a trigger.
 8. **A snapshot is immutable once completed.** An import writes its whole fleet model in ONE transaction
    (`SaveCompleted`); reads always name a snapshot (`?snapshot=`, default `latest`).
 9. **apis/openapi.yaml is the contract the web UI is built against.** Every REST answer is validated against

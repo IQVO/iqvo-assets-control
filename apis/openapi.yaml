@@ -2543,6 +2543,7 @@ components:
           type: object
           additionalProperties: true
         noConsumerReason: {type: string}
+        noEventReason: {type: string}
         producers: {$ref: '#/components/schemas/RefList'}
         consumers: {$ref: '#/components/schemas/RefList'}
         triggers: {$ref: '#/components/schemas/RefList'}

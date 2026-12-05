@@ -1582,6 +1582,7 @@ export interface components {
                 [key: string]: unknown;
             };
             noConsumerReason?: string;
+            noEventReason?: string;
             producers: components["schemas"]["RefList"];
             consumers: components["schemas"]["RefList"];
             triggers: components["schemas"]["RefList"];
