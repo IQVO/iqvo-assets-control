@@ -14,15 +14,16 @@
 package architecture
 
 // agentSurfaces is every read-only agent surface of the service: the MCP server and the A2A agent
-// (ADR 0010, read-only: its Reads seam is two of the MCP reads, the write of the MCP surface is not a skill).
+// (ADR 0010, read-only: its Reads seam is six of the MCP reads, the write of the MCP surface is not a skill).
 var agentSurfaces = []agentSurface{
 	{name: "mcp", adapterDir: "../adapters/inbound/mcp", cmdDir: "../../cmd/mcp", reads: agentReads, forbidSibling: "/internal/adapters/inbound/a2a"},
 	{name: "a2a", adapterDir: "../adapters/inbound/a2a", cmdDir: "../../cmd/a2a", reads: a2aReads, forbidSibling: "/internal/adapters/inbound/mcp"},
 }
 
 // a2aReads is the exact method set of the A2A adapter's Reads seam (inbound/a2a/server.go): the use cases
-// of find_capability and assess_change_impact, nothing else.
-var a2aReads = []string{"FindCapability", "Impact"}
+// of find_capability and assess_change_impact (ADR 0010) and of explain_element, trace_connection,
+// plan_integration and search_catalog (ADR 0015), nothing else.
+var a2aReads = []string{"FindCapability", "Impact", "Briefing", "Paths", "IntegrationOptions", "Search"}
 
 // agentReads is the exact method set of the MCP adapter's Reads seam (inbound/mcp/tools.go).
 var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "GetSystem", "Impact", "ListChannels",
@@ -34,7 +35,8 @@ var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "G
 	"GetSpecification", "ListSpecifications", // the specification reads (inbound/mcp/specifications.go, ADR 0008)
 	"ListContainers", "GetContainer", "ServiceContainers", "ServiceInterfaces", // the containers (inbound/mcp/containers.go, ADR 0009)
 	"ListAgentSurfaces", "FindCapability", // the agent registry (inbound/mcp/agent_surfaces.go, ADR 0010)
-	"ListJourneys", "GetJourney"} // the journeys (inbound/mcp/journeys.go, ADR 0012)
+	"ListJourneys", "GetJourney", // the journeys (inbound/mcp/journeys.go, ADR 0012)
+	"Briefing", "Paths", "IntegrationOptions"} // the architecture explorer (inbound/mcp/explore.go, ADR 0015)
 
 // agentGuardedPackages maps the import-path SUFFIX of each guarded package to its allowlist key.
 var agentGuardedPackages = map[string]string{
@@ -56,7 +58,8 @@ var agentAllowedSelectors = map[string][]string{
 		"CollectionMessages", "CollectionChannels", "CollectionFlows", "CollectionEntities", "CollectionOwners",
 		"ContainerFilter", "InterfaceList", "CollectionContainers", // ADR 0009
 		"SurfaceFilter", "CapabilityQuery", "CapabilityMatches", "CollectionAgentSurfaces", // ADR 0010
-		"CollectionJourneys", // ADR 0012
+		"CollectionJourneys",                           // ADR 0012
+		"BriefingView", "PathsView", "IntegrationView", // ADR 0015
 		// the ONE write's wiring (ADR 0007): the requester; its method is guarded by agentRepoWriteVerbs
 		"NewSnapshotRequester", "SnapshotRequester"},
 	"ports": {},

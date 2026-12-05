@@ -21,10 +21,14 @@ import (
 // mcp.tool spans.
 const tracerName = "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/a2a"
 
-// Skill ids advertised on the Agent Card (see Card). Both are authority L1.
+// Skill ids advertised on the Agent Card (see Card). All six are authority L1.
 const (
 	skillFindCapability     = "find_capability"
 	skillAssessChangeImpact = "assess_change_impact"
+	skillExplainElement     = "explain_element"
+	skillTraceConnection    = "trace_connection"
+	skillPlanIntegration    = "plan_integration"
+	skillSearchCatalog      = "search_catalog"
 	authorityL1             = "L1"
 )
 
@@ -78,6 +82,14 @@ func run(ctx context.Context, deps Deps, req skillRequest) (skillDTO, *problem) 
 		return deps.findCapability(ctx, req.Arguments)
 	case skillAssessChangeImpact:
 		return deps.assessChangeImpact(ctx, req.Arguments)
+	case skillExplainElement:
+		return deps.explainElement(ctx, req.Arguments)
+	case skillTraceConnection:
+		return deps.traceConnection(ctx, req.Arguments)
+	case skillPlanIntegration:
+		return deps.planIntegration(ctx, req.Arguments)
+	case skillSearchCatalog:
+		return deps.searchCatalog(ctx, req.Arguments)
 	}
 	return skillDTO{}, problemUnknownSkill(req.Skill)
 }

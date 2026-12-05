@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 // a READ ONLY pool, the inbound adapter, newRouter: run() line for line, on a listener bound first) over a
 // testcontainers PostgreSQL that already holds one import written through the real write use cases.
 //
-// Doc sources: docs/adr/0010-agent-registry.md (AC-A1: the card, two L1 skills, the {skill, data | problem}
+// Doc sources: docs/adr/0010-agent-registry.md (AC-A1: the card, its L1 skills, the {skill, data | problem}
 // envelope, in-band problems with REST classification, camelCase strict arguments, the read-only charter)
 // and cmd/a2a/router.go (/healthz, the card at /.well-known/agent-card.json, handler at / and /a2a).
 func TestTheAgentAnswersEverySkillFromImportedPostgresState(t *testing.T) {
@@ -65,6 +65,7 @@ func TestTheAgentAnswersEverySkillFromImportedPostgresState(t *testing.T) {
 	assertTheCard(t, servedCard, cfg)
 	assertFindCapability(t, client)
 	assertAssessChangeImpact(t, client)
+	assertExplorerSkills(t, client)
 	assertRejectionsAreAnswersInBand(t, client)
 	assertBothMountsAnswerWithoutCredentials(t, srv.URL)
 
@@ -86,11 +87,35 @@ func assertTheCard(t *testing.T, card *a2a.AgentCard, cfg config) {
 	for _, s := range card.Skills {
 		ids = append(ids, s.ID)
 		if !reflect.DeepEqual(s.Tags[len(s.Tags)-2:], []string{"read", "authority:L1"}) {
-			t.Errorf("skill %s tags = %v, want a read skill at authority:L1 (ADR 0010: both skills L1)", s.ID, s.Tags)
+			t.Errorf("skill %s tags = %v, want a read skill at authority:L1 (ADR 0010, 0015: every skill L1)", s.ID, s.Tags)
 		}
 	}
-	if !reflect.DeepEqual(ids, []string{"find_capability", "assess_change_impact"}) {
-		t.Fatalf("card skills = %v, want exactly find_capability and assess_change_impact (ADR 0010 AC-A1)", ids)
+	want := []string{"find_capability", "assess_change_impact", "explain_element", "trace_connection", "plan_integration", "search_catalog"}
+	if !reflect.DeepEqual(ids, want) {
+		t.Fatalf("card skills = %v, want exactly %v (ADR 0010 AC-A1, ADR 0015)", ids, want)
+	}
+}
+
+// assertExplorerSkills: the four explorer skills of ADR 0015 answer from the imported Postgres state, each
+// with its read model as data and its summary as the text part.
+func assertExplorerSkills(t *testing.T, client *a2aclient.Client) {
+	t.Helper()
+	env, text := ask(t, client, "explain_element", map[string]any{"target": "system:product-master"})
+	if b := env.Data.Briefing; env.Problem != nil || b == nil || b.Subject.ID != "product-master" || b.Summary == "" || text != b.Summary ||
+		len(b.Downstream) == 0 {
+		t.Fatalf("explain_element = %+v %q", env, text)
+	}
+	env, text = ask(t, client, "trace_connection", map[string]any{"from": "system:pick-face-replenishment", "to": "system:product-master"})
+	if p := env.Data.Paths; env.Problem != nil || p == nil || !p.Connected || len(p.Paths) == 0 || p.Paths[0].Length != 2 || text != p.Summary {
+		t.Fatalf("trace_connection = %+v %q", env, text)
+	}
+	env, text = ask(t, client, "plan_integration", map[string]any{"provider": "product-master", "consumer": "slotting-optimization"})
+	if o := env.Data.Integration; env.Problem != nil || o == nil || o.Existing == nil || len(o.Recommendations) == 0 || text != o.Summary {
+		t.Fatalf("plan_integration = %+v %q", env, text)
+	}
+	env, _ = ask(t, client, "search_catalog", map[string]any{"q": "product", "type": "system", "limit": 3})
+	if s := env.Data.Search; env.Problem != nil || s == nil || s.Total == 0 || len(s.Hits) == 0 || len(s.Hits) > 3 {
+		t.Fatalf("search_catalog = %+v", env)
 	}
 }
 
