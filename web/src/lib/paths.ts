@@ -37,6 +37,28 @@ export const graphPath = (focus?: string, lens?: string, extra = "") => {
 export const containersGraphPath = (serviceId: string) => graphPath(`service:${serviceId}`, "services", `&cx=${enc(serviceId)}`);
 export const impactPath = (target: string) => `/impact?target=${enc(target)}`;
 
+/** The specification page (and document) of a message's contract: its system's OpenAPI,
+ * AsyncAPI, MCP or Agents (A2A) page with the document preselected. */
+export function specPath(system: string, spec: { kind: string; source: string; path: string }): string {
+  const page = spec.kind === "asyncapi" ? "asyncapi" : spec.kind === "openapi" ? "openapi" : spec.kind.startsWith("mcp") ? "mcp" : "agents";
+  return `/systems/${enc(system)}/${page}?source=${enc(spec.source)}&path=${enc(spec.path)}`;
+}
+
+/** The display label of a specification kind. */
+export function specLabel(kind: string): string {
+  switch (kind) {
+    case "openapi":
+      return "OpenAPI";
+    case "asyncapi":
+      return "AsyncAPI";
+    case "mcp-server-card":
+    case "mcp-primitives":
+      return "MCP";
+    default:
+      return "A2A";
+  }
+}
+
 /** The lens a resource's embedded graph uses (EventCatalog <ArchitectureGraph/>). */
 export function lensFor(type: string): string {
   switch (type) {

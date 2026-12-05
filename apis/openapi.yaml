@@ -2513,6 +2513,18 @@ components:
         method: {type: string}
         path: {type: string}
         operationId: {type: string}
+    MessageSpec:
+      type: object
+      description: >-
+        The specification document the message is defined in (the OpenAPI of a REST operation,
+        the AsyncAPI of an event, the MCP primitives of a tool, the A2A agent card of a skill),
+        resolved to the document the snapshot lists for the message's system.
+      required: [kind, source, path, repository]
+      properties:
+        kind: {$ref: '#/components/schemas/SpecificationKind'}
+        source: {$ref: '#/components/schemas/SpecificationSource'}
+        path: {type: string, description: 'The document path in its source repository.', example: system/1.4.0/apis/openapi.yaml}
+        repository: {type: string, example: IQVO/delivery-promise}
     Message:
       type: object
       description: An event, a command or a query. Lists omit `schema`.
@@ -2539,6 +2551,7 @@ components:
         channels: {$ref: '#/components/schemas/RefList'}
         stream: {type: string, enum: [events, analytics]}
         http: {$ref: '#/components/schemas/HTTPOperation'}
+        spec: {$ref: '#/components/schemas/MessageSpec'}
         schema:
           type: object
           additionalProperties: true

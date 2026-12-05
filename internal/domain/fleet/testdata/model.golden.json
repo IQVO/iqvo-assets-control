@@ -2482,6 +2482,12 @@
         "path": "/v1/items/{id}",
         "operationId": "DELETE /v1/items/{id}"
       },
+      "spec": {
+        "kind": "openapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/openapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "producers": [],
       "consumers": [
         {
@@ -2535,6 +2541,12 @@
         "method": "POST",
         "path": "/v1/items",
         "operationId": "createItem"
+      },
+      "spec": {
+        "kind": "openapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/openapi.yaml",
+        "repository": "IQVO/ecosystem"
       },
       "producers": [
         {
@@ -2608,6 +2620,12 @@
         "method": "GET",
         "path": "/v1/items",
         "operationId": "listItems"
+      },
+      "spec": {
+        "kind": "openapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/openapi.yaml",
+        "repository": "IQVO/ecosystem"
       },
       "producers": [],
       "consumers": [
@@ -2706,6 +2724,12 @@
         "path": "/v1/items",
         "operationId": "purgeItems"
       },
+      "spec": {
+        "kind": "openapi",
+        "source": "ecosystem",
+        "path": "",
+        "repository": "IQVO/ecosystem"
+      },
       "producers": [],
       "consumers": [
         {
@@ -2753,6 +2777,12 @@
         "name": "WES"
       },
       "channels": [],
+      "spec": {
+        "kind": "a2a-agent-card",
+        "source": "bundle",
+        "path": "system/1.4.0/a2a/agent-card.json",
+        "repository": "https://github.com/IQVO/beta"
+      },
       "producers": [],
       "consumers": [
         {
@@ -2799,6 +2829,12 @@
         "name": "WES"
       },
       "channels": [],
+      "spec": {
+        "kind": "mcp-primitives",
+        "source": "bundle",
+        "path": "system/1.4.0/mcp/primitives.json",
+        "repository": "https://github.com/IQVO/beta"
+      },
       "producers": [],
       "consumers": [
         {
@@ -2845,6 +2881,12 @@
         "name": "WES"
       },
       "channels": [],
+      "spec": {
+        "kind": "mcp-primitives",
+        "source": "bundle",
+        "path": "system/1.4.0/mcp/primitives.json",
+        "repository": "https://github.com/IQVO/beta"
+      },
       "producers": [],
       "consumers": [
         {
@@ -2913,6 +2955,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/gamma/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -2975,6 +3023,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/beta/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -3066,6 +3120,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/wes-work-planning/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -3134,6 +3194,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -3208,6 +3274,12 @@
         }
       ],
       "stream": "analytics",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -3291,6 +3363,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -3397,6 +3475,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -3471,6 +3555,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
@@ -3552,6 +3642,12 @@
         }
       ],
       "stream": "events",
+      "spec": {
+        "kind": "asyncapi",
+        "source": "ecosystem",
+        "path": "specs/alpha/asyncapi.yaml",
+        "repository": "IQVO/ecosystem"
+      },
       "schema": {
         "properties": {
           "type": {
