@@ -47,6 +47,10 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
 - `GET /v1/context-map` -> `ContextMap` (the fleet map)
 - `GET /v1/findings?severity&code&rule&system` -> `ListFindings` (`rule` is an id or a prefix such as `agent-`)
 - `GET /v1/search?q` -> `Search` (best 50)
+- The architecture explorer (ADR 0015): `GET /v1/resources/{type}/{resourceId}/briefing` -> `Briefing`,
+  `GET /v1/paths?from&to&maxHops` -> `Paths` (maxHops 1..6, default 4; a domain/owner/flow end is invalid-parameter),
+  `GET /v1/systems/{systemId}/integration-options?consumer` -> `IntegrationOptions` (consumer must differ from the
+  provider); an unknown element is `<type>-not-found` (`message-not-found` for any message kind).
 
 Every read takes `?snapshot=<id>|latest` (default `latest`) and answers the snapshot it read
 (`snapshot: {id, completedAt, sources}`).

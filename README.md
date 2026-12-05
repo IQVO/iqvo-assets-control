@@ -37,6 +37,7 @@ This repository has no docs site of its own yet; the fleet documentation lives i
 | The estate's agent registry: agent surfaces, `find_capability`, the read-only A2A agent | [ADR 0010](docs/adr/0010-agent-registry.md), [A2A agent](#a2a-agent) |
 | Agent-surface governance findings (no authority, write below L3, too many skills, A2A write without MCP write, MCP without agent), report-only | [ADR 0011](docs/adr/0011-agent-surface-governance-findings.md) |
 | The Agent console: the browser talks A2A to the fleet's agents through the deployment's agent edge | [ADR 0014](docs/adr/0014-agent-console.md), [Agent console](#agent-console) |
+| The architecture explorer: briefing, connection paths, integration options (REST, MCP, A2A) | [ADR 0015](docs/adr/0015-architecture-explorer.md), [API](#api) |
 | The longer description (role, model, guarantees, both binaries) | [SPEC.md](SPEC.md) |
 | Operations: deploy, probes, imports, rollback | [docs/operations/runbook.md](docs/operations/runbook.md) |
 | Packaging record that gates the first release | [docs/before-first-release.md](docs/before-first-release.md) |
@@ -202,8 +203,11 @@ names another, and calls the same use case as the REST route beside it; lists pa
 | `list_agent_surfaces` | `context?`, `kind?`, `authority?`, `system?`, `q?`, `limit?`, `cursor?`, `snapshot?` | `ListAgentSurfaces` (`GET /v1/agent-surfaces`, ADR 0010) |
 | `list_journeys` | `limit?`, `cursor?`, `snapshot?` | `ListJourneys` (`GET /v1/journeys`, ADR 0012) |
 | `get_journey` | `id`, `snapshot?` | `GetJourney` (`GET /v1/journeys/{id}`, ADR 0012) |
+| `get_briefing` | `type`, `id`, `snapshot?` | `Briefing` (`GET /v1/resources/{type}/{id}/briefing`, ADR 0015) |
+| `find_path` | `from`, `to` (`<type>:<id>`), `max_hops?`, `snapshot?` | `Paths` (`GET /v1/paths`, ADR 0015) |
+| `get_integration_options` | `provider`, `consumer?`, `snapshot?` | `IntegrationOptions` (`GET /v1/systems/{id}/integration-options`, ADR 0015) |
 
-Resource templates `iqvo-assets-control://systems/{systemId}` and `iqvo-assets-control://systems/{systemId}/specifications/{kind}`; prompt `assess_change_impact(target)`.
+Resource templates `iqvo-assets-control://systems/{systemId}` and `iqvo-assets-control://systems/{systemId}/specifications/{kind}`; prompts `assess_change_impact(target)` and `explore_element(type, id)` (ADR 0015).
 Errors use the REST codes (`system-not-found`, `snapshot-not-found`, `invalid-parameter`, ...). The
 registry is pinned by `internal/adapters/inbound/mcp/testdata/tool_registry.golden.json`. No auth, like
 every fleet endpoint; the chart's mcp component is off by default and routed through the Agent Router
@@ -213,13 +217,18 @@ every fleet endpoint; the chart's mcp component is off by default and routed thr
 
 `cmd/a2a` ([ADR 0010](docs/adr/0010-agent-registry.md)) is the registry's read-only Agent2Agent agent (JSON-RPC over
 HTTP, stateless) at `/` and `/a2a` on `:8093`, with `/healthz` and the Agent Card at
-`GET /.well-known/agent-card.json`. Two L1 skills, called with a data part `{"skill": ..., "arguments": {...}}`
-(camelCase arguments, unknown ones refused) and answered with `{skill, data | problem}`:
+`GET /.well-known/agent-card.json`. Six L1 skills (ADR 0010, [ADR 0015](docs/adr/0015-architecture-explorer.md)),
+called with a data part `{"skill": ..., "arguments": {...}}` (camelCase arguments, unknown ones refused) and answered
+with `{skill, data | problem}` plus a one-line text summary. Every answer is computed from the snapshot (no language model):
 
 | Skill | Arguments | Use case |
 |---|---|---|
 | `find_capability` | `q`, `kind?`, `maxAuthority?`, `limit?`, `snapshot?` | `FindCapability`: which MCP tool or A2A skill can do it, at what declared authority, behind which address |
 | `assess_change_impact` | `target` (`<type>:<id>`), `depth?`, `snapshot?` | `Impact`: the dependents of a target, with distance and proof |
+| `explain_element` | `target` (`<type>:<id>`), `snapshot?` | `Briefing`: what the element is and how it fits (summary, facts, upstream, downstream, impact, findings, flows, suggested follow-ups); `data.briefing` |
+| `trace_connection` | `from`, `to` (`<type>:<id>`), `maxHops?`, `snapshot?` | `Paths`: up to 3 shortest dependency paths between their systems, hop by hop with direction and messages; `data.paths` |
+| `plan_integration` | `provider`, `consumer?`, `snapshot?` | `IntegrationOptions`: the provider's events, operations and agent surfaces, what the consumer already uses, recommendations; `data.integration` |
+| `search_catalog` | `q`, `type?`, `limit?` (1-50, default 10), `snapshot?` | `Search`: elements whose id or name contains q, best first; `data.search` |
 
 It has no write use case, no publisher and no import queue, and reads through a READ ONLY pool. No auth, like
 every fleet endpoint.
@@ -277,7 +286,11 @@ services, messages, channels, flows, entities, owners, resources (the Resources 
 context-map, impact, findings, search, agent-surfaces (the MCP tools and A2A skills of the bundles with their
 declared authority, `GET /v1/agent-surfaces`, ADR 0010), journeys (end-to-end stories over the flows with their
 hand-offs proven, `GET /v1/journeys`, [ADR 0012](docs/adr/0012-journeys.md); authored in
-[config/journeys/](config/journeys/README.md)); every read takes `?snapshot=` (default `latest`).
+[config/journeys/](config/journeys/README.md)), and the architecture explorer
+([ADR 0015](docs/adr/0015-architecture-explorer.md)): `GET /v1/resources/{type}/{id}/briefing` (what an element is
+and how it fits), `GET /v1/paths?from=<type>:<id>&to=<type>:<id>&maxHops=` (how two elements are connected) and
+`GET /v1/systems/{id}/integration-options?consumer=` (how to integrate with a system); every read takes `?snapshot=`
+(default `latest`).
 Each system's specification documents (OpenAPI, AsyncAPI, MCP server card and primitives, A2A agent card;
 stored per snapshot, content-addressed, checked against the bundle's SHA256SUMS) are
 `GET /v1/systems/{id}/specifications` and `.../specifications/{kind}` ([ADR 0008](docs/adr/0008-specification-documents.md)).
