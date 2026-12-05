@@ -1028,6 +1028,107 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/Internal'}
+  /v1/resources/{type}/{resourceId}/briefing:
+    get:
+      operationId: getResourceBriefing
+      summary: "Get the briefing of a resource"
+      description: "Explain one element (ADR 0015): a deterministic summary in business language, its domain, system and owners, keyed facts, the systems it depends on (upstream) and that depend on it (downstream) with what each dependency carries, how many systems depend on it within 2 hops, its findings, the flows and journeys it appears in, the specification kinds of its system and follow-up questions as A2A skill calls. For a message upstream lists its producers and downstream its consumers; for a domain or an owner, the dependencies of its systems that cross its boundary. Computed from the snapshot only: no runtime traffic, no model."
+      tags: [resources]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: type
+          in: path
+          required: true
+          description: "The resource type (`message` matches any message kind, `owner` a user or a team)."
+          schema: {type: string, enum: [system, service, container, event, command, query, message, channel, flow, journey, entity, owner, user, team, domain, subdomain, agent-surface]}
+        - name: resourceId
+          in: path
+          required: true
+          description: "The resource id (URL-encoded); a message is also found by its EventCatalog id, a channel by its address."
+          schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get the briefing of a resource."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Briefing'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/paths:
+    get:
+      operationId: findConnectionPaths
+      summary: "Find how two resources are connected"
+      description: "How `from` is connected to `to` (ADR 0015): both ends resolve to their systems (a message to the system that owns it, a channel to its owner), and a breadth-first search over the system dependency graph, read undirected, answers up to 3 shortest paths of at most `maxHops` hops in a deterministic order. Every hop states its direction (`depends-on`: from depends on to; `depended-on-by`: to depends on from), its technologies and the messages it carries. A domain, owner, flow, journey, entity or agent surface cannot be traced (invalid-parameter)."
+      tags: [graph]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/Snapshot'
+        - name: from
+          in: query
+          required: true
+          description: "`<type>:<id>` of a system, service, container, message (event, command, query) or channel, e.g. `system:checkout`."
+          schema: {type: string}
+        - name: to
+          in: query
+          required: true
+          description: "`<type>:<id>` of a system, service, container, message (event, command, query) or channel."
+          schema: {type: string}
+        - name: maxHops
+          in: query
+          description: "The longest path to look for."
+          schema: {type: integer, minimum: 1, maximum: 6, default: 4}
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Find how two resources are connected."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConnectionPaths'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/systems/{systemId}/integration-options:
+    get:
+      operationId: getIntegrationOptions
+      summary: "Get the options to integrate with a system"
+      description: "How to integrate with the system (ADR 0015): the events it publishes (each with how many other systems consume it), the commands and queries it offers over rest, mcp or a2a, its MCP tools and A2A skills with their authority, and fixed recommendations. With `consumer`, also whether that system already depends on it and on what, and which events and operations it already uses."
+      tags: [systems]
+      x-pagination-exempt: view
+      parameters:
+        - $ref: '#/components/parameters/SystemIdPath'
+        - $ref: '#/components/parameters/Snapshot'
+        - name: consumer
+          in: query
+          description: "The id of the system that wants to integrate (must differ from the provider)."
+          schema: {type: string}
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: "Get the options to integrate with a system."
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+            Cache-Control: {$ref: '#/components/headers/CacheControl'}
+            Vary: {$ref: '#/components/headers/Vary'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IntegrationOptions'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/Internal'}
   /v1/graph:
     get:
       operationId: getGraph
@@ -2918,6 +3019,196 @@ components:
           type: array
           items: {$ref: '#/components/schemas/SystemRelationship'}
 
+    DependencySummary:
+      type: object
+      description: One system a subject depends on (upstream) or that depends on it (downstream), with what the dependency carries.
+      required: [system, technologies, messageCount, messages]
+      properties:
+        system: {$ref: '#/components/schemas/Ref'}
+        technologies:
+          type: array
+          items: {$ref: '#/components/schemas/Technology'}
+        messageCount: {type: integer, description: Every message the dependency carries.}
+        messages:
+          type: array
+          description: The first 5 messages, by technology then name.
+          maxItems: 5
+          items: {$ref: '#/components/schemas/DependencyMessage'}
+    BriefingFact:
+      type: object
+      required: [key, label, value]
+      properties:
+        key: {type: string, example: publishes}
+        label: {type: string, example: Events published}
+        value:
+          oneOf:
+            - {type: number}
+            - {type: string}
+    BriefingSuggestion:
+      type: object
+      description: A follow-up question, as a skill of the registry's own A2A agent and its arguments.
+      required: [skill, label, arguments]
+      properties:
+        skill: {type: string, enum: [assess_change_impact, plan_integration, trace_connection, find_capability, search_catalog]}
+        label: {type: string, example: 'What breaks if Product Master changes?'}
+        arguments: {type: object, additionalProperties: true}
+    Briefing:
+      type: object
+      description: The briefing of one element (ADR 0015), computed from the snapshot only.
+      required: [snapshot, subject, summary, owners, facts, upstream, downstream, impact, findings, appearsIn, specifications, suggestions]
+      properties:
+        snapshot: {type: string, description: The id of the completed snapshot answered from.}
+        subject: {$ref: '#/components/schemas/Ref'}
+        summary: {type: string, description: 'One to three deterministic sentences in business language.'}
+        description: {type: string}
+        domain: {$ref: '#/components/schemas/Ref'}
+        system: {$ref: '#/components/schemas/Ref'}
+        owners: {$ref: '#/components/schemas/RefList'}
+        facts:
+          type: array
+          items: {$ref: '#/components/schemas/BriefingFact'}
+        upstream:
+          type: array
+          items: {$ref: '#/components/schemas/DependencySummary'}
+        downstream:
+          type: array
+          items: {$ref: '#/components/schemas/DependencySummary'}
+        impact:
+          type: object
+          required: [dependents, depth]
+          properties:
+            dependents: {type: integer}
+            depth: {type: integer, example: 2}
+        findings:
+          type: object
+          required: [error, warning, info, top]
+          properties:
+            error: {type: integer}
+            warning: {type: integer}
+            info: {type: integer}
+            top:
+              type: array
+              maxItems: 5
+              items: {$ref: '#/components/schemas/Finding'}
+        appearsIn:
+          type: object
+          required: [flows, journeys]
+          properties:
+            flows:
+              type: array
+              maxItems: 10
+              items: {$ref: '#/components/schemas/Ref'}
+            journeys: {$ref: '#/components/schemas/RefList'}
+        specifications:
+          type: array
+          items: {type: string, enum: [openapi, asyncapi, mcp, a2a]}
+        suggestions:
+          type: array
+          items: {$ref: '#/components/schemas/BriefingSuggestion'}
+    PathHop:
+      type: object
+      required: [from, to, direction, technologies, messageCount, messages]
+      properties:
+        from: {$ref: '#/components/schemas/Ref'}
+        to: {$ref: '#/components/schemas/Ref'}
+        direction:
+          type: string
+          description: '`depends-on`: from depends on to; `depended-on-by`: to depends on from.'
+          enum: [depends-on, depended-on-by]
+        technologies:
+          type: array
+          items: {$ref: '#/components/schemas/Technology'}
+        messageCount: {type: integer}
+        messages:
+          type: array
+          maxItems: 5
+          items: {$ref: '#/components/schemas/DependencyMessage'}
+    ConnectionPath:
+      type: object
+      required: [length, hops]
+      properties:
+        length: {type: integer}
+        hops:
+          type: array
+          items: {$ref: '#/components/schemas/PathHop'}
+    ConnectionPaths:
+      type: object
+      description: How two resources are connected through their systems (ADR 0015).
+      required: [snapshot, from, to, fromSystem, toSystem, connected, direct, paths, summary]
+      properties:
+        snapshot: {type: string, description: The id of the completed snapshot answered from.}
+        from: {$ref: '#/components/schemas/Ref'}
+        to: {$ref: '#/components/schemas/Ref'}
+        fromSystem: {$ref: '#/components/schemas/Ref'}
+        toSystem: {$ref: '#/components/schemas/Ref'}
+        connected: {type: boolean}
+        direct: {type: boolean}
+        paths:
+          type: array
+          description: Up to 3 shortest paths; empty when both ends are in one system or they are not connected.
+          maxItems: 3
+          items: {$ref: '#/components/schemas/ConnectionPath'}
+        summary: {type: string}
+    IntegrationEvent:
+      type: object
+      required: [message, consumers, consumedByConsumer, channels]
+      properties:
+        message: {$ref: '#/components/schemas/Ref'}
+        summary: {type: string}
+        consumers: {type: integer, description: The systems other than the provider that consume it.}
+        consumedByConsumer: {type: boolean}
+        channels: {$ref: '#/components/schemas/RefList'}
+    IntegrationOperation:
+      type: object
+      required: [message, technology, usedByConsumer]
+      properties:
+        message: {$ref: '#/components/schemas/Ref'}
+        technology: {type: string, enum: [rest, mcp, a2a]}
+        usedByConsumer: {type: boolean}
+    IntegrationSurface:
+      type: object
+      required: [id, kind, name, authority]
+      properties:
+        id: {type: string}
+        kind: {$ref: '#/components/schemas/AgentSurfaceKind'}
+        name: {type: string}
+        authority: {$ref: '#/components/schemas/AuthorityLevel'}
+    IntegrationOptions:
+      type: object
+      description: How to integrate with a provider system (ADR 0015).
+      required: [snapshot, provider, events, operations, agentSurfaces, recommendations, summary]
+      properties:
+        snapshot: {type: string, description: The id of the completed snapshot answered from.}
+        provider: {$ref: '#/components/schemas/Ref'}
+        consumer: {$ref: '#/components/schemas/Ref'}
+        existing:
+          type: object
+          description: The consumer's dependency on the provider, when it has one.
+          required: [technologies, messageCount, messages]
+          properties:
+            technologies:
+              type: array
+              items: {$ref: '#/components/schemas/Technology'}
+            messageCount: {type: integer}
+            messages:
+              type: array
+              maxItems: 5
+              items: {$ref: '#/components/schemas/DependencyMessage'}
+        events:
+          type: array
+          description: Published by the provider, most consumed first.
+          items: {$ref: '#/components/schemas/IntegrationEvent'}
+        operations:
+          type: array
+          description: Queries first, then commands, by id.
+          items: {$ref: '#/components/schemas/IntegrationOperation'}
+        agentSurfaces:
+          type: array
+          items: {$ref: '#/components/schemas/IntegrationSurface'}
+        recommendations:
+          type: array
+          items: {type: string}
+        summary: {type: string}
     Affected:
       type: object
       required: [resource, distance, path, technologies, relationshipIds]
