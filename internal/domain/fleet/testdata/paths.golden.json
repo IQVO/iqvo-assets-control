@@ -1,0 +1,118 @@
+{
+  "from": {
+    "type": "system",
+    "id": "gamma",
+    "name": "Gamma"
+  },
+  "to": {
+    "type": "event",
+    "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+    "name": "WaveReleased"
+  },
+  "fromSystem": {
+    "type": "system",
+    "id": "gamma",
+    "name": "Gamma"
+  },
+  "toSystem": {
+    "type": "system",
+    "id": "wes-work-planning",
+    "name": "Wes Work Planning"
+  },
+  "connected": true,
+  "direct": false,
+  "paths": [
+    {
+      "length": 3,
+      "hops": [
+        {
+          "from": {
+            "type": "system",
+            "id": "gamma",
+            "name": "Gamma"
+          },
+          "to": {
+            "type": "system",
+            "id": "alpha",
+            "name": "Alpha"
+          },
+          "direction": "depends-on",
+          "technologies": [
+            "event"
+          ],
+          "messageCount": 1,
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            }
+          ]
+        },
+        {
+          "from": {
+            "type": "system",
+            "id": "alpha",
+            "name": "Alpha"
+          },
+          "to": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "direction": "depended-on-by",
+          "technologies": [
+            "event",
+            "mcp",
+            "rest"
+          ],
+          "messageCount": 2,
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wms.alpha.item.ItemCreated",
+              "version": "1.2.0",
+              "name": "ItemCreated",
+              "technology": "event"
+            },
+            {
+              "type": "command",
+              "id": "alpha-api-createItem",
+              "version": "0.3.0",
+              "name": "createItem",
+              "technology": "rest"
+            }
+          ]
+        },
+        {
+          "from": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "to": {
+            "type": "system",
+            "id": "wes-work-planning",
+            "name": "Wes Work Planning"
+          },
+          "direction": "depends-on",
+          "technologies": [
+            "event"
+          ],
+          "messageCount": 1,
+          "messages": [
+            {
+              "type": "event",
+              "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+              "name": "WaveReleased",
+              "technology": "event"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": "WaveReleased belongs to Wes Work Planning. Gamma reaches Wes Work Planning in 3 hops: Gamma depends on Alpha over event; Alpha is depended on by Beta Service over event, mcp and rest; Beta Service depends on Wes Work Planning over event."
+}

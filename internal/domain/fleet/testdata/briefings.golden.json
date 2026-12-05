@@ -1,0 +1,966 @@
+{
+  "command": {
+    "subject": {
+      "type": "command",
+      "id": "alpha-api-createItem",
+      "version": "0.3.0",
+      "name": "createItem"
+    },
+    "summary": "createItem is a command Alpha offers over rest (POST /v1/items), called by 1 other system. It appears in 2 flows.",
+    "domain": {
+      "type": "domain",
+      "id": "wms",
+      "version": "1.0.0",
+      "name": "Warehouse Management"
+    },
+    "system": {
+      "type": "system",
+      "id": "alpha",
+      "name": "Alpha"
+    },
+    "owners": [
+      {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      }
+    ],
+    "facts": [
+      {
+        "key": "kind",
+        "label": "Kind",
+        "value": "command"
+      },
+      {
+        "key": "version",
+        "label": "Version",
+        "value": "0.3.0"
+      },
+      {
+        "key": "producers",
+        "label": "Producing systems",
+        "value": 1
+      },
+      {
+        "key": "consumers",
+        "label": "Consuming systems",
+        "value": 1
+      },
+      {
+        "key": "channels",
+        "label": "Channels",
+        "value": 0
+      },
+      {
+        "key": "triggers",
+        "label": "Messages it triggers",
+        "value": 0
+      },
+      {
+        "key": "flows",
+        "label": "Flows",
+        "value": 2
+      },
+      {
+        "key": "flows",
+        "label": "Flows it appears in",
+        "value": 2
+      }
+    ],
+    "upstream": [
+      {
+        "system": {
+          "type": "system",
+          "id": "beta",
+          "name": "Beta Service"
+        },
+        "technologies": [
+          "rest"
+        ],
+        "messageCount": 1,
+        "messages": [
+          {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem",
+            "technology": "rest"
+          }
+        ]
+      }
+    ],
+    "downstream": [
+      {
+        "system": {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        },
+        "technologies": [
+          "rest"
+        ],
+        "messageCount": 1,
+        "messages": [
+          {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem",
+            "technology": "rest"
+          }
+        ]
+      }
+    ],
+    "impact": {
+      "dependents": 1,
+      "depth": 2
+    },
+    "findings": {
+      "error": 0,
+      "warning": 0,
+      "info": 0,
+      "top": []
+    },
+    "appearsIn": {
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        },
+        {
+          "type": "flow",
+          "id": "intake-flow",
+          "name": "Intake Flow"
+        }
+      ],
+      "journeys": [
+        {
+          "type": "journey",
+          "id": "item-intake",
+          "name": "Item intake"
+        },
+        {
+          "type": "journey",
+          "id": "reverse",
+          "name": "Reverse"
+        }
+      ]
+    },
+    "specifications": [],
+    "suggestions": [
+      {
+        "skill": "assess_change_impact",
+        "label": "What breaks if createItem changes?",
+        "arguments": {
+          "depth": 3,
+          "target": "command:alpha-api-createItem"
+        }
+      },
+      {
+        "skill": "plan_integration",
+        "label": "How do I integrate with Alpha?",
+        "arguments": {
+          "provider": "alpha"
+        }
+      },
+      {
+        "skill": "trace_connection",
+        "label": "How is Beta Service connected to Alpha?",
+        "arguments": {
+          "from": "system:beta",
+          "to": "system:alpha"
+        }
+      },
+      {
+        "skill": "find_capability",
+        "label": "Which agent tools touch createItem?",
+        "arguments": {
+          "q": "createItem"
+        }
+      },
+      {
+        "skill": "search_catalog",
+        "label": "Find elements like createItem",
+        "arguments": {
+          "q": "createItem"
+        }
+      }
+    ]
+  },
+  "domain": {
+    "subject": {
+      "type": "domain",
+      "id": "wes",
+      "version": "0.1.0",
+      "name": "WES"
+    },
+    "summary": "WES is a domain of 3 systems, 2 services and 2 events, with no declared owner. Its systems depend on 1 system outside it and no system outside depends on them.",
+    "description": "wes summary",
+    "owners": [],
+    "facts": [
+      {
+        "key": "systems",
+        "label": "Systems",
+        "value": 3
+      },
+      {
+        "key": "services",
+        "label": "Services",
+        "value": 2
+      },
+      {
+        "key": "events",
+        "label": "Events",
+        "value": 2
+      },
+      {
+        "key": "commands",
+        "label": "Commands",
+        "value": 1
+      },
+      {
+        "key": "queries",
+        "label": "Queries",
+        "value": 2
+      },
+      {
+        "key": "subdomains",
+        "label": "Subdomains",
+        "value": 0
+      },
+      {
+        "key": "flows",
+        "label": "Flows it appears in",
+        "value": 1
+      }
+    ],
+    "upstream": [
+      {
+        "system": {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        },
+        "technologies": [
+          "event",
+          "mcp",
+          "rest"
+        ],
+        "messageCount": 2,
+        "messages": [
+          {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated",
+            "technology": "event"
+          },
+          {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem",
+            "technology": "rest"
+          }
+        ]
+      }
+    ],
+    "downstream": [],
+    "impact": {
+      "dependents": 0,
+      "depth": 2
+    },
+    "findings": {
+      "error": 0,
+      "warning": 9,
+      "info": 5,
+      "top": [
+        {
+          "id": "fnd-cd9a00e89c8aa1cc",
+          "code": "AGENT_SURFACE_NO_AUTHORITY",
+          "rule": "agent-surface-no-authority",
+          "severity": "warning",
+          "subject": {
+            "type": "agent-surface",
+            "id": "beta:mcp-tool:close_task",
+            "version": "1.4.0",
+            "name": "close_task"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "mcp-tool close_task of beta declares no authority level (L1 to L4)",
+          "evidence": [
+            {
+              "repository": "IQVO/beta",
+              "commit": "beef",
+              "path": "system/1.4.0/mcp/primitives.json",
+              "field": "/tools/1/_meta/com.warehouse~1authority"
+            }
+          ]
+        },
+        {
+          "id": "fnd-16d1d879af631a9a",
+          "code": "CONTAINER_DRIFT",
+          "severity": "warning",
+          "subject": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "the declared and the derived containers of beta disagree: 1 only declared (beta-worker), 0 only derived, 1 differ (beta-agents serves)",
+          "evidence": []
+        },
+        {
+          "id": "fnd-c82e003f8c3cb315",
+          "code": "DANGLING_SUBSCRIPTION",
+          "severity": "warning",
+          "subject": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemMissing",
+            "name": "com.warehouse.wms.alpha.item.ItemMissing"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "beta declares com.warehouse.wms.alpha.item.ItemMissing on warehouse.alpha.events (owned by alpha), but no application publishes that type",
+          "evidence": [
+            {
+              "repository": "IQVO/ecosystem",
+              "commit": "ec0",
+              "path": "specs/beta/asyncapi.yaml",
+              "note": "beta declares channel warehouse.alpha.events"
+            }
+          ]
+        },
+        {
+          "id": "fnd-7e498670d85462ec",
+          "code": "INTERFACE_UNSERVED",
+          "severity": "warning",
+          "subject": {
+            "type": "service",
+            "id": "wes-work-planning",
+            "name": "Wes Work Planning"
+          },
+          "system": {
+            "type": "system",
+            "id": "wes-work-planning",
+            "name": "Wes Work Planning"
+          },
+          "message": "no container serves the events interface wes-work-planning",
+          "evidence": []
+        },
+        {
+          "id": "fnd-ef220bbace5959f6",
+          "code": "ORPHAN_EVENT",
+          "severity": "warning",
+          "subject": {
+            "type": "event",
+            "id": "com.warehouse.wes.beta.task.TaskDone",
+            "version": "1.0.0",
+            "name": "TaskDone"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "com.warehouse.wes.beta.task.TaskDone is published by beta on warehouse.beta.events and no application consumes it",
+          "evidence": []
+        }
+      ]
+    },
+    "appearsIn": {
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        }
+      ],
+      "journeys": [
+        {
+          "type": "journey",
+          "id": "item-intake",
+          "name": "Item intake"
+        },
+        {
+          "type": "journey",
+          "id": "reverse",
+          "name": "Reverse"
+        }
+      ]
+    },
+    "specifications": [],
+    "suggestions": [
+      {
+        "skill": "find_capability",
+        "label": "Which agent tools touch WES?",
+        "arguments": {
+          "q": "WES"
+        }
+      },
+      {
+        "skill": "search_catalog",
+        "label": "Find elements like WES",
+        "arguments": {
+          "q": "WES"
+        }
+      }
+    ]
+  },
+  "surface": {
+    "subject": {
+      "type": "agent-surface",
+      "id": "beta:mcp-tool:close_task",
+      "name": "close_task"
+    },
+    "summary": "close_task is an MCP tool of Beta Service declaring authority unknown (release 1.4.0). Its card declares the endpoint http://localhost:8010/api/mcp/beta.",
+    "description": "Close a task. Then more.",
+    "domain": {
+      "type": "domain",
+      "id": "wes",
+      "version": "0.1.0",
+      "name": "WES"
+    },
+    "system": {
+      "type": "system",
+      "id": "beta",
+      "name": "Beta Service"
+    },
+    "owners": [
+      {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      }
+    ],
+    "facts": [
+      {
+        "key": "kind",
+        "label": "Kind",
+        "value": "mcp-tool"
+      },
+      {
+        "key": "authority",
+        "label": "Authority",
+        "value": "unknown"
+      },
+      {
+        "key": "release",
+        "label": "Release",
+        "value": "1.4.0"
+      },
+      {
+        "key": "flows",
+        "label": "Flows it appears in",
+        "value": 1
+      }
+    ],
+    "upstream": [
+      {
+        "system": {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        },
+        "technologies": [
+          "event",
+          "mcp",
+          "rest"
+        ],
+        "messageCount": 2,
+        "messages": [
+          {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated",
+            "technology": "event"
+          },
+          {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem",
+            "technology": "rest"
+          }
+        ]
+      },
+      {
+        "system": {
+          "type": "system",
+          "id": "wes-work-planning",
+          "name": "Wes Work Planning"
+        },
+        "technologies": [
+          "event"
+        ],
+        "messageCount": 1,
+        "messages": [
+          {
+            "type": "event",
+            "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+            "name": "WaveReleased",
+            "technology": "event"
+          }
+        ]
+      },
+      {
+        "system": {
+          "type": "system",
+          "id": "carrier-x",
+          "name": "Carrier X"
+        },
+        "technologies": [
+          "rest"
+        ],
+        "messageCount": 0,
+        "messages": []
+      }
+    ],
+    "downstream": [],
+    "impact": {
+      "dependents": 0,
+      "depth": 2
+    },
+    "findings": {
+      "error": 0,
+      "warning": 1,
+      "info": 0,
+      "top": [
+        {
+          "id": "fnd-cd9a00e89c8aa1cc",
+          "code": "AGENT_SURFACE_NO_AUTHORITY",
+          "rule": "agent-surface-no-authority",
+          "severity": "warning",
+          "subject": {
+            "type": "agent-surface",
+            "id": "beta:mcp-tool:close_task",
+            "version": "1.4.0",
+            "name": "close_task"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "mcp-tool close_task of beta declares no authority level (L1 to L4)",
+          "evidence": [
+            {
+              "repository": "IQVO/beta",
+              "commit": "beef",
+              "path": "system/1.4.0/mcp/primitives.json",
+              "field": "/tools/1/_meta/com.warehouse~1authority"
+            }
+          ]
+        }
+      ]
+    },
+    "appearsIn": {
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        }
+      ],
+      "journeys": [
+        {
+          "type": "journey",
+          "id": "item-intake",
+          "name": "Item intake"
+        },
+        {
+          "type": "journey",
+          "id": "reverse",
+          "name": "Reverse"
+        }
+      ]
+    },
+    "specifications": [],
+    "suggestions": [
+      {
+        "skill": "assess_change_impact",
+        "label": "What breaks if Beta Service changes?",
+        "arguments": {
+          "depth": 3,
+          "target": "system:beta"
+        }
+      },
+      {
+        "skill": "plan_integration",
+        "label": "How do I integrate with Beta Service?",
+        "arguments": {
+          "provider": "beta"
+        }
+      },
+      {
+        "skill": "trace_connection",
+        "label": "How is Beta Service connected to Alpha?",
+        "arguments": {
+          "from": "system:beta",
+          "to": "system:alpha"
+        }
+      },
+      {
+        "skill": "find_capability",
+        "label": "Which agent tools touch close_task?",
+        "arguments": {
+          "q": "close_task"
+        }
+      },
+      {
+        "skill": "search_catalog",
+        "label": "Find elements like close_task",
+        "arguments": {
+          "q": "close_task"
+        }
+      }
+    ]
+  },
+  "system": {
+    "subject": {
+      "type": "system",
+      "id": "beta",
+      "name": "Beta Service"
+    },
+    "summary": "Beta Service is an internal system in the WES domain owned by Claudio. It publishes 1 event consumed by 1 system, consumes 2 events of other systems and exposes 3 MCP tools and A2A skills to agents. It depends on 3 systems and no system depends on it.",
+    "description": "Beta does work.",
+    "domain": {
+      "type": "domain",
+      "id": "wes",
+      "version": "0.1.0",
+      "name": "WES"
+    },
+    "system": {
+      "type": "system",
+      "id": "beta",
+      "name": "Beta Service"
+    },
+    "owners": [
+      {
+        "type": "user",
+        "id": "claudioed",
+        "name": "Claudio"
+      }
+    ],
+    "facts": [
+      {
+        "key": "scope",
+        "label": "Scope",
+        "value": "internal"
+      },
+      {
+        "key": "services",
+        "label": "Services",
+        "value": 1
+      },
+      {
+        "key": "containers",
+        "label": "Containers",
+        "value": 4
+      },
+      {
+        "key": "publishes",
+        "label": "Events published",
+        "value": 1
+      },
+      {
+        "key": "eventConsumers",
+        "label": "Systems consuming its events",
+        "value": 1
+      },
+      {
+        "key": "consumes",
+        "label": "Events consumed",
+        "value": 2
+      },
+      {
+        "key": "restOperations",
+        "label": "REST operations",
+        "value": 0
+      },
+      {
+        "key": "operations",
+        "label": "Commands and queries",
+        "value": 3
+      },
+      {
+        "key": "agentSurfaces",
+        "label": "Agent surfaces",
+        "value": 3
+      },
+      {
+        "key": "dependsOn",
+        "label": "Depends on",
+        "value": 3
+      },
+      {
+        "key": "dependedOnBy",
+        "label": "Depended on by",
+        "value": 0
+      },
+      {
+        "key": "flows",
+        "label": "Flows it appears in",
+        "value": 1
+      }
+    ],
+    "upstream": [
+      {
+        "system": {
+          "type": "system",
+          "id": "alpha",
+          "name": "Alpha"
+        },
+        "technologies": [
+          "event",
+          "mcp",
+          "rest"
+        ],
+        "messageCount": 2,
+        "messages": [
+          {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemCreated",
+            "version": "1.2.0",
+            "name": "ItemCreated",
+            "technology": "event"
+          },
+          {
+            "type": "command",
+            "id": "alpha-api-createItem",
+            "version": "0.3.0",
+            "name": "createItem",
+            "technology": "rest"
+          }
+        ]
+      },
+      {
+        "system": {
+          "type": "system",
+          "id": "wes-work-planning",
+          "name": "Wes Work Planning"
+        },
+        "technologies": [
+          "event"
+        ],
+        "messageCount": 1,
+        "messages": [
+          {
+            "type": "event",
+            "id": "com.warehouse.wes.work-planning.wave.WaveReleased",
+            "name": "WaveReleased",
+            "technology": "event"
+          }
+        ]
+      },
+      {
+        "system": {
+          "type": "system",
+          "id": "carrier-x",
+          "name": "Carrier X"
+        },
+        "technologies": [
+          "rest"
+        ],
+        "messageCount": 0,
+        "messages": []
+      }
+    ],
+    "downstream": [],
+    "impact": {
+      "dependents": 0,
+      "depth": 2
+    },
+    "findings": {
+      "error": 0,
+      "warning": 8,
+      "info": 0,
+      "top": [
+        {
+          "id": "fnd-cd9a00e89c8aa1cc",
+          "code": "AGENT_SURFACE_NO_AUTHORITY",
+          "rule": "agent-surface-no-authority",
+          "severity": "warning",
+          "subject": {
+            "type": "agent-surface",
+            "id": "beta:mcp-tool:close_task",
+            "version": "1.4.0",
+            "name": "close_task"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "mcp-tool close_task of beta declares no authority level (L1 to L4)",
+          "evidence": [
+            {
+              "repository": "IQVO/beta",
+              "commit": "beef",
+              "path": "system/1.4.0/mcp/primitives.json",
+              "field": "/tools/1/_meta/com.warehouse~1authority"
+            }
+          ]
+        },
+        {
+          "id": "fnd-16d1d879af631a9a",
+          "code": "CONTAINER_DRIFT",
+          "severity": "warning",
+          "subject": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "the declared and the derived containers of beta disagree: 1 only declared (beta-worker), 0 only derived, 1 differ (beta-agents serves)",
+          "evidence": []
+        },
+        {
+          "id": "fnd-c82e003f8c3cb315",
+          "code": "DANGLING_SUBSCRIPTION",
+          "severity": "warning",
+          "subject": {
+            "type": "event",
+            "id": "com.warehouse.wms.alpha.item.ItemMissing",
+            "name": "com.warehouse.wms.alpha.item.ItemMissing"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "beta declares com.warehouse.wms.alpha.item.ItemMissing on warehouse.alpha.events (owned by alpha), but no application publishes that type",
+          "evidence": [
+            {
+              "repository": "IQVO/ecosystem",
+              "commit": "ec0",
+              "path": "specs/beta/asyncapi.yaml",
+              "note": "beta declares channel warehouse.alpha.events"
+            }
+          ]
+        },
+        {
+          "id": "fnd-ef220bbace5959f6",
+          "code": "ORPHAN_EVENT",
+          "severity": "warning",
+          "subject": {
+            "type": "event",
+            "id": "com.warehouse.wes.beta.task.TaskDone",
+            "version": "1.0.0",
+            "name": "TaskDone"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "com.warehouse.wes.beta.task.TaskDone is published by beta on warehouse.beta.events and no application consumes it",
+          "evidence": []
+        },
+        {
+          "id": "fnd-2459e1654b739aac",
+          "code": "UNRESOLVED_INTERACTION",
+          "severity": "warning",
+          "subject": {
+            "type": "event",
+            "id": "com.warehouse.wes.beta.task.TaskDone",
+            "version": "1.0.0",
+            "name": "TaskDone"
+          },
+          "system": {
+            "type": "system",
+            "id": "beta",
+            "name": "Beta Service"
+          },
+          "message": "declared interaction of beta: operation publishDone is not an operation of beta/asyncapi",
+          "evidence": [
+            {
+              "repository": "IQVO/beta",
+              "commit": "beef",
+              "path": "system/1.4.0/interactions.yaml",
+              "note": "interaction publish-done"
+            }
+          ]
+        }
+      ]
+    },
+    "appearsIn": {
+      "flows": [
+        {
+          "type": "flow",
+          "id": "intake",
+          "name": "Intake"
+        }
+      ],
+      "journeys": [
+        {
+          "type": "journey",
+          "id": "item-intake",
+          "name": "Item intake"
+        },
+        {
+          "type": "journey",
+          "id": "reverse",
+          "name": "Reverse"
+        }
+      ]
+    },
+    "specifications": [],
+    "suggestions": [
+      {
+        "skill": "assess_change_impact",
+        "label": "What breaks if Beta Service changes?",
+        "arguments": {
+          "depth": 3,
+          "target": "system:beta"
+        }
+      },
+      {
+        "skill": "plan_integration",
+        "label": "How do I integrate with Beta Service?",
+        "arguments": {
+          "provider": "beta"
+        }
+      },
+      {
+        "skill": "trace_connection",
+        "label": "How is Beta Service connected to Alpha?",
+        "arguments": {
+          "from": "system:beta",
+          "to": "system:alpha"
+        }
+      },
+      {
+        "skill": "find_capability",
+        "label": "Which agent tools touch Beta Service?",
+        "arguments": {
+          "q": "Beta Service"
+        }
+      },
+      {
+        "skill": "search_catalog",
+        "label": "Find elements like Beta Service",
+        "arguments": {
+          "q": "Beta Service"
+        }
+      }
+    ]
+  }
+}
