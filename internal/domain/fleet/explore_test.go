@@ -165,9 +165,9 @@ func TestPathsUnconnectedAndSame(t *testing.T) {
 	if short := paths(t, ix, "system:gamma", "system:wes-work-planning", 2); short.Connected || len(short.Paths) != 0 {
 		t.Fatalf("within 2 hops = %+v", short)
 	} else {
-		contains(t, short.Summary, "not connected within 2 hops")
+		contains(t, short.Summary, "not connected within 2 hops", "Look up to 6 hops")
 	}
-	if lone := paths(t, ix, "system:console", "system:alpha", 6); lone.Connected {
+	if lone := paths(t, ix, "system:console", "system:alpha", 6); lone.Connected || strings.Contains(lone.Summary, "Look up to") {
 		t.Fatalf("console = %+v", lone)
 	}
 	same := paths(t, ix, "service:alpha", "system:alpha", 0)

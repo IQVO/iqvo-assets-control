@@ -226,6 +226,9 @@ func (ix *Index) pathSummary(p ConnectionPaths, maxHops int) string {
 	}
 	if !p.Connected {
 		fmt.Fprintf(&b, "%s and %s are not connected within %s.", name(p.FromSystem), name(p.ToSystem), plural(maxHops, "hop", ""))
+		if maxHops < MaxHops {
+			fmt.Fprintf(&b, " Look up to %d hops to search further.", MaxHops)
+		}
 		return b.String()
 	}
 	first := p.Paths[0]
