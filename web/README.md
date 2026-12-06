@@ -97,7 +97,7 @@ catalog search (`search_catalog`) and says so: there is no language model. Answe
 by distance, search hits, capability matches; raw JSON behind "Show data"; problems in plain language), and the
 Agent console renders the registry agent's answers with the same renderers. No icon and no panel when
 `a2aBaseUrl` is empty. The event-storming wall's stickies have no icon (an SVG wall, it would clutter): their
-resource pages do.
+resource pages do. Screenshots: [docs/images/architecture-explorer/](../docs/images/architecture-explorer/).
 
 ## Runtime config
 
