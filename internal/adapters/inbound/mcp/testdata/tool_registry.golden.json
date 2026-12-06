@@ -5320,6 +5320,33 @@
             ],
             "type": "object"
           },
+          "spec": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "source",
+              "path",
+              "repository"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
           "stream": {
             "type": "string"
           },
