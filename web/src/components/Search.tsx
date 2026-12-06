@@ -5,6 +5,7 @@ import { useSnapshotId } from "../api/hooks";
 import type { SearchHit, SearchList } from "../api/types";
 import { typeLabel } from "../lib/format";
 import { refPath } from "../lib/paths";
+import { AskButton, askEnabled, useAsk } from "./AskButton";
 import { IconSearch } from "./Icons";
 import { withSnapshot } from "./ui";
 
@@ -121,6 +122,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   const navigate = useNavigate();
   const snapshot = useSnapshotId();
   const restore = useRef<HTMLElement | null>(null);
+  const ask = useAsk();
 
   useEffect(() => {
     if (!open) return;
@@ -158,6 +160,12 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
+    } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && ordered[active] && askEnabled()) {
+      e.preventDefault();
+      const h = ordered[active];
+      onClose();
+      setQ("");
+      ask(h);
     } else if (e.key === "Enter" && ordered[active]) {
       e.preventDefault();
       go(ordered[active]);
@@ -205,6 +213,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                     <span className={`dot dot--${it.type}`} aria-hidden="true" />
                     <span className="result__label">{it.label}</span>
                     <span className="result__id">{it.id}</span>
+                    <AskButton r={{ type: it.type, id: it.id, name: it.label }} className="askbtn--row" onAsk={() => { onClose(); setQ(""); }} />
                   </div>
                 );
               })}
@@ -218,6 +227,11 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
           <span>
             <kbd>enter</kbd> open
           </span>
+          {askEnabled() && (
+            <span>
+              <kbd>ctrl</kbd> <kbd>enter</kbd> ask the agent
+            </span>
+          )}
           <span>
             <kbd>/</kbd> search from anywhere
           </span>

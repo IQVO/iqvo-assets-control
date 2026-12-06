@@ -6,6 +6,7 @@ import type { Snapshot } from "../api/types";
 import { agentHandlers, type AgentFixtures } from "./agents";
 import { withDependencyMessages } from "./dependencyMessages";
 import { Landscape, ProblemError, type Fixtures } from "./landscape";
+import { withMessageSpecs } from "./messageSpecs";
 import { specificationBody, specificationRefs } from "./specs";
 
 export type MockScenario = "normal" | "empty" | "error" | "slow";
@@ -16,7 +17,7 @@ const problem = (status: number, code: string, title: string, detail?: string) =
 type Ctx = { url: URL; params: Record<string, string | readonly string[] | undefined> };
 
 export function createHandlers(recorded: Fixtures, opts: { base?: string; scenario?: () => MockScenario; agents?: AgentFixtures; a2aBase?: string } = {}) {
-  const fx = withDependencyMessages(recorded); // fixtures recorded before SystemRelationship.messages
+  const fx = withMessageSpecs(withDependencyMessages(recorded)); // fixtures recorded before SystemRelationship.messages and Message.spec
   // ADR 0009: a per-interface service id of v1 (`<ctx>-api`) -> the service whose interface it is
   const legacy = new Map(fx.services.flatMap((s) => (s.interfaces ?? []).filter((i) => i.id !== s.id).map((i) => [i.id, s.id] as const)));
   const IFACE_OF_KIND: Record<string, string> = { api: "rest", events: "events", mcp: "mcp", a2a: "a2a", web: "web", worker: "worker" };

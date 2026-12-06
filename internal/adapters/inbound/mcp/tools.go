@@ -60,6 +60,10 @@ type Reads interface {
 	// the journeys (journeys.go, ADR 0012)
 	ListJourneys(ctx context.Context, snapshot string) (usecases.List[fleet.Journey], error)
 	GetJourney(ctx context.Context, snapshot, id string) (fleet.Journey, error)
+	// the architecture explorer (explore.go, ADR 0015)
+	Briefing(ctx context.Context, snapshot, typ, id string) (usecases.BriefingView, error)
+	Paths(ctx context.Context, snapshot, from, to string, maxHops int) (usecases.PathsView, error)
+	IntegrationOptions(ctx context.Context, snapshot, provider, consumer string) (usecases.IntegrationView, error)
 }
 
 type snapshotInput struct {

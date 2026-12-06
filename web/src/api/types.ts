@@ -634,6 +634,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/resources/{type}/{resourceId}/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the briefing of a resource
+         * @description Explain one element (ADR 0015): a deterministic summary in business language, its domain, system and owners, keyed facts, the systems it depends on (upstream) and that depend on it (downstream) with what each dependency carries, how many systems depend on it within 2 hops, its findings, the flows and journeys it appears in, the specification kinds of its system and follow-up questions as A2A skill calls. For a message upstream lists its producers and downstream its consumers; for a domain or an owner, the dependencies of its systems that cross its boundary. Computed from the snapshot only: no runtime traffic, no model.
+         */
+        get: operations["getResourceBriefing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find how two resources are connected
+         * @description How `from` is connected to `to` (ADR 0015): both ends resolve to their systems (a message to the system that owns it, a channel to its owner), and up to 3 shortest paths of at most `maxHops` hops are answered in a deterministic order: dependency chains first (from depends on ... depends on to, or the reverse; `kind: dependency`), and only when none exists paths over the undirected dependency graph (shared neighbours, mixed directions; `kind: related`). Every hop states its direction (`depends-on`: from depends on to; `depended-on-by`: to depends on from), its technologies and the messages it carries. A domain, owner, flow, journey, entity or agent surface cannot be traced (invalid-parameter).
+         */
+        get: operations["findConnectionPaths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/systems/{systemId}/integration-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the options to integrate with a system
+         * @description How to integrate with the system (ADR 0015): the events it publishes (each with how many other systems consume it), the commands and queries it offers over rest, mcp or a2a, its MCP tools and A2A skills with their authority, and fixed recommendations. With `consumer`, also whether that system already depends on it and on what, and which events and operations it already uses.
+         */
+        get: operations["getIntegrationOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/graph": {
         parameters: {
             query?: never;
@@ -1555,6 +1615,18 @@ export interface components {
             path: string;
             operationId: string;
         };
+        /** @description The specification document the message is defined in (the OpenAPI of a REST operation, the AsyncAPI of an event, the MCP primitives of a tool, the A2A agent card of a skill), resolved to the document the snapshot lists for the message's system. */
+        MessageSpec: {
+            kind: components["schemas"]["SpecificationKind"];
+            source: components["schemas"]["SpecificationSource"];
+            /**
+             * @description The document path in its source repository.
+             * @example system/1.4.0/apis/openapi.yaml
+             */
+            path: string;
+            /** @example IQVO/delivery-promise */
+            repository: string;
+        };
         /** @description An event, a command or a query. Lists omit `schema`. */
         Message: {
             /** @description Absolute path of the resource (on list items). */
@@ -1578,6 +1650,7 @@ export interface components {
             /** @enum {string} */
             stream?: "events" | "analytics";
             http?: components["schemas"]["HTTPOperation"];
+            spec?: components["schemas"]["MessageSpec"];
             schema?: {
                 [key: string]: unknown;
             };
@@ -1852,6 +1925,139 @@ export interface components {
             actors: components["schemas"]["Actor"][];
             upstream: components["schemas"]["SystemRelationship"][];
             downstream: components["schemas"]["SystemRelationship"][];
+        };
+        /** @description One system a subject depends on (upstream) or that depends on it (downstream), with what the dependency carries. */
+        DependencySummary: {
+            system: components["schemas"]["Ref"];
+            technologies: components["schemas"]["Technology"][];
+            /** @description Every message the dependency carries. */
+            messageCount: number;
+            /** @description The first 5 messages, by technology then name. */
+            messages: components["schemas"]["DependencyMessage"][];
+        };
+        BriefingFact: {
+            /** @example publishes */
+            key: string;
+            /** @example Events published */
+            label: string;
+            value: number | string;
+        };
+        /** @description A follow-up question, as a skill of the registry's own A2A agent and its arguments. */
+        BriefingSuggestion: {
+            /** @enum {string} */
+            skill: "assess_change_impact" | "plan_integration" | "trace_connection" | "find_capability" | "search_catalog";
+            /** @example What breaks if Product Master changes? */
+            label: string;
+            arguments: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description The briefing of one element (ADR 0015), computed from the snapshot only. */
+        Briefing: {
+            /** @description The id of the completed snapshot answered from. */
+            snapshot: string;
+            subject: components["schemas"]["Ref"];
+            /** @description One to three deterministic sentences in business language. */
+            summary: string;
+            description?: string;
+            domain?: components["schemas"]["Ref"];
+            system?: components["schemas"]["Ref"];
+            owners: components["schemas"]["RefList"];
+            facts: components["schemas"]["BriefingFact"][];
+            upstream: components["schemas"]["DependencySummary"][];
+            downstream: components["schemas"]["DependencySummary"][];
+            impact: {
+                dependents: number;
+                /** @example 2 */
+                depth: number;
+            };
+            findings: {
+                error: number;
+                warning: number;
+                info: number;
+                top: components["schemas"]["Finding"][];
+            };
+            appearsIn: {
+                flows: components["schemas"]["Ref"][];
+                journeys: components["schemas"]["RefList"];
+            };
+            specifications: ("openapi" | "asyncapi" | "mcp" | "a2a")[];
+            suggestions: components["schemas"]["BriefingSuggestion"][];
+        };
+        PathHop: {
+            from: components["schemas"]["Ref"];
+            to: components["schemas"]["Ref"];
+            /**
+             * @description `depends-on`: from depends on to; `depended-on-by`: to depends on from.
+             * @enum {string}
+             */
+            direction: "depends-on" | "depended-on-by";
+            technologies: components["schemas"]["Technology"][];
+            messageCount: number;
+            messages: components["schemas"]["DependencyMessage"][];
+        };
+        ConnectionPath: {
+            /**
+             * @description `dependency`: a dependency chain, every hop pointing the same way (from depends on ... on to, or to depends on ... on from). `related`: a path through shared neighbours with mixed directions, answered only when no dependency chain exists within `maxHops`.
+             * @enum {string}
+             */
+            kind: "dependency" | "related";
+            length: number;
+            hops: components["schemas"]["PathHop"][];
+        };
+        /** @description How two resources are connected through their systems (ADR 0015). */
+        ConnectionPaths: {
+            /** @description The id of the completed snapshot answered from. */
+            snapshot: string;
+            from: components["schemas"]["Ref"];
+            to: components["schemas"]["Ref"];
+            fromSystem: components["schemas"]["Ref"];
+            toSystem: components["schemas"]["Ref"];
+            connected: boolean;
+            direct: boolean;
+            /** @description Up to 3 shortest paths; empty when both ends are in one system or they are not connected. */
+            paths: components["schemas"]["ConnectionPath"][];
+            summary: string;
+        };
+        IntegrationEvent: {
+            message: components["schemas"]["Ref"];
+            summary?: string;
+            /** @description The systems other than the provider that consume it. */
+            consumers: number;
+            consumedByConsumer: boolean;
+            channels: components["schemas"]["RefList"];
+        };
+        IntegrationOperation: {
+            message: components["schemas"]["Ref"];
+            /** @enum {string} */
+            technology: "rest" | "mcp" | "a2a";
+            usedByConsumer: boolean;
+        };
+        IntegrationSurface: {
+            id: string;
+            kind: components["schemas"]["AgentSurfaceKind"];
+            name: string;
+            authority: components["schemas"]["AuthorityLevel"];
+        };
+        /** @description How to integrate with a provider system (ADR 0015). */
+        IntegrationOptions: {
+            /** @description The id of the completed snapshot answered from. */
+            snapshot: string;
+            provider: components["schemas"]["Ref"];
+            consumer?: components["schemas"]["Ref"];
+            /** @description The consumer's dependency on the provider, when it has one. */
+            existing?: {
+                technologies: components["schemas"]["Technology"][];
+                messageCount: number;
+                messages: components["schemas"]["DependencyMessage"][];
+            };
+            /** @description Published by the provider, most consumed first. */
+            events: components["schemas"]["IntegrationEvent"][];
+            /** @description Queries first, then commands, by id. */
+            operations: components["schemas"]["IntegrationOperation"][];
+            agentSurfaces: components["schemas"]["IntegrationSurface"][];
+            recommendations: string[];
+            summary: string;
         };
         Affected: {
             resource: components["schemas"]["Ref"];
@@ -2273,6 +2479,7 @@ export type AgentSurfaceList = components['schemas']['AgentSurfaceList'];
 export type ServiceList = components['schemas']['ServiceList'];
 export type MessageKind = components['schemas']['MessageKind'];
 export type HttpOperation = components['schemas']['HTTPOperation'];
+export type MessageSpec = components['schemas']['MessageSpec'];
 export type Message = components['schemas']['Message'];
 export type MessageList = components['schemas']['MessageList'];
 export type Channel = components['schemas']['Channel'];
@@ -2297,6 +2504,17 @@ export type GraphNode = components['schemas']['GraphNode'];
 export type GraphEdge = components['schemas']['GraphEdge'];
 export type Graph = components['schemas']['Graph'];
 export type ContextMap = components['schemas']['ContextMap'];
+export type DependencySummary = components['schemas']['DependencySummary'];
+export type BriefingFact = components['schemas']['BriefingFact'];
+export type BriefingSuggestion = components['schemas']['BriefingSuggestion'];
+export type Briefing = components['schemas']['Briefing'];
+export type PathHop = components['schemas']['PathHop'];
+export type ConnectionPath = components['schemas']['ConnectionPath'];
+export type ConnectionPaths = components['schemas']['ConnectionPaths'];
+export type IntegrationEvent = components['schemas']['IntegrationEvent'];
+export type IntegrationOperation = components['schemas']['IntegrationOperation'];
+export type IntegrationSurface = components['schemas']['IntegrationSurface'];
+export type IntegrationOptions = components['schemas']['IntegrationOptions'];
 export type Affected = components['schemas']['Affected'];
 export type Impact = components['schemas']['Impact'];
 export type Finding = components['schemas']['Finding'];
@@ -3543,6 +3761,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResourcesTable"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getResourceBriefing: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The resource type (`message` matches any message kind, `owner` a user or a team). */
+                type: "system" | "service" | "container" | "event" | "command" | "query" | "message" | "channel" | "flow" | "journey" | "entity" | "owner" | "user" | "team" | "domain" | "subdomain" | "agent-surface";
+                /** @description The resource id (URL-encoded); a message is also found by its EventCatalog id, a channel by its address. */
+                resourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get the briefing of a resource. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Briefing"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    findConnectionPaths: {
+        parameters: {
+            query: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description `<type>:<id>` of a system, service, container, message (event, command, query) or channel, e.g. `system:checkout`. */
+                from: string;
+                /** @description `<type>:<id>` of a system, service, container, message (event, command, query) or channel. */
+                to: string;
+                /** @description The longest path to look for. */
+                maxHops?: number;
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Find how two resources are connected. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionPaths"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getIntegrationOptions: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description The id of the system that wants to integrate (must differ from the provider). */
+                consumer?: string;
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description The system id (the repository name). */
+                systemId: components["parameters"]["SystemIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get the options to integrate with a system. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationOptions"];
                 };
             };
             304: components["responses"]["NotModified"];

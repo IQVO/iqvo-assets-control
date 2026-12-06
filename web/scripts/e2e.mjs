@@ -27,7 +27,16 @@ const ONLY = (process.env.E2E_ONLY ?? "").split(",").filter(Boolean);
 const TIMEOUT = Number(process.env.E2E_TIMEOUT ?? 45_000);
 const enc = encodeURIComponent;
 const EVENT = "com.retailnetwork.logistics.node-topology.node.NodeRegistered";
+const PRODUCT_CLASSIFIED = "com.warehouse.wms.product-master.product.ProductClassified";
 const t0 = Date.now();
+
+/** The Ask panel is open on its briefing, with no problem answer. */
+async function askReady(page) {
+  await page.locator(".askpanel .brief").first().waitFor({ timeout: TIMEOUT });
+  const problems = await page.locator(".askpanel .aproblem").allInnerTexts();
+  assert(!problems.length, `ask panel problem: ${problems.join(" | ").slice(0, 160)}`);
+  assert(await page.getByRole("dialog", { name: /./ }).locator(".askchip").count(), "ask panel: no question chips");
+}
 
 // ---------- routes ----------
 // [name, path, check]: check is a CSS selector that must match inside <main> once the page is ready
@@ -76,6 +85,10 @@ const ROUTES = [
   ["snapshots", "/snapshots", "table"],
   ["agents", "/agents", ".agrid .reach--ok"],
   ["agent", "/agents/amr-fleet-control", ".skills .skill"],
+  // the Ask panel (ADR 0015): the registry agent's briefing over A2A, outside <main> (a dialog)
+  ["ask-system", `/systems/product-master?ask=${enc("system:product-master")}`, askReady],
+  ["ask-message", `/events/${enc(PRODUCT_CLASSIFIED)}?ask=${enc(`event:${PRODUCT_CLASSIFIED}`)}`, askReady],
+  ["ask-list-row", `/systems?ask=${enc("system:inbound-receiving")}`, askReady],
   ["not-found", "/no-such-page", ".notfound"],
 ].filter(([name]) => !ONLY.length || ONLY.some((f) => name.includes(f)));
 

@@ -1,0 +1,213 @@
+{
+  "provider": {
+    "type": "system",
+    "id": "alpha",
+    "name": "Alpha"
+  },
+  "consumer": {
+    "type": "system",
+    "id": "beta",
+    "name": "Beta Service"
+  },
+  "existing": {
+    "technologies": [
+      "event",
+      "mcp",
+      "rest"
+    ],
+    "messageCount": 2,
+    "messages": [
+      {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated",
+        "technology": "event"
+      },
+      {
+        "type": "command",
+        "id": "alpha-api-createItem",
+        "version": "0.3.0",
+        "name": "createItem",
+        "technology": "rest"
+      }
+    ]
+  },
+  "events": [
+    {
+      "message": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCreated",
+        "version": "1.2.0",
+        "name": "ItemCreated"
+      },
+      "summary": "An item was created.",
+      "consumers": 2,
+      "consumedByConsumer": true,
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        },
+        {
+          "type": "channel",
+          "id": "warehouse.alpha.analytics",
+          "name": "warehouse.alpha.analytics"
+        }
+      ]
+    },
+    {
+      "message": {
+        "type": "event",
+        "id": "alpha-ItemGhost",
+        "version": "0.0.1",
+        "name": "ItemGhost"
+      },
+      "summary": "Only the catalog knows it.",
+      "consumers": 0,
+      "consumedByConsumer": false,
+      "channels": []
+    },
+    {
+      "message": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemArchived",
+        "version": "1.2.0",
+        "name": "ItemArchived"
+      },
+      "consumers": 0,
+      "consumedByConsumer": false,
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        }
+      ]
+    },
+    {
+      "message": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemCounted",
+        "version": "1.2.0",
+        "name": "ItemCounted"
+      },
+      "consumers": 0,
+      "consumedByConsumer": false,
+      "channels": [
+        {
+          "type": "channel",
+          "id": "warehouse.alpha.analytics",
+          "name": "warehouse.alpha.analytics"
+        }
+      ]
+    },
+    {
+      "message": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemDeleted",
+        "version": "1.2.0",
+        "name": "ItemDeleted"
+      },
+      "consumers": 0,
+      "consumedByConsumer": false,
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        }
+      ]
+    },
+    {
+      "message": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemLost",
+        "version": "1.2.0",
+        "name": "ItemLost"
+      },
+      "consumers": 0,
+      "consumedByConsumer": false,
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        }
+      ]
+    },
+    {
+      "message": {
+        "type": "event",
+        "id": "com.warehouse.wms.alpha.item.ItemShipped.v2",
+        "version": "1.2.0",
+        "name": "ItemShipped"
+      },
+      "summary": "An item shipped.",
+      "consumers": 0,
+      "consumedByConsumer": false,
+      "channels": [
+        {
+          "type": "channel",
+          "id": "alphaEvents",
+          "name": "Alpha events"
+        },
+        {
+          "type": "channel",
+          "id": "warehouse.alpha.analytics",
+          "name": "warehouse.alpha.analytics"
+        }
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "message": {
+        "type": "query",
+        "id": "alpha-api-listItems",
+        "version": "0.3.0",
+        "name": "listItems"
+      },
+      "technology": "rest",
+      "usedByConsumer": false
+    },
+    {
+      "message": {
+        "type": "command",
+        "id": "alpha-api-DELETE /v1/items/{id}",
+        "version": "0.3.0",
+        "name": "DELETE /v1/items/{id}"
+      },
+      "technology": "rest",
+      "usedByConsumer": false
+    },
+    {
+      "message": {
+        "type": "command",
+        "id": "alpha-api-createItem",
+        "version": "0.3.0",
+        "name": "createItem"
+      },
+      "technology": "rest",
+      "usedByConsumer": true
+    },
+    {
+      "message": {
+        "type": "command",
+        "id": "alpha-api-purgeItems",
+        "version": "0.3.0",
+        "name": "purgeItems"
+      },
+      "technology": "rest",
+      "usedByConsumer": false
+    }
+  ],
+  "agentSurfaces": [],
+  "recommendations": [
+    "Already integrated: Beta Service consumes 1 event and calls 1 operation of Alpha over event, mcp and rest.",
+    "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+    "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+  ],
+  "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces. Beta Service already depends on it over event, mcp and rest (2 messages)."
+}

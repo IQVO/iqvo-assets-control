@@ -20,6 +20,46 @@ const WIDTHS = (process.env.WIDTHS ?? "1440,1024,390").split(",").map(Number);
 const HEIGHT = { 1920: 1080, 1440: 900, 1024: 768, 390: 844 };
 const enc = encodeURIComponent;
 const EVENT = "com.retailnetwork.logistics.node-topology.node.NodeRegistered";
+const PRODUCT_CLASSIFIED = "com.warehouse.wms.product-master.product.ProductClassified";
+
+/** Runs the Ask panel's questions of an ask-* screen and waits for each answer. */
+async function askFlow(page, name, problems) {
+  const dlg = page.locator(".askpanel");
+  const settle = async (n) => page.waitForFunction((k) => document.querySelectorAll(".askpanel .aturn").length >= k && !document.querySelector(".askpanel .aturn__a--pending"), n, { timeout: 20000 }).catch(() => problems.push(`ask: answer ${n} missing`));
+  if (name === "ask-graph") {
+    await page.locator(".here").getByRole("button", { name: /Ask the architecture agent/ }).click();
+  }
+  if (name === "ask-console") {
+    await page.getByRole("button", { name: /explain_element/ }).click();
+    await page.getByRole("button", { name: "Send" }).click();
+    await page.locator(".turn__rich .brief").waitFor({ timeout: 15000 }).catch(() => problems.push("console: no rich answer"));
+    return;
+  }
+  await settle(1);
+  const chip = (label) => dlg.getByRole("button", { name: label, exact: true }).click();
+  const pick = async (label, q, option) => {
+    await chip(label);
+    await dlg.locator(".askpick input").fill(q);
+    await dlg.locator(".askpick [role=option]", { hasText: option }).first().click({ timeout: 10000 });
+  };
+  if (name === "ask-trace") {
+    await pick("How is it connected to…?", "product master", "Product Master");
+    await settle(2);
+  } else if (name === "ask-integrate") {
+    await pick("How would my system integrate with it?", "yard", "Yard Management");
+    await settle(2);
+  } else if (name === "ask-impact") {
+    await chip("What breaks if it changes?");
+    await settle(2);
+  } else if (name === "ask-search") {
+    await dlg.locator(".askfree input").fill("dock");
+    await dlg.locator(".askfree button").click();
+    await settle(2);
+  }
+  const bad = await dlg.locator(".aproblem").allInnerTexts();
+  if (bad.length) problems.push(`ask: ${bad.join(" | ").slice(0, 200)}`);
+  await page.waitForTimeout(400);
+}
 
 const ROUTES = [
   ["overview", "/"],
@@ -76,6 +116,15 @@ const ROUTES = [
   ["agents", "/agents"],
   ["agent-console", "/agents/iqvo-assets-control"],
   ...(MOCK ? [["agent-confirm", "/agents/fulfillment-execution"]] : []),
+  // the Ask panel (ADR 0015); ask-* screens run their questions below
+  ["ask-system", `/systems/product-master?ask=${enc("system:product-master")}`],
+  ["ask-message", `/events/${enc(PRODUCT_CLASSIFIED)}?ask=${enc(`event:${PRODUCT_CLASSIFIED}`)}`],
+  ["ask-trace", `/systems/pick-face-replenishment?ask=${enc("system:pick-face-replenishment")}`],
+  ["ask-integrate", `/systems/inbound-receiving?ask=${enc("system:inbound-receiving")}`],
+  ["ask-impact", `/systems?ask=${enc("system:product-master")}`],
+  ["ask-search", `/systems?ask=${enc("system:checkout")}`],
+  ["ask-graph", `/graph?focus=${enc("system:product-master")}`],
+  ["ask-console", "/agents/iqvo-assets-control"],
   ...(MOCK ? [["empty", "/?mock=empty"], ["error", "/systems?mock=error"]] : []),
 ];
 
@@ -123,6 +172,7 @@ for (const width of WIDTHS) {
       await page.getByRole("button", { name: "Send" }).click();
       await page.getByRole("alertdialog").waitFor({ timeout: 5000 }).catch(() => problems.push("no confirmation"));
     }
+    if (name.startsWith("ask-")) await askFlow(page, name, problems);
     if (name === "flow-walk") {
       await page.getByRole("button", { name: "Start" }).click();
       await page.getByRole("button", { name: "Next" }).click().catch(() => {});
@@ -130,7 +180,7 @@ for (const width of WIDTHS) {
     }
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     const file = path.join(OUT, `${name}-${width}.png`);
-    await page.screenshot({ path: file, fullPage: !name.startsWith("graph") && name !== "search" });
+    await page.screenshot({ path: file, fullPage: !name.startsWith("graph") && name !== "search" && !name.startsWith("ask-") });
     report.push({ name, width, ms, at: new URL(page.url()).pathname, overflow: m.sw > m.cw ? m.sw - m.cw : 0, problems, file });
     await page.close();
   }

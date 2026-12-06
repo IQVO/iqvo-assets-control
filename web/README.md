@@ -80,6 +80,25 @@ answer against the same file, so a view and the API can only disagree through a 
 
 Every screen keeps the selected snapshot in the URL (`?snapshot=`); the sidebar switches it.
 
+**Ask (any screen, `?ask=<type>:<id>`)** ([ADR 0015](../docs/adr/0015-architecture-explorer.md)): the sparkle
+"Ask" icon sits on every element: the header of every resource page (domains, systems, services, containers,
+messages, channels, flows, entities, owners, journeys), each row of the catalog lists (shown on row hover or
+keyboard focus, always on touch screens), the systems of a domain page, a journey's stage flows, the architecture
+graph's focus pill and "You are here" card, the search dialog's results (`ctrl`/`⌘` + `enter` asks about the
+active one) and the findings' subjects. It opens the Ask panel (`components/AskPanel.tsx`, a lazy chunk): a
+right-side drawer (a full-screen sheet up to 640 px; a modal dialog, focus kept inside, `Esc` closes, the URL keeps
+it, so it is linkable and survives a reload) that talks A2A from the browser to this registry's own agent
+(`<a2aBaseUrl>/iqvo-assets-control`, ADR 0014; no relay). It opens with the element's briefing
+(`explain_element`) and offers question chips per element type (`lib/ask.ts`: what breaks if it changes, how to
+integrate with it, as a picked consumer, how it is connected to a picked element, who produces and consumes it,
+similar elements, the agent tools that touch it) plus the briefing's own suggestions. The free-text box runs a
+catalog search (`search_catalog`) and says so: there is no language model. Answers render as linked content
+(`components/AskAnswers.tsx`: briefing, hop chain with direction and message pills, integration options, impact
+by distance, search hits, capability matches; raw JSON behind "Show data"; problems in plain language), and the
+Agent console renders the registry agent's answers with the same renderers. No icon and no panel when
+`a2aBaseUrl` is empty. The event-storming wall's stickies have no icon (an SVG wall, it would clutter): their
+resource pages do. Screenshots: [docs/images/architecture-explorer/](../docs/images/architecture-explorer/).
+
 ## Runtime config
 
 The SPA fetches `${BASE_URL}config.json` before it mounts and calls `${apiBaseUrl}/v1/...`:
@@ -126,7 +145,12 @@ graph (`lens=all`), a sample of message schemas, the snapshot history and the re
 The Agent console's mock agents (`src/mocks/agents.ts`) answer from `src/mocks/agents.json`: the snapshot's A2A
 skills, each agent's released card and this registry's live card, recorded with
 `API_URL=http://localhost:18081 A2A_URL=http://localhost:18093 node scripts/build-agent-fixtures.mjs` (cmd/api and
-cmd/a2a on the same database). An agent without a recorded card answers 404, as on Docker Compose.
+cmd/a2a on the same database). An agent without a recorded card answers 404, as on Docker Compose. The same script
+records the registry agent's answers to the Ask panel's questions for a few elements (system `product-master`,
+`checkout`, `inbound-receiving`, `pick-face-replenishment`, the event `ProductClassified`, domain `wms`: the
+briefing and every chip that needs no picker, plus a few picked traces, an integration with a consumer and the
+search "dock"), keyed by `lib/ask.ts` `questionKey`; the script imports `lib/ask.ts` (Node strips its types), so a
+chip and its recording carry the same arguments. Any other question answers "not recorded in the mock".
 
 ## Visual QA
 

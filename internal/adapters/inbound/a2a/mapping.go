@@ -89,7 +89,12 @@ type envelope struct {
 type skillDTO struct {
 	Capability *capability `json:"capability,omitempty"`
 	Impact     *impact     `json:"impact,omitempty"`
-	summary    string
+	// the explorer skills (ADR 0015) answer the REST read model of their read.
+	Briefing    *usecases.BriefingView    `json:"briefing,omitempty"`
+	Paths       *usecases.PathsView       `json:"paths,omitempty"`
+	Integration *usecases.IntegrationView `json:"integration,omitempty"`
+	Search      *searchResult             `json:"search,omitempty"`
+	summary     string
 }
 
 // Summary is the human-readable one-liner for the reply's text part.

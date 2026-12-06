@@ -630,6 +630,7 @@ func initializeScenario(sc *godog.ScenarioContext) {
 	moreSteps(sc, w)
 	registerMCPSteps(sc, w)
 	registerResourceSteps(sc, w)
+	registerExplorerSteps(sc, w)
 }
 
 func TestFeatures(t *testing.T) {

@@ -102,4 +102,5 @@ None. The service publishes and consumes no events in v1 (ADR 0001, no Kafka).
   `ListSnapshots`, `GetSnapshot`, `Diff`, `ListDomains`/`GetDomain`, `ListSystems`/`GetSystem`,
   `ListServices`/`GetService`, `ListMessages`/`GetMessage`, `ListChannels`/`GetChannel`,
   `ListFlows`/`GetFlow`, `ListJourneys`/`GetJourney`, `ListEntities`/`GetEntity`, `ListOwners`/`GetOwner`, `Resources`,
-  `Graph`, `ContextMap`, `Impact`, `ListFindings`, `Search`.
+  `Graph`, `ContextMap`, `Impact`, `ListFindings`, `Search`, and the architecture explorer (ADR 0015) `Briefing`,
+  `Paths`, `IntegrationOptions` (`internal/domain/fleet/briefing.go`, `paths.go`, `integration.go`).

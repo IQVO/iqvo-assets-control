@@ -18,6 +18,7 @@ import { IconExternal } from "./Icons";
 import { codeRuns, splitDescription } from "../lib/description";
 import { ResourcesTable } from "./ResourcesTable";
 import { RefChips, SLink, TypeBadge } from "./ui";
+import { AskButton } from "./AskButton";
 
 const EmbeddedGraph = lazy(() => import("./EmbeddedGraph"));
 
@@ -156,6 +157,7 @@ export function ResourcePage({
             <span className="chip chip--mono">v{version}</span>
           ) : null}
           {kind}
+          <AskButton r={{ type, id, name }} label="Ask" className="rhead__ask" />
         </div>
         {(owners?.length || badges?.length) ? (
           <div className="rhead__meta">

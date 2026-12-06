@@ -32,14 +32,15 @@ func TestCardShape(t *testing.T) {
 	}
 }
 
-// TestCardSkillsAreCuratedReadOnlyAndTruthful: at most two goal-shaped skills, each an L1 read, and
-// every advertised example parses under the SAME strict decoder the executor uses, names its own skill
-// and carries arguments that skill accepts.
+// TestCardSkillsAreCuratedReadOnlyAndTruthful: exactly the six goal-shaped skills (ADR 0010, 0015), each an
+// L1 read, and every advertised example parses under the SAME strict decoder the executor uses, names its
+// own skill and carries arguments that skill accepts.
 func TestCardSkillsAreCuratedReadOnlyAndTruthful(t *testing.T) {
 	card := Card(Config{AgentURL: testAgentURL, Version: "1.0.0"})
-	want := map[string]bool{skillFindCapability: true, skillAssessChangeImpact: true}
+	want := map[string]bool{skillFindCapability: true, skillAssessChangeImpact: true, skillExplainElement: true,
+		skillTraceConnection: true, skillPlanIntegration: true, skillSearchCatalog: true}
 	if len(card.Skills) != len(want) {
-		t.Fatalf("card has %d skills, want exactly %d (curated, goal-shaped, at most two)", len(card.Skills), len(want))
+		t.Fatalf("card has %d skills, want exactly %d (curated, goal-shaped)", len(card.Skills), len(want))
 	}
 	for i := range card.Skills {
 		if !want[card.Skills[i].ID] {
@@ -91,10 +92,51 @@ func assertArgsAccepted(t *testing.T, skill string, raw json.RawMessage) {
 		if err = decodeStrict(raw, &args); err == nil && strings.TrimSpace(args.Target) == "" {
 			err = errBlankExampleArgument
 		}
+	default:
+		err = explorerArgsAccepted(skill, raw)
 	}
 	if err != nil {
 		t.Errorf("skill %q example arguments are rejected by its own contract: %v", skill, err)
 	}
+}
+
+// explorerArgsAccepted decodes an explorer skill's example arguments under its own contract.
+func explorerArgsAccepted(skill string, raw json.RawMessage) error {
+	var required []string
+	switch skill {
+	case skillExplainElement:
+		var args explainElementArgs
+		if err := decodeStrict(raw, &args); err != nil {
+			return err
+		}
+		required = []string{args.Target}
+	case skillTraceConnection:
+		var args traceConnectionArgs
+		if err := decodeStrict(raw, &args); err != nil {
+			return err
+		}
+		required = []string{args.From, args.To}
+	case skillPlanIntegration:
+		var args planIntegrationArgs
+		if err := decodeStrict(raw, &args); err != nil {
+			return err
+		}
+		required = []string{args.Provider}
+	case skillSearchCatalog:
+		var args searchCatalogArgs
+		if err := decodeStrict(raw, &args); err != nil {
+			return err
+		}
+		required = []string{args.Q}
+	default:
+		return blankExample("no contract for skill " + skill)
+	}
+	for _, v := range required {
+		if strings.TrimSpace(v) == "" {
+			return errBlankExampleArgument
+		}
+	}
+	return nil
 }
 
 type blankExample string
@@ -144,7 +186,7 @@ func TestCardSerializable(t *testing.T) {
 	if err := json.Unmarshal(raw, &back); err != nil {
 		t.Fatalf("card JSON does not round-trip: %v", err)
 	}
-	if back.Name != "iqvo-assets-control" || len(back.Skills) != 2 {
+	if back.Name != "iqvo-assets-control" || len(back.Skills) != 6 {
 		t.Errorf("round-tripped card = %q with %d skills", back.Name, len(back.Skills))
 	}
 }

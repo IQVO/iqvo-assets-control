@@ -7,12 +7,14 @@ import { connect, failureText, fetchCard, getTask, send, type Answer, type Reach
 import { useApi } from "../api/hooks";
 import { useSpecJSON, useSpecList } from "../api/specs";
 import type { AgentSurfaceList, AuthorityLevel } from "../api/types";
+import { SkillDataView } from "../components/AskAnswers";
 import { Async, DomainChip, Empty, Loading, PageHeader, RefLink, SLink } from "../components/ui";
 import { config } from "../config";
 import {
   AUTHORITY_TITLE, SELF_AGENT, advertisedUrl, agentUrl, authorityOfDraft, cardDrift, draftFor, groupAgents, isTerminal, mergeSkills, needsConfirmation,
   parseDraft, selfEntry, skillsOfCard, stateLabel, type AgentEntry, type CardJson, type Draft, type ShownPart, type SkillView,
 } from "../lib/agents";
+import { skillDataOf } from "../lib/ask";
 import "../styles/agents.css";
 
 const EYEBROW = "Agents";
@@ -178,8 +180,15 @@ type Turn = { id: string; draft: Draft; skill?: string; level: AuthorityLevel; a
 function PartView({ p }: { p: ShownPart }) {
   if (p.kind === "text") return <p className="turn__text">{p.text}</p>;
   if (p.kind === "file") return <p className="turn__text">File {p.url ? <a href={p.url}>{p.name}</a> : p.name}{p.mediaType ? ` (${p.mediaType})` : ""}</p>;
+  // the registry agent's answers (ADR 0015) read like the Ask panel's; the JSON stays one click away
+  const rich = p.problem ? undefined : skillDataOf(p.value);
   return (
     <>
+      {rich && (
+        <div className="turn__rich">
+          <SkillDataView d={rich} />
+        </div>
+      )}
       {p.problem && (
         <div className="turn__problem" role="note">
           <strong>{p.problem.title}</strong>
@@ -187,7 +196,7 @@ function PartView({ p }: { p: ShownPart }) {
           {p.problem.detail && <p>{p.problem.detail}</p>}
         </div>
       )}
-      <details className="turn__data" open={!p.problem}>
+      <details className="turn__data" open={!p.problem && !rich}>
         <summary>Data part (JSON)</summary>
         <pre className="jsonblock">{JSON.stringify(p.value, null, 2)}</pre>
       </details>

@@ -2,16 +2,7 @@
    heavier for levels that change state, a dashed outline for an undeclared level. */
 
 /* ---------- authority + reachability tags ---------- */
-.auth {
-  display: inline-flex; align-items: center; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 650;
-  letter-spacing: 0.02em; white-space: nowrap; border: 1px solid transparent; line-height: 1.5;
-}
-.auth--L1 { background: color-mix(in srgb, var(--mint) 22%, var(--white)); color: var(--deep); border-color: color-mix(in srgb, var(--mint) 60%, var(--white)); }
-.auth--L2 { background: color-mix(in srgb, var(--blue-hi) 18%, var(--white)); color: var(--navy); border-color: color-mix(in srgb, var(--blue-hi) 55%, var(--white)); }
-.auth--L3 { background: var(--navy); color: #fff; }
-.auth--L4 { background: var(--ink); color: #fff; }
-.auth--unknown { background: var(--white); color: var(--ink); border: 1px dashed var(--ink); }
-
+/* the .auth tags live in ask.css (shared with the Ask panel's answers) */
 .reach { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--muted); }
 .reach::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
 .reach--ok { color: var(--deep); }
@@ -108,3 +99,4 @@
    of the thread may shrink, and the <pre> scrolls instead. */
 .convo > *, .convo__thread > *, .turns > *, .turn > *, .turn__you > *, .turn__agent > *, .turn__artifact > * { min-width: 0; }
 .turn__data { max-width: 100%; }
+.turn__rich { padding: 0.75rem 0.85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--white); min-width: 0; }

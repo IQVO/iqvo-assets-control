@@ -5,6 +5,7 @@ import type { Channel, ChannelList, Entity, EntityList, Owner, OwnerList } from 
 import { ResourcePage } from "../components/ResourcePage";
 import { Async, DomainChip, Num, PageHeader, Pager, RefChips, RefLink, usePaged } from "../components/ui";
 import { useUrlFilter } from "./Systems";
+import { AskButton } from "../components/AskButton";
 
 // ---------- channels ----------
 export function ChannelsIndex() {
@@ -53,6 +54,7 @@ export function ChannelsIndex() {
                       <tr key={x.id}>
                         <td>
                           <RefLink r={{ type: "channel", id: x.id, name: x.address }} mono />
+                          <AskButton r={{ type: "channel", id: x.id, name: x.address }} className="askbtn--row" />
                           <span className="sub mono">{x.id}</span>
                         </td>
                         <td className="hide-sm">{x.owner ? <RefLink r={x.owner} /> : <span className="zero">—</span>}</td>
@@ -162,6 +164,7 @@ export function EntitiesIndex() {
                       <tr key={x.id}>
                         <td>
                           <RefLink r={{ type: "entity", id: x.id, name: x.name }} />
+                          <AskButton r={{ type: "entity", id: x.id, name: x.name }} className="askbtn--row" />
                           <span className="sub mono">{x.id}</span>
                         </td>
                         <td>
@@ -222,6 +225,7 @@ function OwnerCard({ o }: { o: Owner }) {
     <article className="card ocard">
       <h2>
         <RefLink r={{ type: o.type, id: o.id, name: o.name }} />
+        <AskButton r={{ type: o.type, id: o.id, name: o.name }} />
       </h2>
       <p className="muted">
         {o.type === "team" ? "Team" : "User"}

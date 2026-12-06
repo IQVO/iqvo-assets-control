@@ -5,8 +5,10 @@
 import { http, HttpResponse } from "msw";
 import type { AgentSurface } from "../api/types";
 import type { CardJson } from "../lib/agents";
+import { questionKey } from "../lib/ask";
 
-export type AgentFixtures = { surfaces: { snapshot: unknown; items: AgentSurface[] }; cards: Record<string, CardJson>; self: CardJson };
+/** `answers`: the registry agent's recorded answers (wire parts), keyed by lib/ask.ts questionKey(skill, arguments). */
+export type AgentFixtures = { surfaces: { snapshot: unknown; items: AgentSurface[] }; cards: Record<string, CardJson>; self: CardJson; answers?: Record<string, Record<string, unknown>[]> };
 
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: { message?: { contextId?: string; parts?: Record<string, unknown>[] } } };
 
@@ -51,6 +53,15 @@ export function agentHandlers(fx: AgentFixtures, a2aBase: string) {
       } else if (!known.has(req.skill)) {
         const problem = { type: "https://errors.iqvo.dev/unknown-skill", title: "Unknown skill", status: 400, detail: `${req.skill} is not a skill of ${card.name}` };
         parts.push({ data: { skill: req.skill, problem } }, { text: `${problem.title} (400): ${problem.detail}` });
+      } else if (card === fx.self) {
+        // the registry's own agent answers what was recorded from the real one (ADR 0015), else says so
+        const { snapshot: _snapshot, ...args } = (req.arguments ?? {}) as Record<string, unknown>;
+        const recorded = fx.answers?.[questionKey(req.skill, args)];
+        if (recorded) parts.push(...recorded);
+        else {
+          const problem = { type: "https://errors.iqvo.dev/not-recorded", title: "Not recorded in the mock", status: 404, detail: `no recorded answer of ${req.skill} for ${JSON.stringify(args)}` };
+          parts.push({ data: { skill: req.skill, problem } }, { text: `${problem.title}: ${problem.detail}` });
+        }
       } else {
         parts.push({ data: { skill: req.skill, data: { mock: true, agent: card.name, arguments: req.arguments ?? {} } } }, { text: `Mock answer from ${card.name} to ${req.skill}.` });
       }

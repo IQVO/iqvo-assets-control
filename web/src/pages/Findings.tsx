@@ -4,6 +4,7 @@ import type { Finding, FindingList } from "../api/types";
 import { Async, Empty, PageHeader, Pager, RefLink, SevBadge, TypeBadge, usePaged } from "../components/ui";
 import { evidenceUrl, shortSha } from "../lib/format";
 import { useUrlFilter } from "./Systems";
+import { AskButton } from "../components/AskButton";
 
 const SEV_ORDER: Record<Finding["severity"], number> = { error: 0, warning: 1, info: 2 };
 
@@ -72,6 +73,7 @@ export default function Findings() {
                         <span className="mono finding__code">{x.code}</span>
                         <TypeBadge type={x.subject.type} />
                         <RefLink r={x.subject} />
+                        <AskButton r={x.subject} className="askbtn--row" />
                         {x.system && x.system.id !== x.subject.id && (
                           <span className="muted">
                             in <RefLink r={x.system} />

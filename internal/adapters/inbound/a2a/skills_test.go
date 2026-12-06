@@ -14,10 +14,12 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
 
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
+	"github.com/IQVO/iqvo-assets-control/internal/domain/fleet"
 )
 
-// ADR 0010 (AC-A1): the read-only agent of the registry. Two goal-shaped skills, find_capability and
-// assess_change_impact, both L1, over the same use cases REST and MCP read through.
+// ADR 0010 (AC-A1): the read-only agent of the registry. Goal-shaped skills, find_capability and
+// assess_change_impact (plus the explorer skills of ADR 0015, explore_test.go), all L1, over the same use
+// cases REST and MCP read through.
 
 func TestFindCapabilityAnswersWhichAgentAtWhatAuthority(t *testing.T) {
 	w := newWire(t, Deps{Reads: newReads(t)})
@@ -185,12 +187,30 @@ func (f failingReads) Impact(context.Context, string, string, int) (usecases.Imp
 	return usecases.ImpactView{}, f.err
 }
 
+func (f failingReads) Briefing(context.Context, string, string, string) (usecases.BriefingView, error) {
+	return usecases.BriefingView{}, f.err
+}
+
+func (f failingReads) Paths(context.Context, string, string, string, int) (usecases.PathsView, error) {
+	return usecases.PathsView{}, f.err
+}
+
+func (f failingReads) IntegrationOptions(context.Context, string, string, string) (usecases.IntegrationView, error) {
+	return usecases.IntegrationView{}, f.err
+}
+
+func (f failingReads) Search(context.Context, string, string) (usecases.List[fleet.SearchHit], error) {
+	return usecases.List[fleet.SearchHit]{}, f.err
+}
+
 func TestAnInfrastructureErrorIsAnInternalErrorWithoutItsText(t *testing.T) {
 	w := newWire(t, Deps{Reads: failingReads{errors.New("dial tcp 10.0.0.7:5432: password=hunter2")}})
 	for _, skill := range []struct {
 		id   string
 		args map[string]any
-	}{{skillFindCapability, map[string]any{"q": "plan"}}, {skillAssessChangeImpact, map[string]any{"target": "system:x"}}} {
+	}{{skillFindCapability, map[string]any{"q": "plan"}}, {skillAssessChangeImpact, map[string]any{"target": "system:x"}},
+		{skillExplainElement, map[string]any{"target": "system:x"}}, {skillTraceConnection, map[string]any{"from": "system:x", "to": "system:y"}},
+		{skillPlanIntegration, map[string]any{"provider": "x"}}, {skillSearchCatalog, map[string]any{"q": "x"}}} {
 		env, text := w.skill(t, skill.id, skill.args)
 		wantProblem(t, env, 500, "internal-error")
 		if strings.Contains(text, "hunter2") || strings.Contains(env.Problem.Detail, "hunter2") || strings.Contains(env.Problem.Detail, "5432") {

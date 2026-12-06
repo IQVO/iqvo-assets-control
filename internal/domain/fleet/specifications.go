@@ -217,6 +217,51 @@ func (sp *specs) documents() []SpecificationDocument {
 	return out
 }
 
+// linkMessageSpecs resolves every message's specification hint to the document the snapshot
+// lists for its system, so a message page can link the contract it was read from. A hint no
+// listed document matches (a system with no stored document of the kind) is kept as read.
+func (b *builder) linkMessageSpecs() {
+	for _, m := range b.messages {
+		if m.Spec == nil {
+			continue
+		}
+		if ref := b.specRefFor(m); ref != nil {
+			m.Spec.Path, m.Spec.Source, m.Spec.Repository = ref.Path, ref.Source, ref.Repository
+		}
+	}
+}
+
+// specRefFor picks the listed document of the message's system and kind that best matches the
+// message's hint: the exact path first, then a document of the same name, preferring the
+// bundle's declared (and SHA256SUMS-verified) document over the ecosystem copy.
+func (b *builder) specRefFor(m *Message) *SpecificationRef {
+	var best *SpecificationRef
+	bestScore := -1
+	for i := range b.specs.refs {
+		r := &b.specs.refs[i]
+		if r.System != m.System.ID || r.Kind != m.Spec.Kind {
+			continue
+		}
+		score := 0
+		if m.Spec.Path != "" && r.Path == m.Spec.Path {
+			score += 8
+		}
+		if m.Spec.Path != "" && path.Base(r.Path) == path.Base(m.Spec.Path) {
+			score += 4
+		}
+		if r.Source == SourceBundle {
+			score += 2
+		}
+		if r.Source == m.Spec.Source {
+			score++
+		}
+		if score > bestScore {
+			best, bestScore = r, score
+		}
+	}
+	return best
+}
+
 func integrity(sums map[string]string, hasSums bool, rel, digest string) string {
 	want, listed := sums[rel]
 	switch {

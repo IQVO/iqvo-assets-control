@@ -63,6 +63,7 @@ func Build(l *landscape.Landscape, in landscape.Inputs) Model {
 	b.relateLandscape()
 	b.buildFlows()
 	b.buildSpecifications()
+	b.linkMessageSpecs()
 	m := b.model()
 	m.Specifications, m.Documents = b.specs.refs, b.specs.documents()
 	m.Findings = b.findings(&m)
