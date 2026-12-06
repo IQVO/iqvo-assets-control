@@ -15,6 +15,7 @@ import { CONTAINER_KIND_LABEL, evidenceUrl, RUNTIME_LABEL } from "../lib/format"
 import { containersGraphPath } from "../lib/paths";
 import { interfacesOf } from "./Services";
 import { DomainSelect, useUrlFilter } from "./Systems";
+import { AskButton } from "../components/AskButton";
 
 export function ContainersIndex() {
   const f = useUrlFilter(["q", "domain", "kind", "system", "service"]);
@@ -74,6 +75,7 @@ export function ContainersIndex() {
                       <tr key={x.id}>
                         <td>
                           <SLink to={`/containers/${seg(x.id)}`}>{x.name}</SLink>
+                          <AskButton r={{ type: "container", id: x.id, name: x.name }} className="askbtn--row" />
                           {x.name !== x.id && <span className="sub mono">{x.id}</span>}
                         </td>
                         <td>

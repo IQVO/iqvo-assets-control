@@ -7,6 +7,7 @@ import { Async, DomainChip, Empty, Num, PageHeader, Pager, RefChips, RefLink, SL
 import { shortType, typeLabel } from "../lib/format";
 import { refPath } from "../lib/paths";
 import { DomainSelect, useUrlFilter } from "./Systems";
+import { AskButton } from "../components/AskButton";
 
 const SUB: Record<MessageKind, string> = {
   event: "Immutable facts: CloudEvents types published on Kafka channels. The id is the CloudEvents type.",
@@ -59,6 +60,7 @@ export function MessagesIndex({ kind }: { kind: MessageKind }) {
                         <tr key={x.id}>
                           <td>
                             <RefLink r={{ type: x.kind, id: x.id, name: x.name }} />
+                            <AskButton r={{ type: x.kind, id: x.id, name: x.name }} className="askbtn--row" />
                             {x.catalogKind && x.catalogKind !== x.kind && <span className="chip chip--note" title={`The catalog files it as a ${x.catalogKind}`}>catalog: {x.catalogKind}</span>}
                             <span className="sub mono">{kind === "event" ? shortType(x.id) : x.id}</span>
                           </td>

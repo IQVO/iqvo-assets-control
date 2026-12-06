@@ -22,6 +22,7 @@ import { apiParams, CAPS, FILTER_TYPES, LENS_LAYERS, LENSES, PROVENANCES, readVi
 import { containerStyle, EDGE_STYLE, nodeStyle } from "../lib/graphTheme";
 import { impactPath, refPath } from "../lib/paths";
 import "../styles/graph.css";
+import { AskButton } from "../components/AskButton";
 
 const toggle = <T extends string>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 
@@ -339,6 +340,7 @@ export default function GraphPage() {
                 <span className="focuspill__type">
                   {typeLabel(focusRef?.type ?? v.focus.split(":")[0])} · {lens.label}
                 </span>
+                {focusRef && <AskButton r={focusRef} className="askbtn--dark" />}
                 <button type="button" className="iconbtn iconbtn--sm" onClick={() => set({ focus: undefined, depth: 1, rest: "hide" })}>
                   <IconClose label="Clear focus" />
                 </button>
@@ -426,6 +428,7 @@ export default function GraphPage() {
                   Open page
                 </SLink>
               )}
+              <AskButton r={focusRef} label="Ask" className="askbtn--dark" />
               {focusRef.type === "service" && v.lens === "services" && !v.cx.includes(ALL) && (
                 <button type="button" className="btn btn--dark btn--sm" aria-pressed={v.cx.includes(focusRef.id)} onClick={() => toggleCx(focusRef.id)}>
                   {v.cx.includes(focusRef.id) ? "Hide containers" : "Show containers"}

@@ -9,6 +9,7 @@ import { Async, Num, PageHeader, Pager, RefChips, RefLink, Seg, SLink, TypeBadge
 import { actorLabel, advance, back, GROUP_OPTIONS, groupCount, groupSteps, nextOf, ordered, owningIndex, roots, startWalk, type GroupBy, type Walk } from "../lib/flow";
 import { refPath } from "../lib/paths";
 import { DomainSelect, useUrlFilter } from "./Systems";
+import { AskButton } from "../components/AskButton";
 
 const FlowDiagram = lazy(() => import("../components/FlowDiagram").then((m) => ({ default: m.FlowDiagram })));
 
@@ -55,6 +56,7 @@ export function FlowsIndex() {
                       <tr key={x.id}>
                         <td>
                           <RefLink r={{ type: "flow", id: x.id, name: x.name }} />
+                          <AskButton r={{ type: "flow", id: x.id, name: x.name }} className="askbtn--row" />
                           <span className="sub">
                             {x.source} · {x.domains.map((d) => d.name).join(", ")}
                           </span>
