@@ -48,8 +48,9 @@ func (d Deps) registerExploreTools(server *mcp.Server) {
 		Meta:        authorityMeta(authorityL1)}, d.getBriefing)
 	addTool(server, &mcp.Tool{Name: "find_path",
 		Description: "Find how two elements are connected: both ends resolve to their systems (a message to the system that owns " +
-			"it, a channel to its owner) and a breadth-first search over the system dependency graph (read undirected) answers up " +
-			"to 3 shortest paths of at most max_hops hops, each hop with its direction (depends-on or depended-on-by), technologies " +
+			"it, a channel to its owner) and up to 3 shortest paths of at most max_hops hops are answered: dependency chains first " +
+			"(kind dependency: from depends on ... on to, or the reverse), and only when none exists paths through shared neighbours " +
+			"with mixed directions (kind related); each hop with its direction (depends-on or depended-on-by), technologies " +
 			"and the messages it carries, plus a one-paragraph summary. A domain, owner, flow or journey cannot be traced " +
 			"(invalid-parameter). Read-only.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: &closedWorld},

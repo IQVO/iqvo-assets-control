@@ -663,7 +663,7 @@ export interface paths {
         };
         /**
          * Find how two resources are connected
-         * @description How `from` is connected to `to` (ADR 0015): both ends resolve to their systems (a message to the system that owns it, a channel to its owner), and a breadth-first search over the system dependency graph, read undirected, answers up to 3 shortest paths of at most `maxHops` hops in a deterministic order. Every hop states its direction (`depends-on`: from depends on to; `depended-on-by`: to depends on from), its technologies and the messages it carries. A domain, owner, flow, journey, entity or agent surface cannot be traced (invalid-parameter).
+         * @description How `from` is connected to `to` (ADR 0015): both ends resolve to their systems (a message to the system that owns it, a channel to its owner), and up to 3 shortest paths of at most `maxHops` hops are answered in a deterministic order: dependency chains first (from depends on ... depends on to, or the reverse; `kind: dependency`), and only when none exists paths over the undirected dependency graph (shared neighbours, mixed directions; `kind: related`). Every hop states its direction (`depends-on`: from depends on to; `depended-on-by`: to depends on from), its technologies and the messages it carries. A domain, owner, flow, journey, entity or agent surface cannot be traced (invalid-parameter).
          */
         get: operations["findConnectionPaths"];
         put?: never;
@@ -1984,6 +1984,11 @@ export interface components {
             messages: components["schemas"]["DependencyMessage"][];
         };
         ConnectionPath: {
+            /**
+             * @description `dependency`: a dependency chain, every hop pointing the same way (from depends on ... on to, or to depends on ... on from). `related`: a path through shared neighbours with mixed directions, answered only when no dependency chain exists within `maxHops`.
+             * @enum {string}
+             */
+            kind: "dependency" | "related";
             length: number;
             hops: components["schemas"]["PathHop"][];
         };

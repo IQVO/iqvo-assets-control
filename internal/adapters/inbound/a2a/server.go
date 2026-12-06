@@ -141,9 +141,10 @@ func explorerSkills() []a2a.AgentSkill {
 			ID:   skillTraceConnection,
 			Name: "Trace how two elements are connected",
 			Description: "Read: how from is connected to to (each <type>:<id> of a system, service, container, message or channel): both " +
-				"resolve to their systems and up to 3 shortest paths over the system dependency graph (at most maxHops hops, 1 to 6, " +
-				"default 4) are answered hop by hop, each with its direction (depends-on or depended-on-by), technologies and the " +
-				"messages it carries, plus a summary.",
+				"resolve to their systems and up to 3 shortest paths (at most maxHops hops, 1 to 6, default 4) are answered hop by hop: " +
+				"dependency chains first (kind dependency), paths through shared neighbours with mixed directions only when no chain " +
+				"exists (kind related); each hop with its direction (depends-on or depended-on-by), technologies and the messages " +
+				"it carries, plus a summary.",
 			Tags:       []string{"registry", "paths", "explore", "read", "authority:L1"},
 			InputModes: []string{contentTypeJSON},
 			Examples:   []string{`{"skill":"trace_connection","arguments":{"from":"system:checkout","to":"system:product-master"}}`},

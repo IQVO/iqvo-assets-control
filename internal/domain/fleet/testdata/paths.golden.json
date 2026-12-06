@@ -23,6 +23,7 @@
   "direct": false,
   "paths": [
     {
+      "kind": "related",
       "length": 3,
       "hops": [
         {
@@ -114,5 +115,5 @@
       ]
     }
   ],
-  "summary": "WaveReleased belongs to Wes Work Planning. Gamma reaches Wes Work Planning in 3 hops: Gamma depends on Alpha over event; Alpha is depended on by Beta Service over event, mcp and rest; Beta Service depends on Wes Work Planning over event."
+  "summary": "WaveReleased belongs to Wes Work Planning. No dependency chain links Gamma and Wes Work Planning within 4 hops; they are related through Alpha and Beta Service (mixed directions): Gamma depends on Alpha over event; Alpha is depended on by Beta Service over event, mcp and rest; Beta Service depends on Wes Work Planning over event."
 }

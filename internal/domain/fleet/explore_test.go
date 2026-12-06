@@ -132,21 +132,24 @@ func paths(t *testing.T, ix *Index, from, to string, maxHops int) ConnectionPath
 
 func TestPathsDirect(t *testing.T) {
 	p := paths(t, index(t), "system:beta", "system:alpha", 0)
-	if !p.Connected || !p.Direct || len(p.Paths) != 1 || p.Paths[0].Hops[0].Direction != HopDependsOn {
+	if !p.Connected || !p.Direct || len(p.Paths) != 1 || p.Paths[0].Hops[0].Direction != HopDependsOn || p.Paths[0].Kind != PathDependency {
 		t.Fatalf("paths = %+v", p)
 	}
 	if !strings.HasPrefix(p.Summary, "Beta Service depends on Alpha directly over event, mcp and rest") {
 		t.Fatalf("summary = %q", p.Summary)
 	}
 	back := paths(t, index(t), "system:alpha", "system:beta", 0)
-	if back.Paths[0].Hops[0].Direction != HopDependedOnBy || back.Paths[0].Hops[0].MessageCount == 0 {
+	if back.Paths[0].Hops[0].Direction != HopDependedOnBy || back.Paths[0].Hops[0].MessageCount == 0 || back.Paths[0].Kind != PathDependency {
 		t.Fatalf("reverse = %+v", back.Paths[0].Hops[0])
 	}
 }
 
-func TestPathsTransitive(t *testing.T) {
+// gamma and wes-work-planning share no dependency chain (gamma -> alpha <- beta -> wes-work-planning): the
+// answer falls back to the undirected graph and says they are only related.
+func TestPathsRelatedWhenNoChainExists(t *testing.T) {
 	p := paths(t, index(t), "system:gamma", "event:"+tWave, 0)
-	if !p.Connected || p.Direct || p.ToSystem.ID != "wes-work-planning" || len(p.Paths) != 1 || p.Paths[0].Length != 3 {
+	if !p.Connected || p.Direct || p.ToSystem.ID != "wes-work-planning" || len(p.Paths) != 1 || p.Paths[0].Length != 3 ||
+		p.Paths[0].Kind != PathRelated {
 		t.Fatalf("paths = %+v", p)
 	}
 	hops := []string{}
@@ -156,7 +159,8 @@ func TestPathsTransitive(t *testing.T) {
 	if strings.Join(hops, " ") != "gamma>depends-on>alpha alpha>depended-on-by>beta beta>depends-on>wes-work-planning" {
 		t.Fatalf("hops = %v", hops)
 	}
-	contains(t, p.Summary, "WaveReleased belongs to Wes Work Planning", "Gamma reaches Wes Work Planning in 3 hops")
+	contains(t, p.Summary, "WaveReleased belongs to Wes Work Planning",
+		"No dependency chain links Gamma and Wes Work Planning within 4 hops; they are related through Alpha and Beta Service")
 	golden(t, "paths", p)
 }
 
@@ -187,6 +191,32 @@ func TestPathEndErrors(t *testing.T) {
 	}
 	if _, _, err := ix.PathEnd(TypeSystem, "nope"); !errors.Is(err, ErrUnknownTarget) {
 		t.Fatalf("nope: %v", err)
+	}
+}
+
+// A dependency chain wins over a shorter related path, and a chain against the asked direction is read
+// back from the from side.
+func TestDependencyChainsComeFirst(t *testing.T) {
+	m := &Model{Systems: []System{
+		{ID: "a", Name: "A", DependsOn: []SystemRelationship{{System: Ref{Type: TypeSystem, ID: "b"}}, {System: Ref{Type: TypeSystem, ID: "x"}}}},
+		{ID: "b", Name: "B", DependsOn: []SystemRelationship{{System: Ref{Type: TypeSystem, ID: "c"}}}},
+		{ID: "c", Name: "C", DependsOn: []SystemRelationship{{System: Ref{Type: TypeSystem, ID: "z"}}}},
+		{ID: "x", Name: "X"}, {ID: "z", Name: "Z", DependsOn: []SystemRelationship{{System: Ref{Type: TypeSystem, ID: "x"}}}}}}
+	ix := NewIndex(m)
+	ref := func(id string) Ref { return ix.systems[id].ref() }
+	p := ix.PathsBetween(ref("a"), ref("a"), ref("z"), ref("z"), 4)
+	if len(p.Paths) != 1 || p.Paths[0].Kind != PathDependency || p.Paths[0].Length != 3 {
+		t.Fatalf("a -> z = %+v", p.Paths)
+	}
+	contains(t, p.Summary, "A dependency chain of 3 hops links A and Z: A depends on B")
+	back := ix.PathsBetween(ref("z"), ref("z"), ref("a"), ref("a"), 4)
+	if len(back.Paths) != 1 || back.Paths[0].Kind != PathDependency || back.Paths[0].Hops[0].From.ID != "z" ||
+		back.Paths[0].Hops[0].Direction != HopDependedOnBy {
+		t.Fatalf("z -> a = %+v", back.Paths)
+	}
+	// the related path a - x - z is shorter, but it is answered only where no chain fits
+	if short := ix.PathsBetween(ref("a"), ref("a"), ref("z"), ref("z"), 2); len(short.Paths) != 1 || short.Paths[0].Kind != PathRelated {
+		t.Fatalf("within 2 hops = %+v", short.Paths)
 	}
 }
 

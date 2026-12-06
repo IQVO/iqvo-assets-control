@@ -66,10 +66,15 @@ in one call.
      per severity, the five most severe), the flows (first ten) and journeys it appears in, the specification kinds of
      its system, and follow-up suggestions as A2A skill calls with their arguments.
    - **Connection paths**: both ends resolve to their systems (a message to the system that owns it, a channel to its
-     owner; a domain, owner, flow, journey, entity or agent surface is `invalid-parameter`), then a breadth-first
-     search over the system dependency graph, read undirected for reachability, returns up to three shortest paths of
-     at most `maxHops` (1..6, default 4) hops in id order. Each hop states its direction (`depends-on`,
-     `depended-on-by`), technologies and up to five messages it carries.
+     owner; a domain, owner, flow, journey, entity or agent surface is `invalid-parameter`). A breadth-first search
+     first looks for **dependency chains** (`kind: dependency`): from depends on ... depends on to, or to depends on
+     ... depends on from (read back from the from side); the shorter direction wins. Only when no chain exists within
+     `maxHops` (1..6, default 4) does it fall back to the dependency graph read undirected (`kind: related`: shared
+     neighbours, mixed directions), and the summary says so ("No dependency chain links Checkout and Product Master
+     within 6 hops; they are related through ..."). An undirected-only search answered chains such as "Checkout
+     depends on Customer Ordering; Customer Ordering is depended on by Customer Returns; ..." as if they were a
+     dependency, which misleads an architect. Up to three shortest paths, in id order; each hop states its direction
+     (`depends-on`, `depended-on-by`), technologies and up to five messages it carries.
    - **Integration options**: the provider's events (most consumed first), its commands and queries over rest, mcp or
      a2a (queries first), its MCP tools and A2A skills with their authority, fixed recommendations, and with a
      `consumer` what that system already uses of the provider.

@@ -21,6 +21,10 @@ Feature: The architecture explorer (ADR 0015)
     Then "system:pick-face-replenishment" reaches "system:product-master" in 2 hops through "slotting-optimization"
     And the first hop from "system:product-master" to "system:slotting-optimization" is "depended-on-by"
     And "system:pick-face-replenishment" does not reach "system:product-master" within 1 hop
+    And the paths from "system:pick-face-replenishment" to "system:product-master" are of kind "dependency"
+
+  Scenario: systems with no dependency chain between them are only related, and the answer says so
+    Then the paths from "system:warehouse-planning" to "system:slotting-optimization" are of kind "related"
 
   Scenario: the integration options of a system name what a consumer already uses
     Then integrating "slotting-optimization" with "product-master" is already done over "event"

@@ -36,7 +36,7 @@ func TestTraceConnectionAnswersThePath(t *testing.T) {
 	if env.Problem != nil || p == nil || !p.Connected || p.Direct || len(p.Paths) == 0 || p.Paths[0].Length != 2 {
 		t.Fatalf("envelope = %+v", env)
 	}
-	if text != p.Summary || !strings.Contains(text, "in 2 hops") {
+	if text != p.Summary || !strings.Contains(text, "A dependency chain of 2 hops") {
 		t.Fatalf("summary = %q", text)
 	}
 }

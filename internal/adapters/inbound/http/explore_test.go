@@ -46,7 +46,8 @@ func TestConnectionPaths(t *testing.T) {
 	var p struct {
 		Connected, Direct bool
 		Paths             []struct {
-			Length int `json:"length"`
+			Kind   string `json:"kind"`
+			Length int    `json:"length"`
 			Hops   []struct {
 				From, To  map[string]any
 				Direction string
@@ -55,7 +56,8 @@ func TestConnectionPaths(t *testing.T) {
 		Summary string `json:"summary"`
 	}
 	a.call(http.MethodGet, "/v1/paths?from=system:pick-face-replenishment&to=system:product-master", nil, nil, http.StatusOK, &p)
-	if !p.Connected || p.Direct || len(p.Paths) == 0 || p.Paths[0].Length != 2 || p.Summary == "" {
+	if !p.Connected || p.Direct || len(p.Paths) == 0 || p.Paths[0].Length != 2 || p.Paths[0].Kind != "dependency" ||
+		!strings.Contains(p.Summary, "A dependency chain of 2 hops") {
 		t.Fatalf("paths = %+v", p)
 	}
 	if h := p.Paths[0].Hops[1]; h.To["id"] != "product-master" || h.Direction != "depends-on" {

@@ -226,7 +226,7 @@ with `{skill, data | problem}` plus a one-line text summary. Every answer is com
 | `find_capability` | `q`, `kind?`, `maxAuthority?`, `limit?`, `snapshot?` | `FindCapability`: which MCP tool or A2A skill can do it, at what declared authority, behind which address |
 | `assess_change_impact` | `target` (`<type>:<id>`), `depth?`, `snapshot?` | `Impact`: the dependents of a target, with distance and proof |
 | `explain_element` | `target` (`<type>:<id>`), `snapshot?` | `Briefing`: what the element is and how it fits (summary, facts, upstream, downstream, impact, findings, flows, suggested follow-ups); `data.briefing` |
-| `trace_connection` | `from`, `to` (`<type>:<id>`), `maxHops?`, `snapshot?` | `Paths`: up to 3 shortest dependency paths between their systems, hop by hop with direction and messages; `data.paths` |
+| `trace_connection` | `from`, `to` (`<type>:<id>`), `maxHops?`, `snapshot?` | `Paths`: up to 3 shortest paths between their systems, dependency chains first (`kind: dependency`), else shared-neighbour paths (`kind: related`), hop by hop with direction and messages; `data.paths` |
 | `plan_integration` | `provider`, `consumer?`, `snapshot?` | `IntegrationOptions`: the provider's events, operations and agent surfaces, what the consumer already uses, recommendations; `data.integration` |
 | `search_catalog` | `q`, `type?`, `limit?` (1-50, default 10), `snapshot?` | `Search`: elements whose id or name contains q, best first; `data.search` |
 

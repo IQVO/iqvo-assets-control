@@ -40,8 +40,19 @@ type PathHop struct {
 	Messages     []DependencyMessage `json:"messages"`
 }
 
+// Kinds of a connection path.
+const (
+	// PathDependency is a dependency chain: every hop points the same way (from depends on ... on to,
+	// or to depends on ... on from).
+	PathDependency = "dependency"
+	// PathRelated is a path through shared neighbours with mixed directions, answered only when no
+	// dependency chain exists.
+	PathRelated = "related"
+)
+
 // ConnectionPath is one shortest path, hop by hop.
 type ConnectionPath struct {
+	Kind   string    `json:"kind"`
 	Length int       `json:"length"`
 	Hops   []PathHop `json:"hops"`
 }
@@ -81,8 +92,10 @@ func (ix *Index) PathEnd(typ, id string) (r, system Ref, err error) {
 	return r, system, nil
 }
 
-// PathsBetween finds the shortest dependency paths (at most three, of at most maxHops hops)
-// between the systems of two resolved ends (see PathEnd).
+// PathsBetween finds how the systems of two resolved ends (see PathEnd) are connected, within maxHops
+// hops: first by a dependency chain (from depends on ... depends on to, or the reverse), the up to three
+// shortest of kind PathDependency; only when no chain exists, by the undirected dependency graph (shared
+// neighbours, mixed directions), kind PathRelated.
 func (ix *Index) PathsBetween(from, fromSystem, to, toSystem Ref, maxHops int) ConnectionPaths {
 	if maxHops < 1 {
 		maxHops = DefaultMaxHops
@@ -93,18 +106,78 @@ func (ix *Index) PathsBetween(from, fromSystem, to, toSystem Ref, maxHops int) C
 		out.Summary = sameSystem(from, to, fromSystem)
 		return out
 	}
-	adj := ix.systemAdjacency()
-	distFrom, distTo := bfs(adj, fromSystem.ID, maxHops), bfs(adj, toSystem.ID, maxHops)
-	d, ok := distFrom[toSystem.ID]
-	if ok {
-		for _, ids := range shortestPaths(adj, fromSystem.ID, toSystem.ID, d, distTo) {
-			out.Paths = append(out.Paths, ix.path(ids))
+	dependsOn, dependedOnBy := ix.directedAdjacency()
+	paths := ix.chains(dependsOn, dependedOnBy, fromSystem.ID, toSystem.ID, maxHops)
+	if len(paths) == 0 {
+		adj := ix.systemAdjacency()
+		for _, ids := range searchPaths(adj, adj, fromSystem.ID, toSystem.ID, maxHops) {
+			paths = append(paths, ix.path(ids, PathRelated))
 		}
 	}
-	out.Connected = len(out.Paths) > 0
-	out.Direct = out.Connected && d == 1
+	out.Paths = paths
+	out.Connected = len(paths) > 0
+	out.Direct = out.Connected && paths[0].Kind == PathDependency && paths[0].Length == 1
 	out.Summary = ix.pathSummary(out, maxHops)
 	return out
+}
+
+// chains are the shortest dependency chains between two systems: from depends on ... depends on to,
+// and to depends on ... depends on from (read back from from); the shorter direction wins, both when
+// they are as long (from's chains first), at most maxPaths in all.
+func (ix *Index) chains(dependsOn, dependedOnBy map[string][]string, from, to string, maxHops int) []ConnectionPath {
+	forward := searchPaths(dependsOn, dependedOnBy, from, to, maxHops)
+	backward := searchPaths(dependsOn, dependedOnBy, to, from, maxHops)
+	var out []ConnectionPath
+	if len(forward) > 0 && (len(backward) == 0 || len(forward[0]) <= len(backward[0])) {
+		for _, ids := range forward {
+			out = append(out, ix.path(ids, PathDependency))
+		}
+	}
+	if len(backward) > 0 && (len(forward) == 0 || len(backward[0]) <= len(forward[0])) {
+		for _, ids := range backward {
+			if len(out) < maxPaths {
+				out = append(out, ix.path(reversed(ids), PathDependency))
+			}
+		}
+	}
+	return out
+}
+
+func reversed(ids []string) []string {
+	out := slices.Clone(ids)
+	slices.Reverse(out)
+	return out
+}
+
+// searchPaths are the shortest paths (at most maxPaths, at most maxHops hops) from start to goal
+// following next; prev is next reversed (the same map for an undirected graph).
+func searchPaths(next, prev map[string][]string, start, goal string, maxHops int) [][]string {
+	d, ok := bfs(next, start, maxHops)[goal]
+	if !ok {
+		return nil
+	}
+	return shortestPaths(next, start, goal, d, bfs(prev, goal, maxHops))
+}
+
+// directedAdjacency is the system dependency graph both ways: who each system depends on, and who
+// depends on it, neighbours sorted by id.
+func (ix *Index) directedAdjacency() (dependsOn, dependedOnBy map[string][]string) {
+	dependsOn, dependedOnBy = map[string][]string{}, map[string][]string{}
+	for i := range ix.M.Systems {
+		s := &ix.M.Systems[i]
+		for _, d := range s.DependsOn {
+			if d.System.ID != s.ID {
+				dependsOn[s.ID] = addString(dependsOn[s.ID], d.System.ID)
+				dependedOnBy[d.System.ID] = addString(dependedOnBy[d.System.ID], s.ID)
+			}
+		}
+	}
+	for _, m := range []map[string][]string{dependsOn, dependedOnBy} {
+		for id := range m {
+			slices.Sort(m[id])
+		}
+	}
+	return dependsOn, dependedOnBy
 }
 
 // systemAdjacency is the undirected system dependency graph, neighbours sorted by id.
@@ -171,8 +244,8 @@ func shortestPaths(adj map[string][]string, start, goal string, d int, distTo ma
 }
 
 // path builds the hops of one path of system ids.
-func (ix *Index) path(ids []string) ConnectionPath {
-	p := ConnectionPath{Length: len(ids) - 1, Hops: make([]PathHop, 0, len(ids)-1)}
+func (ix *Index) path(ids []string, kind string) ConnectionPath {
+	p := ConnectionPath{Kind: kind, Length: len(ids) - 1, Hops: make([]PathHop, 0, len(ids)-1)}
 	for i := 0; i+1 < len(ids); i++ {
 		p.Hops = append(p.Hops, ix.hop(ids[i], ids[i+1]))
 	}
@@ -234,28 +307,41 @@ func (ix *Index) pathSummary(p ConnectionPaths, maxHops int) string {
 	first := p.Paths[0]
 	if p.Direct {
 		h := first.Hops[0]
-		verb := "depends on"
-		if h.Direction == HopDependedOnBy {
-			verb = "is depended on by"
-		}
-		fmt.Fprintf(&b, "%s %s %s directly over %s (%s).", name(h.From), verb, name(h.To), techWords(h.Technologies),
+		fmt.Fprintf(&b, "%s %s %s directly over %s (%s).", name(h.From), verb(h), name(h.To), techWords(h.Technologies),
 			carried(h.Technologies, h.MessageCount))
 		return b.String()
 	}
 	steps := make([]string, 0, len(first.Hops))
 	for _, h := range first.Hops {
-		verb := "depends on"
-		if h.Direction == HopDependedOnBy {
-			verb = "is depended on by"
-		}
-		steps = append(steps, fmt.Sprintf("%s %s %s over %s", name(h.From), verb, name(h.To), techWords(h.Technologies)))
+		steps = append(steps, fmt.Sprintf("%s %s %s over %s", name(h.From), verb(h), name(h.To), techWords(h.Technologies)))
 	}
-	fmt.Fprintf(&b, "%s reaches %s in %s: %s.", name(p.FromSystem), name(p.ToSystem), plural(first.Length, "hop", ""),
-		strings.Join(steps, "; "))
+	if first.Kind == PathDependency {
+		fmt.Fprintf(&b, "A dependency chain of %s links %s and %s: %s.", plural(first.Length, "hop", ""), name(p.FromSystem),
+			name(p.ToSystem), strings.Join(steps, "; "))
+	} else {
+		fmt.Fprintf(&b, "No dependency chain links %s and %s within %s; they are related through %s (mixed directions): %s.",
+			name(p.FromSystem), name(p.ToSystem), plural(maxHops, "hop", ""), joinWords(through(first)), strings.Join(steps, "; "))
+	}
 	if len(p.Paths) > 1 {
 		fmt.Fprintf(&b, " %d shortest paths shown.", len(p.Paths))
 	}
 	return b.String()
+}
+
+func verb(h PathHop) string {
+	if h.Direction == HopDependedOnBy {
+		return "is depended on by"
+	}
+	return "depends on"
+}
+
+// through are the names of the systems between a path's ends.
+func through(p ConnectionPath) []string {
+	out := make([]string, 0, len(p.Hops))
+	for _, h := range p.Hops[:len(p.Hops)-1] {
+		out = append(out, name(h.To))
+	}
+	return out
 }
 
 // techWords is "rest", "event and rest", or "an unnamed technology".

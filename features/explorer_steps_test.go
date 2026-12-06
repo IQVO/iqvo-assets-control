@@ -21,6 +21,7 @@ func registerExplorerSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^"([^"]*)" reaches "([^"]*)" in (\d+) hops through "([^"]*)"$`, w.reaches)
 	sc.Step(`^the first hop from "([^"]*)" to "([^"]*)" is "([^"]*)"$`, w.firstHop)
 	sc.Step(`^"([^"]*)" does not reach "([^"]*)" within (\d+) hops?$`, w.doesNotReach)
+	sc.Step(`^the paths from "([^"]*)" to "([^"]*)" are of kind "([^"]*)"$`, w.pathKind)
 	sc.Step(`^integrating "([^"]*)" with "([^"]*)" is already done over "([^"]*)"$`, w.alreadyIntegrated)
 	sc.Step(`^the first recommendation for "([^"]*)" integrating with "([^"]*)" starts with "([^"]*)"$`, w.firstRecommendation)
 	sc.Step(`^exploring "([^"]*)" with "([^"]*)" is refused with "([^"]*)"$`, w.exploreRefused)
@@ -154,4 +155,23 @@ func (w *world) exploreRefused(read, arguments, want string) error {
 		return nil
 	}
 	return fmt.Errorf("%s %s answered %v, want %s", read, arguments, err, want)
+}
+
+func (w *world) pathKind(from, to, kind string) error {
+	p, err := w.svc.Paths(ctx, "", from, to, fleet.MaxHops)
+	if err != nil {
+		return err
+	}
+	if len(p.Paths) == 0 {
+		return fmt.Errorf("%s and %s are not connected", from, to)
+	}
+	for _, x := range p.Paths {
+		if x.Kind != kind {
+			return fmt.Errorf("paths %s -> %s are %q, want %q: %s", from, to, x.Kind, kind, p.Summary)
+		}
+	}
+	if kind == fleet.PathRelated && !strings.HasPrefix(p.Summary, "No dependency chain links") {
+		return fmt.Errorf("summary %q does not say no dependency chain links them", p.Summary)
+	}
+	return nil
 }
