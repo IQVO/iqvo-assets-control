@@ -215,6 +215,16 @@ func TestDependencyChainsComeFirst(t *testing.T) {
 		t.Fatalf("z -> a = %+v", back.Paths)
 	}
 	// the related path a - x - z is shorter, but it is answered only where no chain fits
+	// a chain through systems that depend on each other keeps one direction on every hop
+	mutual := &Model{Systems: []System{
+		{ID: "p", Name: "P"},
+		{ID: "q", Name: "Q", DependsOn: []SystemRelationship{{System: Ref{Type: TypeSystem, ID: "p"}}, {System: Ref{Type: TypeSystem, ID: "r"}}}},
+		{ID: "r", Name: "R", DependsOn: []SystemRelationship{{System: Ref{Type: TypeSystem, ID: "q"}}}}}}
+	mx := NewIndex(mutual)
+	mp := mx.PathsBetween(mx.systems["p"].ref(), mx.systems["p"].ref(), mx.systems["r"].ref(), mx.systems["r"].ref(), 4)
+	if len(mp.Paths) != 1 || mp.Paths[0].Hops[0].Direction != HopDependedOnBy || mp.Paths[0].Hops[1].Direction != HopDependedOnBy {
+		t.Fatalf("p -> r through mutual q, r = %+v", mp.Paths)
+	}
 	if short := ix.PathsBetween(ref("a"), ref("a"), ref("z"), ref("z"), 2); len(short.Paths) != 1 || short.Paths[0].Kind != PathRelated {
 		t.Fatalf("within 2 hops = %+v", short.Paths)
 	}

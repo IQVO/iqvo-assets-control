@@ -111,7 +111,7 @@ func (ix *Index) PathsBetween(from, fromSystem, to, toSystem Ref, maxHops int) C
 	if len(paths) == 0 {
 		adj := ix.systemAdjacency()
 		for _, ids := range searchPaths(adj, adj, fromSystem.ID, toSystem.ID, maxHops) {
-			paths = append(paths, ix.path(ids, PathRelated))
+			paths = append(paths, ix.path(ids, PathRelated, HopDependsOn))
 		}
 	}
 	out.Paths = paths
@@ -130,13 +130,13 @@ func (ix *Index) chains(dependsOn, dependedOnBy map[string][]string, from, to st
 	var out []ConnectionPath
 	if len(forward) > 0 && (len(backward) == 0 || len(forward[0]) <= len(backward[0])) {
 		for _, ids := range forward {
-			out = append(out, ix.path(ids, PathDependency))
+			out = append(out, ix.path(ids, PathDependency, HopDependsOn))
 		}
 	}
 	if len(backward) > 0 && (len(forward) == 0 || len(backward[0]) <= len(forward[0])) {
 		for _, ids := range backward {
 			if len(out) < maxPaths {
-				out = append(out, ix.path(reversed(ids), PathDependency))
+				out = append(out, ix.path(reversed(ids), PathDependency, HopDependedOnBy))
 			}
 		}
 	}
@@ -243,23 +243,24 @@ func shortestPaths(adj map[string][]string, start, goal string, d int, distTo ma
 	return out
 }
 
-// path builds the hops of one path of system ids.
-func (ix *Index) path(ids []string, kind string) ConnectionPath {
+// path builds the hops of one path of system ids; a hop between two systems that depend on each other
+// reads in the prefer direction (a chain keeps one direction throughout).
+func (ix *Index) path(ids []string, kind, prefer string) ConnectionPath {
 	p := ConnectionPath{Kind: kind, Length: len(ids) - 1, Hops: make([]PathHop, 0, len(ids)-1)}
 	for i := 0; i+1 < len(ids); i++ {
-		p.Hops = append(p.Hops, ix.hop(ids[i], ids[i+1]))
+		p.Hops = append(p.Hops, ix.hop(ids[i], ids[i+1], prefer))
 	}
 	return p
 }
 
-// hop is the dependency between two adjacent systems: from depends on to, else to on from.
-func (ix *Index) hop(from, to string) PathHop {
+// hop is the dependency between two adjacent systems, in the prefer direction when both exist.
+func (ix *Index) hop(from, to, prefer string) PathHop {
 	a, b := ix.systems[from], ix.systems[to]
 	h := PathHop{From: a.ref(), To: b.ref(), Direction: HopDependsOn}
-	rels := dependencyOn(a, to)
-	if len(rels) == 0 {
-		h.Direction = HopDependedOnBy
-		rels = dependencyOn(b, from)
+	forward, backward := dependencyOn(a, to), dependencyOn(b, from)
+	rels := forward
+	if len(forward) == 0 || (prefer == HopDependedOnBy && len(backward) > 0) {
+		h.Direction, rels = HopDependedOnBy, backward
 	}
 	sums := summarize(rels, nil)
 	h.Technologies, h.Messages = []string{}, []DependencyMessage{}
