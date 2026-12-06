@@ -188,6 +188,7 @@ export function PathsView({ p }: { p: ConnectionPaths }) {
   return (
     <div className="apaths">
       <p className="brief__summary">{p.summary}</p>
+      {(p.from.id !== p.fromSystem.id || p.to.id !== p.toSystem.id || paths.length === 0) && (
       <p className="apaths__ends">
         <RefChip r={p.from} />
         {p.from.id !== p.fromSystem.id && (
@@ -205,6 +206,7 @@ export function PathsView({ p }: { p: ConnectionPaths }) {
           </span>
         )}
       </p>
+      )}
       {paths.map((path, i) => (
         <section key={i} className={`apath apath--${path.kind}`} aria-label={`Path ${i + 1}: ${path.length} hop${path.length === 1 ? "" : "s"}`}>
           <h4 className="asec__title">
