@@ -77,6 +77,18 @@ describe("Agent console", () => {
     expect(screen.getByRole("button", { name: /assess_change_impact/ })).toBeInTheDocument();
   });
 
+  it("renders the registry agent's explorer answers like the Ask panel, the JSON one click away", async () => {
+    const { container } = renderRoute("/agents/iqvo-assets-control");
+    await userEvent.click(await screen.findByRole("button", { name: /explain_element/ }, { timeout: 5000 }));
+    await waitFor(() => expect(composer().value).toContain('"target": "system:product-master"'));
+    const send = screen.getByRole("button", { name: "Send" });
+    await waitFor(() => expect(send).toBeEnabled(), { timeout: 5000 });
+    await userEvent.click(send);
+    await waitFor(() => expect(container.querySelector(".turn__rich .brief")).not.toBeNull(), { timeout: 5000 });
+    expect(screen.getByRole("link", { name: "Slotting Optimization" })).toHaveAttribute("href", "/systems/slotting-optimization");
+    expect(container.querySelector("details.turn__data")).not.toHaveAttribute("open");
+  });
+
   it("says an agent this deployment does not run cannot be reached, and disables sending", async () => {
     renderRoute("/agents/product-master");
     expect(await screen.findByRole("heading", { name: "Not in this deployment" }, { timeout: 5000 })).toBeInTheDocument();

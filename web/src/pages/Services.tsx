@@ -9,6 +9,7 @@ import { Async, DomainChip, Num, PageHeader, Pager, ProvChips, RefLink, SLink, T
 import { EXPOSURE_LABEL, INTERFACE_KIND_LABEL } from "../lib/format";
 import { containersGraphPath } from "../lib/paths";
 import { DomainSelect, useUrlFilter } from "./Systems";
+import { AskButton } from "../components/AskButton";
 
 /** The interface kind a v1 service kind names (`?kind=api` filters REST). */
 const LEGACY_KIND: Partial<Record<string, InterfaceKind>> = { api: "rest", events: "events", mcp: "mcp", a2a: "a2a", web: "web", worker: "worker" };
@@ -89,6 +90,7 @@ export function ServicesIndex() {
                       <tr key={x.id}>
                         <td>
                           <RefLink r={{ type: "service", id: x.id, name: x.name }} />
+                          <AskButton r={{ type: "service", id: x.id, name: x.name }} className="askbtn--row" />
                           <span className="sub mono">
                             {x.id} · v{x.version}
                           </span>

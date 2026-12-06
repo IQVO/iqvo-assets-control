@@ -9,7 +9,7 @@ Feature: The read-only MCP server
     And an MCP client connected to the read-only server
 
   Scenario: the server offers the curated tools, every read at L1 and one write at L3
-    Then the MCP server lists the tools "diff_snapshots,find_capability,find_consumers,find_producers,get_container,get_context_map,get_flow,get_graph_summary,get_impact,get_journey,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_agent_surfaces,list_channels,list_containers,list_domains,list_findings,list_journeys,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
+    Then the MCP server lists the tools "diff_snapshots,find_capability,find_consumers,find_path,find_producers,get_briefing,get_container,get_context_map,get_flow,get_graph_summary,get_impact,get_integration_options,get_journey,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_agent_surfaces,list_channels,list_containers,list_domains,list_findings,list_journeys,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
     And every MCP tool but "request_snapshot_refresh" is read-only with authority "L1"
     And "request_snapshot_refresh" is the one MCP write, with authority "L3"
 
@@ -50,6 +50,14 @@ Feature: The read-only MCP server
     When the agent calls "list_agent_surfaces" with arguments '{"context":"warehouse-planning","kind":"a2a-skill"}'
     Then the answer names "system:warehouse-planning"
 
+  Scenario: explain an element, trace it and plan an integration (the architecture explorer, ADR 0015)
+    When the agent calls "get_briefing" with arguments '{"type":"system","id":"product-master"}'
+    Then the answer names "system:slotting-optimization"
+    When the agent calls "find_path" with arguments '{"from":"system:pick-face-replenishment","to":"system:product-master","max_hops":3}'
+    Then the answer names "system:slotting-optimization"
+    When the agent calls "get_integration_options" with arguments '{"provider":"product-master","consumer":"slotting-optimization"}'
+    Then the answer names "system:product-master"
+
   Scenario Outline: what a tool cannot answer is an error, never an empty answer
     When the agent calls "<tool>" with arguments '<arguments>'
     Then the call fails with "<slug>"
@@ -73,3 +81,7 @@ Feature: The read-only MCP server
       | find_capability | {"q":"plan","kind":"tool"}          | invalid-parameter  |
       | list_agent_surfaces | {"context":"no-such-system"}   | system-not-found   |
       | get_journey   | {"id":"no-such-journey"}                | journey-not-found  |
+      | get_briefing  | {"type":"system","id":"no-such-system"} | system-not-found   |
+      | get_briefing  | {"type":"galaxy","id":"x"}              | invalid-parameter  |
+      | find_path     | {"from":"domain:wms","to":"system:product-master"} | invalid-parameter |
+      | get_integration_options | {"provider":"no-such-system"} | system-not-found   |

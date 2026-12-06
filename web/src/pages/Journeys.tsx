@@ -12,6 +12,7 @@ import { Async, DomainChip, Empty, PageHeader, RefChip, RefChips, RefLink, SevBa
 import { evidenceUrl, plural, shortSha } from "../lib/format";
 import { ACTOR_KIND_LABEL, actorText, carrierLabel, distinctStarters, HANDOFF_TEXT, healthText, healthTone, humanize, stageName } from "../lib/journey";
 import { useUrlFilter } from "./Systems";
+import { AskButton } from "../components/AskButton";
 
 const enc = encodeURIComponent;
 
@@ -84,6 +85,7 @@ export function JourneysIndex() {
                 <li key={j.id} className="card jcard" aria-labelledby={`j-${j.id}`}>
                   <h2 id={`j-${j.id}`} className="jcard__name">
                     <SLink to={`/journeys/${enc(j.id)}`}>{j.name}</SLink>
+                    <AskButton r={{ type: "journey", id: j.id, name: j.name }} className="askbtn--row" />
                   </h2>
                   {j.summary && <p className="jcard__sum">{j.summary}</p>}
                   <dl className="jcard__facts">
@@ -141,6 +143,7 @@ function StageCard({ s, n }: { s: JourneyStage; n: number }) {
           {s.flows.map((f) => (
             <li key={f.id}>
               <RefLink r={f} />
+              <AskButton r={f} className="askbtn--row" />
             </li>
           ))}
           {s.missingFlows.map((id) => (
@@ -412,6 +415,7 @@ export function JourneyPage() {
                 <TypeBadge type="journey" />
                 <h1>{j.name}</h1>
                 <HealthBadge j={j} />
+                <AskButton r={{ type: "journey", id: j.id, name: j.name }} label="Ask" className="rhead__ask" />
               </div>
               {j.summary && <p className="rhead__summary">{j.summary}</p>}
               <dl className="jfacts">

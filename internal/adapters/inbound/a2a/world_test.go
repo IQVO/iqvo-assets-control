@@ -92,6 +92,49 @@ type wireEnvelope struct {
 				Path         []string `json:"path"`
 			} `json:"affected"`
 		} `json:"impact"`
+		Briefing *struct {
+			Snapshot    string           `json:"snapshot"`
+			Subject     map[string]any   `json:"subject"`
+			Summary     string           `json:"summary"`
+			Downstream  []map[string]any `json:"downstream"`
+			Suggestions []struct {
+				Skill     string         `json:"skill"`
+				Arguments map[string]any `json:"arguments"`
+			} `json:"suggestions"`
+		} `json:"briefing"`
+		Paths *struct {
+			Snapshot  string `json:"snapshot"`
+			Connected bool   `json:"connected"`
+			Direct    bool   `json:"direct"`
+			Paths     []struct {
+				Length int `json:"length"`
+				Hops   []struct {
+					From      map[string]any `json:"from"`
+					To        map[string]any `json:"to"`
+					Direction string         `json:"direction"`
+				} `json:"hops"`
+			} `json:"paths"`
+			Summary string `json:"summary"`
+		} `json:"paths"`
+		Integration *struct {
+			Snapshot        string           `json:"snapshot"`
+			Provider        map[string]any   `json:"provider"`
+			Existing        map[string]any   `json:"existing"`
+			Events          []map[string]any `json:"events"`
+			Recommendations []string         `json:"recommendations"`
+			Summary         string           `json:"summary"`
+		} `json:"integration"`
+		Search *struct {
+			Snapshot string `json:"snapshot"`
+			Query    string `json:"query"`
+			Type     string `json:"type"`
+			Total    int    `json:"total"`
+			Hits     []struct {
+				Type  string `json:"type"`
+				ID    string `json:"id"`
+				Label string `json:"label"`
+			} `json:"hits"`
+		} `json:"search"`
 	} `json:"data"`
 	Problem *struct {
 		Type   string `json:"type"`

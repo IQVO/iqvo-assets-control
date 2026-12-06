@@ -56,6 +56,27 @@ type envelope struct {
 				Path         []string `json:"path"`
 			} `json:"affected"`
 		} `json:"impact"`
+		Briefing *struct {
+			Subject    struct{ ID string } `json:"subject"`
+			Summary    string              `json:"summary"`
+			Downstream []any               `json:"downstream"`
+		} `json:"briefing"`
+		Paths *struct {
+			Connected bool `json:"connected"`
+			Paths     []struct {
+				Length int `json:"length"`
+			} `json:"paths"`
+			Summary string `json:"summary"`
+		} `json:"paths"`
+		Integration *struct {
+			Existing        map[string]any `json:"existing"`
+			Recommendations []string       `json:"recommendations"`
+			Summary         string         `json:"summary"`
+		} `json:"integration"`
+		Search *struct {
+			Total int   `json:"total"`
+			Hits  []any `json:"hits"`
+		} `json:"search"`
 	} `json:"data"`
 	Problem *struct {
 		Type   string `json:"type"`

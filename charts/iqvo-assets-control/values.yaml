@@ -100,8 +100,9 @@ mcp:
     # warehouse-infra's _platform.yaml supplies the shared agent-router Gateway here (ADR 0015). No fallback to
     # gatewayApi.parentRefs (that is the Kong Gateway: MCP is not Kong's).
     parentRefs: []
-# The read-only A2A agent (cmd/a2a, ADR 0010): the estate's agent registry answers other agents. Two L1 skills,
-# find_capability and assess_change_impact; no write use case, no publisher, a READ ONLY database pool. Default OFF:
+# The read-only A2A agent (cmd/a2a, ADR 0010, 0015): the estate's agent registry answers other agents. Six L1 skills,
+# find_capability, assess_change_impact, explain_element, trace_connection, plan_integration and search_catalog; no
+# write use case, no publisher, a READ ONLY database pool. Default OFF:
 # warehouse-infra turns it on.
 a2a:
   enabled: false

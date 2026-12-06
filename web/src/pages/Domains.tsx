@@ -5,6 +5,7 @@ import { ResourcePage } from "../components/ResourcePage";
 import { Async, DomainChip, PageHeader, RefChips, RefLink, SLink } from "../components/ui";
 import { SYSTEM_KIND_LABEL } from "../lib/format";
 import { tintClass } from "../lib/theme";
+import { AskButton } from "../components/AskButton";
 
 const COUNTS: [keyof Domain["counts"], string, string][] = [
   ["systems", "systems", "/systems"],
@@ -87,7 +88,10 @@ export default function DomainPage() {
                 <ul className="cardlist">
                   {s.items.map((y) => (
                     <li key={y.id} className="card cardlist__item">
-                      <RefLink r={{ type: "system", id: y.id, name: y.name }} className="row__title" />
+                      <span className="row__head">
+                        <RefLink r={{ type: "system", id: y.id, name: y.name }} className="row__title" />
+                        <AskButton r={{ type: "system", id: y.id, name: y.name }} className="askbtn--row" />
+                      </span>
                       <span className="chips">
                         {y.kind && <span className="chip">{SYSTEM_KIND_LABEL[y.kind] ?? y.kind}</span>}
                         {y.classification && <span className="chip">{y.classification}</span>}
