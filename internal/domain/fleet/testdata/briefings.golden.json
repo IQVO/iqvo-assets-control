@@ -58,11 +58,6 @@
       },
       {
         "key": "flows",
-        "label": "Flows",
-        "value": 2
-      },
-      {
-        "key": "flows",
         "label": "Flows it appears in",
         "value": 2
       }

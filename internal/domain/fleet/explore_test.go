@@ -89,6 +89,13 @@ func TestBriefingOfEveryType(t *testing.T) {
 		if b.Summary == "" || len(b.Facts) == 0 || b.Suggestions == nil || b.Specifications == nil {
 			t.Fatalf("%v: briefing = %+v", tg, b)
 		}
+		seen := map[string]bool{}
+		for _, f := range b.Facts {
+			if seen[f.Key] {
+				t.Fatalf("%v: fact key %q repeated: %+v", tg, f.Key, b.Facts)
+			}
+			seen[f.Key] = true
+		}
 	}
 	golden(t, "briefings", map[string]any{"system": must(ix.BriefingOf(TypeSystem, "beta")),
 		"domain": must(ix.BriefingOf(TypeDomain, "wes")), "command": must(ix.BriefingOf(TypeCommand, "alpha-api-createItem")),

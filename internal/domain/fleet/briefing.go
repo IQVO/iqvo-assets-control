@@ -149,7 +149,15 @@ func (w *briefing) describe() {
 	}
 }
 
+// fact adds a keyed fact; a key already present is replaced in place (keys are unique: a message's "flows" is
+// both one of its own facts and the appears-in count).
 func (w *briefing) fact(key, label string, value any) {
+	for i := range w.b.Facts {
+		if w.b.Facts[i].Key == key {
+			w.b.Facts[i] = Fact{Key: key, Label: label, Value: value}
+			return
+		}
+	}
 	w.b.Facts = append(w.b.Facts, Fact{Key: key, Label: label, Value: value})
 }
 
