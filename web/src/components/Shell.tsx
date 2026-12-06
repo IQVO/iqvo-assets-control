@@ -8,6 +8,7 @@ import {
   IconAgents, IconChannels, IconChevron, IconCommands, IconDomains, IconEntities, IconEvents, IconFindings, IconFlows, IconGraph, IconEventStorming, IconImpact, IconJourneys, IconKeyboard, IconMenu, IconOverview,
   IconOwners, IconQueries, IconSearch, IconServices, IconContainers, IconSnapshots, IconSystems,
 } from "./Icons";
+import { AskHost } from "./AskButton";
 import { SearchDialog, useSlashShortcut } from "./Search";
 import { withSnapshot } from "./ui";
 
@@ -382,6 +383,7 @@ export function Shell() {
       </div>
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
       {keysOpen && <ShortcutsDialog onClose={() => setKeysOpen(false)} />}
+      <AskHost />
     </div>
   );
 }

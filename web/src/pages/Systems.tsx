@@ -10,6 +10,7 @@ import { consumedCount, consumedEvents, SystemEvents } from "../components/Syste
 import { SpecTabs } from "../components/spec/SpecTabs";
 import { Async, DomainChip, Empty, Num, PageHeader, Pager, RefChips, RefLink, SLink, SortTh, usePaged, type SortState } from "../components/ui";
 import { repoUrl, SYSTEM_KIND_LABEL } from "../lib/format";
+import { AskButton } from "../components/AskButton";
 
 type Key = "name" | "domain" | "services" | "dependsOn" | "dependedOnBy" | "findings";
 
@@ -109,6 +110,7 @@ export function SystemsIndex() {
                       <tr key={x.id}>
                         <td>
                           <RefLink r={{ type: "system", id: x.id, name: x.name }} />
+                          <AskButton r={{ type: "system", id: x.id, name: x.name }} className="askbtn--row" />
                           {x.scope === "external" && <span className="chip chip--ext">external</span>}
                           {x.summary && <span className="sub clamp">{x.summary}</span>}
                         </td>
