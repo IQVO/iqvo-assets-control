@@ -90,6 +90,21 @@ in one call.
    opens a panel that calls `explain_element` for that element through the browser's A2A client (ADR 0014) and offers
    question chips (the briefing's suggestions plus a static set per type) that run the other skills. Free text runs
    `search_catalog`, and the placeholder says so.
+   - **The UI** (`web/`): a sparkle "Ask" icon (`components/AskButton.tsx`, never amber) on the header of every
+     resource page, each catalog list row (on hover or keyboard focus, always on touch screens), the graph's focused
+     node, the search dialog's results, the findings' subjects and a journey's stage flows (not on the event-storming
+     wall's stickies: it would clutter the SVG wall). It sets `?ask=<type>:<id>`; the Shell mounts the panel
+     (`components/AskPanel.tsx`, a lazy chunk with the SDK) as a modal right-side drawer, a full-screen sheet on
+     phones, so it is linkable and survives a reload. The chips per type (`lib/ask.ts`): "Who produces and consumes
+     it?" (messages: `explain_element`), "What breaks if it changes?" (`assess_change_impact`, depth 3: systems,
+     services, messages, channels), "How do I integrate with it?" and "How would my system integrate with it?" with
+     a consumer picker (`plan_integration`, systems), "How is it connected to…?" with a typeahead over `/v1/search`
+     (`trace_connection`, up to 6 hops), "Find similar elements" (`search_catalog`) and "Which agent tools touch it?"
+     (`find_capability`), then the briefing's suggestions not already offered. The free-text box ("Search the
+     architecture…") runs `search_catalog`. Each answer renders as linked content (briefing, hop chain with
+     direction arrows and message pills, the three integration sections plus recommendations, impact by distance,
+     search hits, capability matches) with its JSON behind "Show data"; the Agent console reuses the renderers. No
+     icon and no panel when `a2aBaseUrl` is empty (the console is off).
    - Considered: **an LLM chat** over these reads. Rejected for now: its answers are not grounded in the evidence the
      registry can prove, the fleet runs no model, and it needs a provider and keys (and an auth story the fleet does not
      have). The skills are shaped so an LLM agent can call them later through MCP or A2A without a change here.

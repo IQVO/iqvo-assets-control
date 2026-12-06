@@ -269,6 +269,14 @@ a `/healthz`), is configured at start-up by a `/config.json` (`apiBaseUrl`, opti
 and is served by warehouse-infra's web gateway under `/assets-control/`, never through Kong. Commands,
 the mock mode and the design notes: [web/README.md](web/README.md).
 
+Every element carries a sparkle **Ask** icon ([ADR 0015](docs/adr/0015-architecture-explorer.md)): resource page
+headers, catalog list rows, the graph's focused node, search results and findings. It opens the Ask panel
+(`?ask=<type>:<id>`, linkable): the browser asks this registry's own A2A agent for the element's briefing, then
+offers question chips per element type (impact, how to integrate, how it is connected to a picked element, who
+produces and consumes it, similar elements, the agent tools that touch it); free text runs a catalog search. Every
+answer is computed from the snapshot and rendered as links; there is no language model. The icon is absent when the
+deployment names no agent edge (`a2aBaseUrl`).
+
 ## Observability
 
 Structured JSON logs (`log/slog`) for every import (snapshot id, counts, failure reason) and every
