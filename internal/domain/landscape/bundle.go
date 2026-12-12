@@ -14,7 +14,15 @@ const (
 )
 
 // applyBundle overrides the catalog facts of app with its bundle's application.yaml (standard
-// P-4 ownership flip) and replaces its assets with the bundle's system-assets.yaml.
+// P-4 ownership flip: name, kind, classification, tier, purpose, publishes, tags, owners) and replaces
+// its assets with the bundle's system-assets.yaml.
+//
+// It never overrides the DOMAIN (ADR 0002, section 3, amended 2026-12-12): a context's domain is its
+// ecosystem `subdomain` and any other application's is its registry entry. A bundle's own `subdomain`
+// block is bootstrapped from that same catalog entry (standard 0.3), so a bundle that names another
+// domain is stale, not deciding; letting it win kept a context in the domain it had left until every
+// bundle was rebuilt. The block names the domain only for an application neither the catalog nor the
+// registry knows (a pushed bundle).
 func applyBundle(app *Application, b *Bundle) {
 	desc := b.Files[BundleApplicationFile]
 	a := obj(desc["application"])
@@ -25,7 +33,9 @@ func applyBundle(app *Application, b *Bundle) {
 	if owners := strs(a["owners"]); owners != nil {
 		app.Owners = owners
 	}
-	setIf(&app.DomainID, str(obj(desc["subdomain"])["id"]))
+	if app.DomainID == "" {
+		setIf(&app.DomainID, str(obj(desc["subdomain"])["id"]))
+	}
 	bc := obj(desc["boundedContext"])
 	setIf(&app.Classification, Classification(str(bc["classification"])))
 	setIf(&app.Tier, str(bc["tier"]))
