@@ -3,6 +3,9 @@
 //
 // `subdomain`       EventCatalog domain. For the warehouse fleet the subdomain key is
 //                   also the CloudEvents type segment: com.warehouse.<subdomain>.<context>.<entity>.<Event>.
+//                   The `wcs` domain is the one warehouse exception: its contexts set
+//                   `ceSegment: 'wes'` (warehouse-docs docs/wcs/seam-decisions.md, decision 5: the segment
+//                   is a contract label, not an industry category), so the domain and the segment differ.
 //                   Retail-network contexts set `ceSegment` (commerce|logistics|partner) because
 //                   their type segment is the tier, not the domain: com.retailnetwork.<tier>.<context>...
 // `classification`  DDD strategic classification (from warehouse-docs, docs/contexts/index.md).
@@ -22,6 +25,14 @@ export const SUBDOMAINS = {
     summary: 'Warehouse Execution System: planning, releasing and executing work on the floor.',
     description:
       'The WES tier turns demand into work and work into completed tasks: orders arrive, capacity is planned, work is released waveless, tasks are claimed pull-style, labor is assigned and performance is scored. It also owns the edge to the external retail fulfillment network.',
+  },
+  wcs: {
+    name: 'WCS',
+    // The domain is not the wire label: WCS contexts publish with the `wes` segment (ceSegment on each context).
+    typePattern: 'com.warehouse.wes.<bounded-context>.<entity>.<EventName>',
+    summary: 'Warehouse Control System: drives the equipment - the AMR fleet and the AS/RS - that moves containers on the floor.',
+    description:
+      'The WCS tier is how the equipment moves: the WMS keeps the inventory and the transactions, the WES decides when and where work runs, and the WCS drives the equipment. It is three bounded contexts, split as a material flow controller over subsystem controllers: material-flow-control, the one door to the WES (an Open Host Service whose Published Language is transport requests and container arrivals), over amr-fleet-control (the VDA 5050 master control of the robots) and asrs-control (the AS/RS). The WCS owns no inventory: inventory-storage owns a container\'s identity and contents, and the WCS owns where the container physically is and how it moves; the AS/RS is one logical location to the WMS, and MQTT stays inside the WCS. The domain is not the wire label: its contexts publish with the CloudEvents segment `wes`, not `wcs`, because the segment is a contract label, not an industry category. equipment-emulator, the simulated robots and AS/RS PLC at ISA-95 levels 1 and 0, is test infrastructure, not a bounded context, and is not catalogued here.',
   },
   'retail-network': {
     name: 'Retail Network',
@@ -210,30 +221,34 @@ export const CONTEXTS = {
       "Shift planning and labor assignment. Stops deliberately at the process-path boundary: it assigns people to paths, it does not plan work.",
     topics: ["warehouse.workforce.events", "warehouse.workforce.analytics"],
   },
-  // WCS tier (warehouse-docs wcs/): the subsystem controllers and the material flow controller
-  // below the WES, CloudEvents segment wes.
+  // WCS (warehouse-docs docs/wcs/): its own EventCatalog domain - the equipment-control tier that sits below
+  // the WES at run time, a peer of wms and wes in the catalog and in IQVO Assets Control. The three contexts
+  // keep the CloudEvents segment `wes` (seam decision 5), so each sets `ceSegment` explicitly.
   // equipment-emulator (the simulated AMRs and AS/RS behind them) is test infrastructure, not a
   // bounded context, and is deliberately not catalogued.
   'asrs-control': {
-    subdomain: 'wes',
+    subdomain: 'wcs',
+    ceSegment: 'wes',
     classification: 'Generic',
-    tier: 'WES, WCS subsystem controller',
+    tier: 'WCS, subsystem controller',
     purpose:
       "Store and retrieve containers in the automated storage and retrieval system at the throughput the WCS needs, and own where each container sits inside the rack: position assignment, one storage job per aisle at a time, port presentation, reshuffles and PackML equipment state, over a telegram protocol on MQTT to the shuttles and lifts. To the WMS the whole AS/RS is one logical location; no rack position is ever published.",
     topics: ["warehouse.asrs-control.events", "warehouse.asrs-control.analytics"],
   },
   'amr-fleet-control': {
-    subdomain: 'wes',
+    subdomain: 'wcs',
+    ceSegment: 'wes',
     classification: 'Generic',
-    tier: 'WES, WCS subsystem controller',
+    tier: 'WCS, subsystem controller',
     purpose:
       "The VDA 5050 master control of the autonomous mobile robots: it accepts transport legs from material-flow-control, assigns each leg to one robot by distance, battery and availability, releases the route as base and horizon while reserving every node and edge for exactly one robot, resolves deadlocks, sends robots to charge and to park, and keeps a registry of every robot's connection, state, errors and factsheet. Every accepted leg ends in exactly one of LegCompleted or LegFailed.",
     topics: ["warehouse.amr-fleet-control.events", "warehouse.amr-fleet-control.analytics"],
   },
   'material-flow-control': {
-    subdomain: 'wes',
+    subdomain: 'wcs',
+    ceSegment: 'wes',
     classification: 'Supporting',
-    tier: 'WES, WCS material flow controller',
+    tier: 'WCS, material flow controller',
     purpose:
       "The material flow controller of the WCS tier and the one door from the WES to the automation: it accepts or rejects a transport request at once, splits an accepted request into legs through handoff points (an AS/RS retrieve or store, an AMR move), starts each leg only after the previous handoff was confirmed, keeps the one physical position of every container inside the automation, sequences arrivals at each goods-to-person station under its buffer limit, sends unknown or mismatched containers to clarification, and aggregates subsystem capacity. Every accepted request ends in exactly one of TransportCompleted or TransportFailed.",
     topics: ["warehouse.material-flow-control.events", "warehouse.material-flow-control.analytics"],
