@@ -17,7 +17,7 @@ func TestTheCommittedRegistryParses(t *testing.T) {
 		t.Fatal(err)
 	}
 	reg, _ := r.Registry(context.Background())
-	if len(reg.Domains) != 2 || len(reg.Applications) != 11 {
+	if len(reg.Domains) != 3 || len(reg.Applications) != 11 {
 		t.Fatalf("registry = %d domains, %d applications", len(reg.Domains), len(reg.Applications))
 	}
 	ids := map[string]string{}
@@ -28,7 +28,7 @@ func TestTheCommittedRegistryParses(t *testing.T) {
 		}
 	}
 	if ids["iqvo-assets-control"] != "platform/platform" || ids["warehouse-ops-agent"] != "agent/operator-experience" ||
-		ids["payment-provider-simulator"] != "test-double/storefront" {
+		ids["payment-provider-simulator"] != "test-double/storefront" || ids["equipment-emulator"] != "test-double/wcs" {
 		t.Fatalf("ids = %v", ids)
 	}
 }
