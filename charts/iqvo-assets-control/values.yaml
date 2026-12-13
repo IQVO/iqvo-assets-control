@@ -72,9 +72,11 @@ config:
   importPollInterval: "5s"
   # SNAPSHOT_RETENTION: completed snapshots kept (integer >= 1, binary default 50).
   snapshotRetention: "50"
+# The api runs the import worker: a full fleet import (53 systems, ~1300 messages and their specifications) peaks
+# at ~300-440Mi, and was OOM-killed (exit 137) at 256Mi on k3s. Idle it sits at ~8Mi.
 resources:
   requests: {cpu: 50m, memory: 64Mi}
-  limits: {memory: 256Mi}
+  limits: {memory: 512Mi}
 nodeSelector: {}
 tolerations: []
 affinity: {}

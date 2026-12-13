@@ -66,6 +66,7 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
-    }
+    },
+    "dompurify@3": "^3.5.0"
   }
 }
