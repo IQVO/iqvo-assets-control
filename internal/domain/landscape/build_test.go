@@ -151,6 +151,36 @@ func TestBundleOverridesCatalog(t *testing.T) {
 	same(t, "an asset whose document is absent has no operations", beta.Assets[3].Operations, []Operation(nil))
 }
 
+// A bundle's `subdomain` block is bootstrapped from the catalog, so a bundle naming another domain is
+// stale, not deciding: the domain stays the catalog's (a context) or the registry's (any other
+// application). Only an application neither source knows takes the domain its bundle names.
+func TestABundleNeverMovesAnApplicationToAnotherDomain(t *testing.T) {
+	staleApplication := Doc{"application": Doc{"kind": "bounded-context"},
+		"subdomain": Doc{"id": "wms", "name": "WMS"}, "boundedContext": Doc{"tier": "WMS, core"}}
+	in := fixtureInputs()
+	in.Bundles[0].Files[BundleApplicationFile] = staleApplication // the fixture's beta bundle, gone stale
+	l := Build(in)
+	beta, _ := l.Application("beta") // a catalog context of `wes`
+	same(t, "the catalog's domain stands; the tier is still the bundle's (P-4)", []any{beta.DomainID, beta.Tier}, []any{"wes", "WMS, core"})
+
+	stale := betaBundle()
+	stale.Files[BundleApplicationFile] = staleApplication
+	in = fixtureInputs()
+	in.Registry.Applications = append(in.Registry.Applications, RegisteredApplication{ID: "ops", Kind: KindAgent, DomainID: "operator-experience"})
+	stale.Application = "ops"
+	in.Bundles = append(in.Bundles, stale)
+	l = Build(in)
+	ops, _ := l.Application("ops")
+	same(t, "the registry's domain stands", ops.DomainID, "operator-experience")
+
+	in = fixtureInputs()
+	stale.Application = "delta" // neither the catalog nor the registry knows it
+	in.Bundles = append(in.Bundles, stale)
+	l = Build(in)
+	delta, _ := l.Application("delta")
+	same(t, "a bundle-only application takes the domain its bundle names", delta.DomainID, "wms")
+}
+
 func TestBundleOnlyApplication(t *testing.T) {
 	in := fixtureInputs()
 	b := betaBundle()

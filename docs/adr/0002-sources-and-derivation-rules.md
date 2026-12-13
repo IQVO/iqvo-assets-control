@@ -19,6 +19,9 @@ Amended 2026-12-03: a new source, owned by this registry rather than read from G
 `config/journeys/<id>.yaml`, embedded in the binary and released with it like `config/applications.yaml`
 ([ADR 0012](0012-journeys.md)). Their hand-offs are proven from the derived flows; structural errors are build-time
 errors, and `JOURNEY_UNKNOWN_FLOW` / `JOURNEY_BROKEN_HANDOFF` join the fleet findings.
+Amended 2026-12-12: a bundle no longer overrides an application's domain (section 3). The domain
+comes from the catalog (a context's `subdomain`) or the registry (any other application); a
+bundle's `subdomain` block fills it in only for an application neither source knows.
 
 ## Context
 
@@ -84,9 +87,17 @@ no relation, only the journey resources and their findings.
 For every non-archived repository of `GITHUB_ORG` the importer lists `system/` at the resolved
 commit and picks the highest SemVer folder; it reads `application.yaml`, `system-assets.yaml`,
 `interactions.yaml` and every asset document `system-assets.yaml` lists. A bundle OVERRIDES the
-catalog facts of its application (standard P-4: name, kind, domain, classification, tier, purpose,
+catalog facts of its application (standard P-4: name, kind, classification, tier, purpose,
 publishes, tags, owners) and REPLACES its catalog-derived assets. Its interactions and
 subscriptions become `declared` relations with their business facets.
+
+It never overrides the DOMAIN (amended 2026-12-12). A context's domain is its ecosystem
+`subdomain`, any other application's is its registry entry, and a bundle's own `subdomain` block
+is bootstrapped from that same catalog entry (standard 0.3): a bundle that names another domain
+is stale, not deciding. Until this amendment a stale bundle kept a context in the domain it had
+left, so a domain change in the catalog only reached the registry after every bundle was rebuilt
+(the WCS contexts moved from `wes` to `wcs`, three release bundles behind). The block names the
+domain only for an application neither the catalog nor the registry knows (a pushed bundle).
 
 `POST /v1/system-bundles` accepts a pushed bundle (stored, used by the next import). A GitHub
 bundle of the same or a higher version wins over a pushed one.
