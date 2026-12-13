@@ -17,7 +17,7 @@ Feature: The fleet in EventCatalog's primitives
     When an import is requested and run
     Then the latest snapshot is completed
     And it was built from the "ecosystem" source and 1 "system-bundle" and 2 "pinned-contracts" sources
-    And the snapshot holds 6 domains, among them "platform" and "operator-experience"
+    And the snapshot holds 7 domains, among them "platform" and "operator-experience"
     And system "warehouse-planning" is described at the "bundle" level with version "2.0.5"
     And system "product-master" is described at the "catalog" level
 

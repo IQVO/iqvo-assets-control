@@ -19,6 +19,14 @@ domains:
     name: Platform
     summary: The fleet's shared platform - the event catalog, the infrastructure, the landing page and the architecture registry.
     owners: [claudioed]
+  # Defined by the catalog too (ecosystem `SUBDOMAINS.wcs`, `domains/wcs/`), like operator-experience: listed so the
+  # domain has a name and owners in any snapshot, and so equipment-emulator (not a bounded context) has a domain to
+  # sit in. The catalog's entry keeps the owners. WCS contexts publish with the `wes` CloudEvents segment; the domain
+  # is not the wire label.
+  - id: wcs
+    name: WCS
+    summary: "Warehouse Control System: drives the equipment - the AMR fleet and the AS/RS - that moves containers on the floor."
+    owners: [claudioed]
 
 applications:
   - id: warehouse-console
@@ -60,7 +68,7 @@ applications:
   - id: equipment-emulator
     name: Equipment Emulator
     kind: test-double
-    domain: wes
+    domain: wcs
     purpose: Stand-in for ISA-95 levels 1 and 0 of the WCS tier - simulated AMR robots (VDA 5050 over MQTT) and an AS/RS PLC (telegrams over MQTT).
     owners: [claudioed]
   - id: ecosystem

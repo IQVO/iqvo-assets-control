@@ -38,8 +38,13 @@ func TestEvaluateCatalogReadsTheRealCatalog(t *testing.T) {
 	for _, d := range eco.Catalog.Domains {
 		domains = append(domains, d.ID)
 	}
-	if !reflect.DeepEqual(domains, []string{"retail-network", "storefront", "wes", "wms"}) {
+	if !reflect.DeepEqual(domains, []string{"retail-network", "storefront", "wcs", "wes", "wms"}) {
 		t.Fatalf("domains = %v", domains)
+	}
+	// The WCS is its own domain while its contexts keep the `wes` CloudEvents segment (the domain is not the
+	// wire label).
+	if mfc := contextByID(eco.Catalog.Contexts, "material-flow-control"); mfc.Subdomain != "wcs" || mfc.CESegment != "wes" {
+		t.Fatalf("material-flow-control = %+v", mfc)
 	}
 	pm := contextByID(eco.Catalog.Contexts, "product-master")
 	if pm.Subdomain != "wms" || pm.Classification != "Supporting" || len(pm.Topics) != 2 || pm.Purpose == "" {
