@@ -42,7 +42,7 @@ type api struct {
 	ping   error
 }
 
-func spec(t *testing.T) *openapi3.T {
+func spec(t testing.TB) *openapi3.T {
 	_, file, _, _ := runtime.Caller(0)
 	doc, err := openapi3.NewLoader().LoadFromFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "apis", "openapi.yaml"))
 	if err != nil {
