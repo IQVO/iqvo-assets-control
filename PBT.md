@@ -31,11 +31,12 @@
 
 | Test | Package | Property |
 |---|---|---|
-| `TestImportQueueProp` | `internal/application/usecases` | TestImportQueueProp: random request / run / outage sequences keep one import in flight, replay keys and end every claimed import completed or failed as the sources allow. |
+| `TestImportServiceModelProp` (+ `...Coverage`) | `internal/application/usecases` | Model-based test of the import service over the in-memory adapters (replaces wave 1's `TestImportQueueProp`): REST and MCP requests with and without keys, scheduled imports, worker runs and crashes, stale sweeps, outages, clock moves and bundle pushes agree with an independent model (see "Model-based coverage"). |
+| `TestDiffOfPredictsTheEditProp` | `internal/domain/fleet` | Removing, renaming and adding items of every collection in any order gives exactly those ids as removed/changed/added; relationships and findings dropped/added come back as removed/resolved and added/opened; diffing backwards swaps added and removed; a model diffed with itself is empty. |
 | `TestPageListWalkReassemblesTheCollectionProp` | `internal/application/usecases` | TestPageListWalkReassemblesTheCollectionProp: walking a collection page by page with any limit yields every item exactly once, in order, each page at most limit long, the cursor empty exactly on the last page. |
 | `TestPageListCursorSurvivesInsertionsProp` | `internal/application/usecases` | TestPageListCursorSurvivesInsertionsProp: a cursor resumes after the item it names, wherever that item now sits, so items added in front of it never repeat or skip an item. |
 | `TestNewPageRequestProp` | `internal/application/usecases` | TestNewPageRequestProp: a limit is valid exactly in 0..500, a cursor in at most 1024 bytes, a cursor without a limit gets the default, and the request is paged exactly when it asks for a limit or a cursor. |
-| `TestSnapshotLifecycleProp` | `internal/domain/snapshot` | TestSnapshotLifecycleProp: random Start/Complete/Fail sequences follow the lifecycle, refusals change nothing, and a completed or failed snapshot is terminal. |
+| `TestSnapshotModelProp` (+ `...Coverage`) | `internal/domain/snapshot` | Model-based test of the Snapshot aggregate (replaces wave 1's `TestSnapshotLifecycleProp`): every command legal and illegal, clocks at every boundary, compared with an independent model (see "Model-based coverage"). |
 | `TestRequestRejectsBlankIDProp` | `internal/domain/snapshot` | TestRequestRejectsBlankIDProp: only an id with a non-space character opens a snapshot; the id is kept verbatim and the request time is stored in UTC. |
 | `TestNewInitiatorProp` | `internal/domain/snapshot` | TestNewInitiatorProp: an initiator is accepted exactly when its trimmed name is empty (the unattributed zero value) or both parts are at most 128 bytes without a control character; an accepted one is trimmed and re-validating it c |
 | `TestEvaluateProp` | `internal/domain/finding` | TestEvaluateProp: for any landscape the findings are well formed (stable fnd- id, the rule's severity, evidence never nil), unique by id, sorted by severity, code and subject, unchanged by evaluating twice or by the order the land |
@@ -53,9 +54,88 @@
 | `TestGraphProjectionIsConsistentProp` | `internal/domain/fleet` | TestGraphProjectionIsConsistentProp: any lens, detail, filter and focus gives a graph whose nodes are unique, whose edges join two of its nodes (no loops, unique ids, weight = merged relationships) and whose parents are drawn; a b |
 | `TestParseTargetRoundTripProp` | `internal/domain/fleet` | TestParseTargetRoundTripProp: <type>:<id> parses back to its parts (the id may hold colons); a string with an empty part is not a target. |
 
+## Model-based coverage
+
+Every package under `internal/domain/*` and the main use-case service, sorted into the fleet rule's classes
+(A stateful aggregate -> model-based test; B pure policy -> Hughes properties; C projection -> replay; D decoder
+-> fuzz; E nothing to test).
+
+| Package | Class | Why | Tests |
+|---|---|---|---|
+| `internal/domain/snapshot` | A | The Snapshot aggregate: `Request`/`RequestBy`, `Start`, `Complete`, `Fail` over pending -> importing -> completed \| failed, with `State`/`Rehydrate` | `TestSnapshotModelProp` + `TestSnapshotModelPropCoverage` (model-based); `TestRequestRejectsBlankIDProp`, `TestNewInitiatorProp`, `FuzzNewInitiator`, `FuzzRequestBy` |
+| `internal/domain/bundle` | B (+D) | `bundle.New` is a validating factory of an immutable value (no commands); `Digest` an algebraic identity | wave 1 properties + `FuzzBundleNew`; new `TestNewTotalSizeBoundary` (exact `MaxTotal`) |
+| `internal/domain/finding` | B | `Evaluate` is a pure function of a landscape (rules -> sorted, unique findings) | wave 1 `TestEvaluateProp` (idempotence, order independence, well-formedness) and a restated-rule oracle |
+| `internal/domain/landscape` | B (+D) | `Build` is a pure derivation of immutable inputs; versions, CloudEvents types and classification are value parsers | wave 1 order/round-trip properties + `FuzzTypeParts`, `FuzzVersions` |
+| `internal/domain/fleet` | B/C (+D) | The served read model: `fleet.Build` projects a landscape once per snapshot (immutable, ADR 0003); the `Index` queries (impact, graph, search, diff) are pure | wave 1 impact/graph/target properties + fuzz; new `TestDiffOfPredictsTheEditProp` (metamorphic + inverse). Replay/duplicate-event properties do not apply: nothing consumes events (no Kafka, ADR 0001) and a snapshot is built in one pass |
+| `internal/application/usecases` (Service + SnapshotRequester) | A (service) | The import queue: request (REST/MCP, keyed), schedule, run, fail-stale, prune, push bundle | `TestImportServiceModelProp` + `TestImportServiceModelPropCoverage` (model-based); paging properties + `FuzzPageListCursor` |
+
+### `TestSnapshotModelProp` (class A, `internal/domain/snapshot`)
+
+- Model `snapModel`: status enum, the three stamps as UTC instants, id/key/initiator, the sources and stats of a
+  completed import and the reason of a failed one. Predictions are written from ADR 0003 in rule order (status,
+  then sources / reason, then clock), never from the aggregate's state.
+- Actions: `request` (valid and blank ids: `ErrMissingID`, no snapshot), `start`, `complete` (0-3 sources with and
+  without a real ecosystem source, a nil list), `fail` (blank, whitespace and NBSP reasons), `observe`. Every clock
+  is drawn at a boundary (-2 s, -1 ns, 0, +1 ns, +3 s from the request or the start) in any zone. Illegal commands
+  are always generated (Start on importing/terminal, Complete on pending/terminal, Fail on terminal) and must
+  answer the documented error (`errors.Is`) and leave every getter unchanged.
+- Postconditions on every getter after every command (one view struct, `reflect.DeepEqual`), plus caller-side
+  aliasing (editing the sources slice passed to `Complete`, or one returned by `Sources()`/`State()`, changes
+  nothing).
+- Invariant: getters equal the model, `Rehydrate(State())` equals the snapshot and `State()` round-trips, stamps
+  are ordered.
+- Coverage twin: every action ran, the states importing/completed/failed were reached and every outcome happened
+  (`start:ok/invalid/skew`, `complete:ok/invalid/nosources/skew`, `fail:ok-pending/ok-importing/invalid/noreason/skew`,
+  `request:ok/blank`); 200 consecutive runs at the default 100 checks pass.
+- Upgrade over wave 1: the old harness predicted refusals from the aggregate's own `State()` (start time,
+  requested time), had no coverage assertion, no `request`/`observe` actions, sources only ever had the ecosystem
+  entry first, and clocks were whole seconds (no exact-boundary draws).
+
+### `TestImportServiceModelProp` (application layer, `internal/application/usecases`)
+
+- Runs the real `usecases.Service` and a `SnapshotRequester` (the MCP write path, ADR 0007) over the in-memory
+  snapshot store and bundle store, with retention 2, the default stale-after (30 min) and back-off (15 min).
+- Model `svcModel`: snapshots by id with request order, status, stamps, key and initiator; every id already
+  answered; the pushed bundles; whether the sources or the store are down.
+- Actions: `request` (REST or MCP, keys "", k1, k2), `cycle` (request + run, the happy path that makes retention
+  pruning reachable), `schedule` (interval 0, 10 min, 1 h), `run`, `crash` (a worker claims and dies), `failStale`,
+  `advance` (0 s .. 30 min + 1 s, including the back-off and stale boundaries), `outage` (sources and/or store
+  down), `push` (two applications x two versions x two contents x three keys).
+- Idempotency: a key that created a listed snapshot replays it (`replayed=true`, same id and current state) and
+  queues nothing; a request while an import is in flight joins it; an MCP request that joins or replays records no
+  attribution. A bundle key replays the same receipt (same `receivedAt`) and stores nothing; the same key with
+  another body is `ErrIdempotencyKeyReused`; the same version with another content `ErrBundleVersionExists`; the
+  same content without a key answers the stored receipt, not replayed.
+- Events: the service publishes none (PostgreSQL only, no Kafka/CloudEvents in v1, ADR 0001/0003), so "no second
+  event" is checked as "no second snapshot queued and no second bundle stored" after every step; there is no
+  CloudEvents type/subject/count to compare.
+- Invariant: the listed snapshots are exactly the model's, newest request first, each in the predicted state
+  (stamps, attribution, failure cause, stats/sources only when completed); at most one import in flight; the
+  newest bundle of each application is the model's. Ids are minted by the service: the model asserts they are fresh.
+- Coverage twin pools three `rapid.Check` runs and requires 25 outcomes (`rest|mcp:new/replay/join`,
+  `schedule:off/active/fresh/backoff/new`, `run:empty/completed/pruned/down/savefail`, `crash:empty/claimed`,
+  `stale:none/failed`, `push:new/replay/reused/exists/same`) and the queue states idle/pending/importing;
+  300 consecutive runs pass.
+
+### Hand mutations (each property failed and shrank, then reverted; applied with `go test -overlay`)
+
+| Mutant | Killed by |
+|---|---|
+| `Fail` accepts only pending (drop `&& s.status != Importing`) | `TestSnapshotModelProp` |
+| `Complete` keeps the caller's sources slice | `TestSnapshotModelProp` |
+| `Fail` stores the trimmed reason | `TestSnapshotModelProp` |
+| `hasEcosystem` ignores the repository | `TestSnapshotModelProp` |
+| key replay answers `replayed=false` | `TestImportServiceModelProp` |
+| `RequestImportInitiatedBy` drops the initiator | `TestImportServiceModelProp` |
+| schedule back-off after a completed (not failed) import | `TestImportServiceModelProp` |
+| `PushBundle` answers the new receipt for stored content | `TestImportServiceModelProp` |
+| memory `Prune` keeps old failed snapshots | `TestImportServiceModelProp` |
+| `DiffOf` reports a changed id as added | `TestDiffOfPredictsTheEditProp` |
+| `DiffOf` relationships removed computed backwards | `TestDiffOfPredictsTheEditProp` |
+
 ## Not covered, and why
 
-- Aggregates and consumers not listed above have example and BDD tests only; they are the next targets.
+- Every class-A package has a model-based test (table above); there are no Kafka consumers.
 - Projector replay and database-backed behaviour: integration tests (testcontainers) cover them.
 
 ## Findings
@@ -66,4 +146,9 @@
 - Observation O3 (not changed): `landscape.IsVersion`/bundle version accepts `+1.0.0`, `01.0.0` and pre-release text with `/`, newlines or `..` (`1.0.0-../x`); the version is stored verbatim.
 - Observation O4 (not changed): `POST /v1/system-bundles` decodes the body with a single `Decode`, so trailing data after the JSON document (`{...}}`, `{...} garbage`) is accepted and ignored, unlike the A2A decoder; changing it is a contract change.
 - Observation O5: the fuzz oracle for `documentHeader` allows inner spaces in a quoted value (`asyncapi:0 "` yields `0 `); checked only that quotes are stripped.
+- Observation O6 (not changed): `Snapshot.Fail` checks the clock against the request time, not the start time, so an
+  importing snapshot can be failed at an instant before it started (`completedAt < startedAt`), although
+  `ErrClockSkew` says "a transition cannot happen before the previous one" and `Complete` does compare with the
+  start. Production clocks only move forward, so it needs a skewed clock; refusing it would add a new error on an
+  existing path (visible behaviour). `TestSnapshotModelProp` pins the current rule (and draws exactly that case).
 - Not applicable here: no Kafka consumers or CloudEvents handlers (the service is an importer with REST, MCP and A2A inbound adapters), no aggregates with a repository beyond the Snapshot lifecycle and the import queue (one model test each); the one write over MCP/A2A is request_snapshot_refresh.
