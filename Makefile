@@ -17,12 +17,11 @@ COVERAGE_OUT       := coverage.out
 COVERAGE_PKGS      := ./internal/domain/...,./internal/application/...
 COVERAGE_THRESHOLD := 90
 
-# The fast mutation subset — kept in sync with the `mutation-fast` CI job.
-# Thresholds/workers/timeout live in .gremlins.yaml so both use identical
-# settings. Pick your richest, most behaviourally-dense aggregate here —
-# not necessarily the biggest package, the one with the most branching
-# domain logic (see HARNESS.md's mutation-testing section).
-MUTATION_FAST_PKG  := ./internal/domain/landscape
+# The mutation subset every PR runs — the `mutation-fast` CI job runs `make mutation`, so this list is the
+# single source of truth. Thresholds/workers/timeout live in .gremlins.yaml. It holds every class-A
+# (stateful aggregate) domain package plus the landscape derivation (PBT.md "Model-based coverage");
+# each one is measured in MUTATION.md before it is added.
+MUTATION_FAST_PKGS := ./internal/domain/landscape ./internal/domain/snapshot
 # The exhaustive scheduled run — kept in sync with the `mutation` CI job.
 MUTATION_FULL_PKG  := ./internal/domain
 
@@ -45,7 +44,7 @@ help:
 	@echo "                 (testcontainers boots its own Postgres/Kafka; needs only Docker; not in check)"
 	@echo "  bdd            go test ./... -run TestFeatures -v — godog/Gherkin acceptance"
 	@echo "  arch-test      go test ./internal/architecture/... -v — hexagonal fitness"
-	@echo "  mutation       gremlins on $(MUTATION_FAST_PKG) — the fast blocking subset"
+	@echo "  mutation       gremlins on each of $(MUTATION_FAST_PKGS) — the blocking PR subset"
 	@echo "  mutation-full  gremlins on $(MUTATION_FULL_PKG) — the exhaustive scheduled run"
 	@echo "  vuln           govulncheck ./... — supply-chain / stdlib CVE sensor"
 	@echo "  prop           property tests (rapid) at 1000 checks per property"
@@ -120,7 +119,10 @@ mutation:
 		echo "  go install github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION)"; \
 		exit 1; \
 	fi
-	$(GREMLINS) unleash $(MUTATION_FAST_PKG)
+	@for p in $(MUTATION_FAST_PKGS); do \
+		echo "== gremlins unleash $$p"; \
+		$(GREMLINS) unleash "$$p" || exit 1; \
+	done
 
 mutation-full:
 	@if ! command -v $(GREMLINS) >/dev/null 2>&1; then \
