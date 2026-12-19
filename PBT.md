@@ -151,4 +151,10 @@ Every package under `internal/domain/*` and the main use-case service, sorted in
   `ErrClockSkew` says "a transition cannot happen before the previous one" and `Complete` does compare with the
   start. Production clocks only move forward, so it needs a skewed clock; refusing it would add a new error on an
   existing path (visible behaviour). `TestSnapshotModelProp` pins the current rule (and draws exactly that case).
+- Observation O7 (oracle fix, code unchanged): the nightly fuzz found `FuzzParseURIs` failing on
+  `iqvo-assets-control://systems/\xc2/specifications/\x92`. The oracle checked control characters over
+  `sysID+kind` concatenated, and the two lone bytes join into U+0092 (a C1 control) that neither part holds.
+  `parseSpecificationURI` validates each part as its own argument (`optionalID`, the tools' rule), so the oracle
+  now checks each part separately; the input is kept as a regression seed. Lone invalid UTF-8 bytes in an id are
+  accepted as before (`optionalID` only refuses control runes; over JSON-RPC they arrive as U+FFFD anyway).
 - Not applicable here: no Kafka consumers or CloudEvents handlers (the service is an importer with REST, MCP and A2A inbound adapters), no aggregates with a repository beyond the Snapshot lifecycle and the import queue (one model test each); the one write over MCP/A2A is request_snapshot_refresh.

@@ -15,17 +15,24 @@ func FuzzParseURIs(f *testing.F) {
 	f.Fuzz(func(t *testing.T, uri string) {
 		id, ok := parseSystemURI(uri)
 		sysID, kind, specOK := parseSpecificationURI(uri)
-		if ok && (uri != systemURIPrefix+id || id == "" || strings.Contains(id, "/") || strings.ContainsFunc(id, unicode.IsControl)) {
+		if ok && (uri != systemURIPrefix+id || !fuzzURIPartOK(id)) {
 			t.Fatalf("parseSystemURI(%q) = %q", uri, id)
 		}
-		if specOK && (uri != systemURIPrefix+sysID+specificationURISuffix+kind || sysID == "" || kind == "" ||
-			strings.ContainsAny(sysID+kind, "/") || strings.ContainsFunc(sysID+kind, unicode.IsControl)) {
+		// Each part is its own argument (optionalID per part), so check each part on its own: concatenating
+		// them can join two invalid UTF-8 bytes into a control rune neither part holds ("\xc2" + "\x92" is
+		// U+0092), which is the regression seed testdata/fuzz/FuzzParseURIs/f501725ee9467e82.
+		if specOK && (uri != systemURIPrefix+sysID+specificationURISuffix+kind || !fuzzURIPartOK(sysID) || !fuzzURIPartOK(kind)) {
 			t.Fatalf("parseSpecificationURI(%q) = %q, %q", uri, sysID, kind)
 		}
 		if ok && specOK {
 			t.Fatalf("%q is both a system and a specification URI", uri)
 		}
 	})
+}
+
+// fuzzURIPartOK is the oracle for one URI path part: non-empty, no slash, no control character.
+func fuzzURIPartOK(part string) bool {
+	return part != "" && !strings.Contains(part, "/") && !strings.ContainsFunc(part, unicode.IsControl)
 }
 
 // FuzzValidKey: an idempotency key is valid exactly when it is 1-128 printable ASCII characters (the REST
