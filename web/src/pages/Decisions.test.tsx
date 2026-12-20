@@ -1,7 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderRoute } from "../test/render";
+
+// the lazy graph chunk crashes jsdom (WebGL2RenderingContext) once it loads, and RouteError then replaces the page
+vi.mock("../components/EmbeddedGraph", () => ({ default: () => null }));
 
 // The decision records over the mock API (src/mocks/decisions.ts: three records of inventory-storage,
 // two of dock-scheduling, two of the fleet's docs).
