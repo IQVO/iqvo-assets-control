@@ -14,7 +14,8 @@
 `internal/domain/fleet` joined the PR loop once it passed the per-package gate (below). It is most of the loop's
 mutants (1094 of 1234): run serially the loop took about 43 minutes on a GitHub runner (develop run 50590117750:
 landscape 55 s, snapshot 6 s, fleet 41 min 35 s), and as one parallel leg per package (#107) fleet alone still took
-about 42 minutes.
+about 42 minutes. The drift job runs the same full gremlins pass as the weekly `mutation` job, so it
+has the same budget and memory cap (it had 30 minutes and no cap, and took 35-38 minutes on this branch).
 
 ### Fleet file groups (the `mutation-fast` critical path)
 
@@ -42,14 +43,23 @@ one fleet-wide score: a weak group can no longer hide behind a strong one. The t
 
 | Fleet group | Files | Mutants (runnable + not covered) | Local (gate 97/97) | CI leg (job time) |
 |---|---|---|---|---|
-| (being measured on this branch) | | | | |
+| 1/3 | 14 | 401 + 0 | 386 killed, 2 lived, 13 timed out: 99.48% / 100.00% | 395 killed, 4 lived, 2 timed out: 99.00% / 100.00%, 14 min 54 s |
+| 2/3 | 15 | 322 + 0 | 297 killed, 3 lived, 22 timed out: 99.00% / 100.00% | 318 killed, 3 lived, 1 timed out: 99.07% / 100.00%, 13 min 35 s |
+| 3/3 | 15 | 368 + 3 | 348 killed, 6 lived, 3 not covered, 14 timed out: 98.31% / 99.16% | 362 killed, 5 lived, 3 not covered, 1 timed out: 98.64% / 99.19%, 19 min 32 s |
+
+Local = the three groups side by side on a frozen copy (`gremlins unleash ./internal/domain/fleet --exclude-files
+...`, exit 0 each, about 22 minutes) on a laptop at load 40-110, which turned dozens of slow mutants into TIMED OUT;
+CI = run 50693278743 on this branch (each leg exit 0, `mutation-fast` and `ci-gate` green). Every survivor in either
+run is one of the equivalent mutants below; a few of them (`briefing_groups.go:137`, `paths.go:262`,
+`decisions_markdown.go:77`/`:81`) are KILLED or TIMED OUT in some runs, so the LIVED count per group moves by one or
+two. The slowest leg also moves with the runner: group 3 ran on a slower machine (coverage pass 6.3 s against 4.1 s,
+each of its files about 23% slower than in the run the split was balanced on), so the check took 20 minutes from
+plan to verdict this time and 18.6 with the count-balanced split; on runners of equal speed each group is about
+15.5 minutes of mutants.
 
 `make mutation` runs these legs one after another (landscape, snapshot, fleet 1/3, 2/3, 3/3); `make mutation-pkg
 PKG=./internal/domain/fleet` without `GROUP` still mutates the whole package in one run, as before the split.
 The weekly `mutation` job (scheduled.yml, `make mutation-full`) is unchanged: one run over `./internal/domain`.
-
-The drift job runs the same full gremlins pass as the weekly `mutation` job, so it
-has the same budget and memory cap (it had 30 minutes and no cap, and took 35-38 minutes on this branch).
 
 ## Measurements
 
