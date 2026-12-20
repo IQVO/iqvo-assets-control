@@ -26,8 +26,8 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 	}
 	// every collection is empty rather than nil, as the import builds it
 	m := &fleet.Model{Domains: []fleet.Domain{}, Systems: []fleet.System{}, Services: []fleet.Service{}, Containers: []fleet.Container{},
-		AgentSurfaces: []fleet.AgentSurface{},
-		Messages:      []fleet.Message{}, Channels: []fleet.Channel{}, Flows: []fleet.Flow{}, Journeys: []fleet.Journey{}, Entities: []fleet.Entity{},
+		AgentSurfaces: []fleet.AgentSurface{}, Decisions: []fleet.Decision{},
+		Messages: []fleet.Message{}, Channels: []fleet.Channel{}, Flows: []fleet.Flow{}, Journeys: []fleet.Journey{}, Entities: []fleet.Entity{},
 		Owners: []fleet.Owner{}, Actors: []fleet.Actor{}, Relationships: []fleet.Relationship{}, Findings: []fleet.Finding{}}
 	targets := map[string]func(json.RawMessage) error{
 		rowDomain:    appendDoc(&m.Domains),
@@ -35,6 +35,7 @@ func (r *Snapshots) Load(ctx context.Context, snapshotID string) (*fleet.Model, 
 		rowService:   appendDoc(&m.Services),
 		rowContainer: appendDoc(&m.Containers),
 		rowSurface:   appendDoc(&m.AgentSurfaces),
+		rowDecision:  appendDoc(&m.Decisions),
 		rowMessage:   appendDoc(&m.Messages),
 		rowChannel:   appendDoc(&m.Channels),
 		rowFlow:      appendDoc(&m.Flows),

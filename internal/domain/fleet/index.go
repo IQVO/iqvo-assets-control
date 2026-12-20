@@ -23,6 +23,7 @@ type Index struct {
 	interfaces map[string]string
 	containers map[string]*Container
 	surfaces   map[string]*AgentSurface
+	decisions  map[string]*Decision
 	journeys   map[string]*Journey
 }
 
@@ -57,6 +58,7 @@ func NewIndex(m *Model) *Index {
 	ix.interfaces = map[string]string{}
 	ix.containers = indexByID(m.Containers, func(c *Container) string { return c.ID })
 	ix.surfaces = indexByID(m.AgentSurfaces, func(a *AgentSurface) string { return a.ID })
+	ix.decisions = indexByID(m.Decisions, func(x *Decision) string { return x.ID })
 	ix.journeys = indexByID(m.Journeys, func(j *Journey) string { return j.ID })
 	for i := range m.Containers {
 		c := &m.Containers[i]
@@ -177,6 +179,9 @@ func (ix *Index) AgentSurface(id string) (*AgentSurface, bool) {
 	a, ok := ix.surfaces[id]
 	return a, ok
 }
+
+// Decision looks a decision record up by id.
+func (ix *Index) Decision(id string) (*Decision, bool) { x, ok := ix.decisions[id]; return x, ok }
 
 // Journey looks a journey up by id.
 func (ix *Index) Journey(id string) (*Journey, bool) { j, ok := ix.journeys[id]; return j, ok }

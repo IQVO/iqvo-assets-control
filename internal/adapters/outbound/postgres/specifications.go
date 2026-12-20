@@ -96,7 +96,8 @@ func (r *Snapshots) ReadDocument(ctx context.Context, sha256 string) (fleet.Spec
 // pruneDocuments removes the documents no retained snapshot references any more.
 func (r *Snapshots) pruneDocuments(ctx context.Context) error {
 	_, err := r.db.Exec(ctx, `DELETE FROM specification_documents d
-		WHERE NOT EXISTS (SELECT 1 FROM specifications s WHERE s.sha256 = d.sha256)`)
+		WHERE NOT EXISTS (SELECT 1 FROM specifications s WHERE s.sha256 = d.sha256)
+		AND NOT EXISTS (SELECT 1 FROM resources r WHERE r.type = 'decision' AND r.doc->>'sha256' = d.sha256)`)
 	if err != nil {
 		return fmt.Errorf("prune specification documents: %w", err)
 	}

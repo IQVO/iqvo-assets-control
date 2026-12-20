@@ -157,6 +157,10 @@ migrations, open a READ ONLY pool, and serve Streamable HTTP (stateless) at `/mc
 - **A2A** (`cmd/a2a`, ADR 0010): the registry as a read-only agent, two L1 skills (`find_capability`,
   `assess_change_impact`) over the same use cases; MCP adds `find_capability` and `list_agent_surfaces`
   (L1), REST `GET /v1/agent-surfaces`. No auth, behind the Agent Router at `/api/a2a/iqvo-assets-control`.
+- **Decision records** (ADR 0016): the `docs/adr` of every repository, read at the import's commits and filed under its
+  system or the fleet; REST `GET /v1/decisions[/{id}[/text]]`, MCP `list_decisions` and `get_decision`, and in the UI a
+  Decisions tab and section on the system and service pages, `/decisions`, and the record page beside the system's
+  OpenAPI, AsyncAPI, MCP and A2A pages.
 - **Web UI** (`web/`, React + Vite; sigma.js WebGL for the architecture graph, Cytoscape for flow diagrams): the EventCatalog-structured screens over the REST contract; its
   types are generated from `apis/openapi.yaml`. nginx, served by the web gateway at `/assets-control/`, never
   through Kong. `web/README.md`.

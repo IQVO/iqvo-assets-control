@@ -58,6 +58,13 @@ type SpecificationReader interface {
 	ReadDocument(ctx context.Context, sha256 string) (doc fleet.SpecificationDocument, found bool, err error)
 }
 
+// DecisionFetcher reads the decision records (`docs/adr/*.md`) of every repository of the
+// organisation (ADR 0016). A repository that cannot be read is skipped and named in the error,
+// next to the records of the others.
+type DecisionFetcher interface {
+	FetchDecisions(ctx context.Context) ([]landscape.DecisionFile, error)
+}
+
 // ModelReader loads the fleet model (with findings) of a completed snapshot.
 type ModelReader interface {
 	Load(ctx context.Context, snapshotID string) (*fleet.Model, error)

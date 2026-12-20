@@ -3070,6 +3070,219 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "Read one architecture decision record: its metadata and its Markdown text. A text over 128 KiB is cut, with truncated true and a notice naming the REST resource that serves it whole. An unknown id fails with decision-not-found. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "the decision record id: \u003ccollection\u003e:\u003cnumber\u003e, e.g. dock-scheduling:0003 or warehouse-docs.network:0001; list_decisions names them",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "get_decision",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "additionalProperties": false,
+            "properties": {
+              "collection": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "relations": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "decision": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "number"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "repository": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "statusText": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "system": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "id",
+                  "name"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "collection",
+              "scope",
+              "number",
+              "title",
+              "status",
+              "relations",
+              "path",
+              "repository",
+              "sha256",
+              "size"
+            ],
+            "type": "object"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          },
+          "text": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "snapshot",
+          "decision",
+          "text",
+          "truncated"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Read one business flow: its ordered steps (actor, message or service, next steps with labels), the domains, systems and resources it touches, its source (derived from the bundles or authored in the catalog) and owners. An unknown id fails with flow-not-found. Read-only.",
       "inputSchema": {
         "additionalProperties": false,
@@ -7743,6 +7956,259 @@
                 "domain",
                 "provenance",
                 "evidence"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "page": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "string"
+              },
+              "self": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "limit"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "snapshot": {
+            "additionalProperties": false,
+            "properties": {
+              "completedAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "repository"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "completedAt",
+              "sources"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "snapshot",
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List the architecture decision records (ADRs) of the fleet: the docs/adr of every repository, each with id (\u003ccollection\u003e:\u003cnumber\u003e), title, status (accepted, proposed, amended, superseded, deprecated, rejected, unknown), date, a one-paragraph summary, its links to other records (supersedes, amends, extends...) and its system. Filters: system, collection, scope (system or fleet), status, q, and opt-in pagination (limit 1-500, cursor). An unknown system fails with system-not-found. Read-only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "description": "optional: only the records of this collection: a system id, or the repository name with .\u003cfolder\u003e for a nested folder, e.g. warehouse-docs.network",
+            "type": "string"
+          },
+          "cursor": {
+            "description": "optional: the nextCursor of the previous page, to continue (the page size then defaults to 100)",
+            "type": "string"
+          },
+          "limit": {
+            "description": "optional: page size 1 to 500; omitted (with no cursor) answers the whole collection",
+            "type": "integer"
+          },
+          "q": {
+            "description": "optional: only the records whose id, title or summary contains this text",
+            "type": "string"
+          },
+          "scope": {
+            "description": "optional: system (a record of a system's repository) or fleet (any other repository or folder)",
+            "type": "string"
+          },
+          "snapshot": {
+            "description": "optional: the id of the completed snapshot to read; omitted (or latest) reads the newest completed import",
+            "type": "string"
+          },
+          "status": {
+            "description": "optional: accepted, proposed, amended, superseded, deprecated, rejected or unknown",
+            "type": "string"
+          },
+          "system": {
+            "description": "optional: only the records of this system id (the repository name), e.g. dock-scheduling",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_decisions",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "collection": {
+                  "type": "string"
+                },
+                "commit": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "relations": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "decision": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "number": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "number"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "repository": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "statusText": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "system": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "type": [
+                    "null",
+                    "object"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "collection",
+                "scope",
+                "number",
+                "title",
+                "status",
+                "relations",
+                "path",
+                "repository",
+                "sha256",
+                "size"
               ],
               "type": "object"
             },
