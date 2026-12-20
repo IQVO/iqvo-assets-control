@@ -663,7 +663,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [ci-gate]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # An implicit success() also demands every TRANSITIVE ancestor succeeded, and the PR-only jobs
+    # (helm-lint, spec-breaking, trivy-scan) are skipped on a push: without this the publish jobs were
+    # skipped on main (v0.1.12, 2026-12-20). The gate already judged them (skipped by design = passed).
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-gate.result == 'success' }}
     permissions:
       contents: read
       packages: write   # GHCR push with the Actions token
@@ -732,7 +735,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [ci-gate]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # An implicit success() also demands every TRANSITIVE ancestor succeeded, and the PR-only jobs
+    # (helm-lint, spec-breaking, trivy-scan) are skipped on a push: without this the publish jobs were
+    # skipped on main (v0.1.12, 2026-12-20). The gate already judged them (skipped by design = passed).
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-gate.result == 'success' }}
     permissions:
       contents: read
       packages: write   # GHCR push with the Actions token
@@ -820,7 +826,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [docker-publish, docker-publish-web]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.docker-publish.result == 'success' && needs.docker-publish-web.result == 'success' }}
     permissions:
       contents: write
       packages: write
