@@ -1,7 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderRoute } from "../test/render";
+
+// the lazy graph chunk crashes jsdom (WebGL2RenderingContext) once it loads, and RouteError then replaces the page
+vi.mock("../components/EmbeddedGraph", () => ({ default: () => null }));
 
 // The route and its views are lazy chunks: the first query of each test waits longer than the default.
 const LAZY = { timeout: 5000 };

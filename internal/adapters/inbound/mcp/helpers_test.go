@@ -51,8 +51,9 @@ func newWorldWith(t testing.TB, journeys []landscape.Journey) world {
 	}
 	reg = reg.WithJourneys(journeys)
 	store := memory.NewStore()
+	gh := github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()})
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
-		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg,
+		Fetcher: gh, Decisions: gh, Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {

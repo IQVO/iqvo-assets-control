@@ -141,15 +141,25 @@ func idOf(v any) (string, bool) {
 		return x.ID, true
 	case *fleet.Finding:
 		return x.ID, true
+	case *SnapshotView:
+		return x.ID, true
+	}
+	return idOfRegistryResource(v)
+}
+
+// idOfRegistryResource is idOf for the resources the registry adds to the EventCatalog model:
+// containers, agent surfaces, decision records, journeys and interfaces.
+func idOfRegistryResource(v any) (string, bool) {
+	switch x := v.(type) {
 	case *fleet.Container:
 		return x.ID, true
 	case *fleet.AgentSurface:
 		return x.ID, true
+	case *fleet.Decision:
+		return x.ID, true
 	case *fleet.Journey:
 		return x.ID, true
 	case *fleet.Interface:
-		return x.ID, true
-	case *SnapshotView:
 		return x.ID, true
 	}
 	return "", false

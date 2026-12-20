@@ -4,6 +4,7 @@ import { INTERFACE_KINDS, legacyContextId, type InterfaceKind, type ContainerLis
 import { useApi } from "../api/hooks";
 import type { ServiceList } from "../api/types";
 import { containerMix, ContainerGrid, InterfaceBadge, InterfacesTable } from "../components/C4";
+import { DecisionsSection } from "../components/DecisionBits";
 import { ResourcePage } from "../components/ResourcePage";
 import { Async, DomainChip, Num, PageHeader, Pager, ProvChips, RefLink, SLink, TypeBadge, usePaged } from "../components/ui";
 import { EXPOSURE_LABEL, INTERFACE_KIND_LABEL } from "../lib/format";
@@ -275,6 +276,7 @@ export default function ServicePage() {
               </h2>
               <PointerTable items={x.receives} interfaces={ifaces} label="Messages it receives" empty="It receives no message." />
             </section>
+            <DecisionsSection system={x.system.id} />
           </ResourcePage>
         );
       }}

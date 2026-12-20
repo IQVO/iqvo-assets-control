@@ -105,7 +105,7 @@ func wire(cfg config, pool *pgxpool.Pool, log *slog.Logger) (*usecases.Service, 
 		PlatformRepository: cfg.PlatformRepository, PlatformRef: cfg.PlatformRef})
 	sc := usecases.DefaultConfig()
 	sc.Retention = cfg.Retention
-	return usecases.New(sc, usecases.Deps{Snapshots: repo, Models: repo, Fetcher: fetcher, Charts: fetcher,
+	return usecases.New(sc, usecases.Deps{Snapshots: repo, Models: repo, Fetcher: fetcher, Charts: fetcher, Decisions: fetcher,
 		Renderer: helm.Renderer{}, Registry: registry,
 		Bundles: postgres.NewBundles(pool), Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{}, Log: log})
 }

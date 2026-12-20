@@ -6,3 +6,10 @@ func SetSpecificationCap(n int) func() {
 	maxSpecificationText = n
 	return func() { maxSpecificationText = prev }
 }
+
+// SetDecisionCap lowers the get_decision cap for a test and returns the restore.
+func SetDecisionCap(n int) func() {
+	prev := maxDecisionText
+	maxDecisionText = n
+	return func() { maxDecisionText = prev }
+}
