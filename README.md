@@ -104,7 +104,7 @@ producing context, and a type is produced by the owner of the channel it is decl
 (`deploy/compose/edge.conf`).
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.11)
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.12)
 GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
@@ -369,9 +369,12 @@ renders no route for it: warehouse-infra's web gateway proxies `/assets-control/
 
 `make check` (fmt-check, vet, build, lint, test) runs on lefthook pre-push; `make check-all` adds
 coverage (90% gate over internal/domain and internal/application), arch-test and bdd.
-`make integration` needs only Docker (testcontainers). `make mutation` runs gremlins on
-internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full` on internal/domain
-(the scheduled `mutation` job), both with the thresholds in `.gremlins.yaml`.
+`make integration` needs only Docker (testcontainers). `make mutation` runs gremlins once
+per package of the Makefile's `MUTATION_FAST_PKGS` (internal/domain/landscape and internal/domain/snapshot, the CI
+`mutation-fast` gate) and `make mutation-full` on internal/domain (the scheduled `mutation` job), both with the
+thresholds in `.gremlins.yaml`. The model-based tests those runs measure (`TestSnapshotModelProp`,
+`TestImportServiceModelProp`) are listed in `PBT.md` ("Model-based coverage"); `make prop` runs every property test
+at 1000 checks per property, and `MUTATION.md` has the per-package mutation numbers.
 
 ## Tests
 
