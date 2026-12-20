@@ -13,10 +13,42 @@
 
 `internal/domain/fleet` joined the PR loop once it passed the per-package gate (below). It is most of the loop's
 mutants (1094 of 1234): run serially the loop took about 43 minutes on a GitHub runner (develop run 50590117750:
-landscape 55 s, snapshot 6 s, fleet 41 min 35 s). The legs now run in parallel, so the check takes as long as the
-fleet leg (about 42 minutes with setup; its timeout is 60, the others' 20). Fleet is the critical path: gremlins
-mutates one package per run, but `--exclude-files` could split it into file groups (its 1091 runnable mutants spread
-over 43 files, the largest 78), at the cost of gating each group on its own percentages. The drift job runs the same full gremlins pass as the weekly `mutation` job, so it
+landscape 55 s, snapshot 6 s, fleet 41 min 35 s), and as one parallel leg per package (#107) fleet alone still took
+about 42 minutes.
+
+### Fleet file groups (the `mutation-fast` critical path)
+
+gremlins v0.6.0 mutates one package per call, so fleet now runs as the 3 file groups of `.gremlins-groups.json`, one
+`mutation-fast-shard (./internal/domain/fleet <n>/3)` leg each. `make mutation-pkg PKG=./internal/domain/fleet
+GROUP=<n>` passes `--exclude-files` a regex of the OTHER groups' files (gremlins matches it against paths relative to
+the package dir: `-E '^systems\.go$'` drops that file's 11 mutants, `-E 'internal/domain/fleet/systems\.go$'` drops
+none). Each group is gated ON ITS OWN by the unchanged `.gremlins.yaml` thresholds (97/97), which is stricter than
+one fleet-wide score: a weak group can no longer hide behind a strong one. The thresholds were not touched.
+
+- Completeness: every non-test `.go` file of fleet sits in exactly one group. `scripts/test_mutation_groups.py`
+  (guide-lint job, `make harness-test`) asserts it on the real tree, and the `mutation-fast-plan` job runs the same
+  check before it emits the legs. A file in no group therefore fails CI; even before that, a run excludes only the
+  other groups' files, so an unlisted file would be mutated by every group, never by none.
+- Disjoint and whole: `make mutation-groups-check` runs gremlins dry runs of the package and of each group and
+  requires the groups' mutant sets to be disjoint with the package's as their union: `1094 mutants = 401 + 322 + 371`
+  (1091 runnable + 3 not covered; 44 source files, `interfaces.go` has no mutants).
+- Balance: by the seconds each file's mutants took in CI, not by count. A first split balanced by count (363/364/364
+  runnable) gave legs of 14 min 13 s, 15 min 06 s and 18 min 13 s (run 50690697854), because the 4 loop mutants that
+  time out cost 2-3 minutes each (`flows.go:114` 177 s, `graph_build.go:146` 167 s, `impact.go:117` 115 s twice) and
+  2 of them sat in one group. The checked-in split is `suggest --by-time` over those legs' logs: about 924 s of
+  mutants per group. To rebalance (new files, new slow mutants), concatenate the fleet legs' job logs and run
+  `python3 scripts/mutation_groups.py suggest --by-time ./internal/domain/fleet 3 < legs.log`.
+- Timeout 30 minutes per leg (a group needs about 16), `ulimit -v 4000000` as before.
+
+| Fleet group | Files | Mutants (runnable + not covered) | Local (gate 97/97) | CI leg (job time) |
+|---|---|---|---|---|
+| (being measured on this branch) | | | | |
+
+`make mutation` runs these legs one after another (landscape, snapshot, fleet 1/3, 2/3, 3/3); `make mutation-pkg
+PKG=./internal/domain/fleet` without `GROUP` still mutates the whole package in one run, as before the split.
+The weekly `mutation` job (scheduled.yml, `make mutation-full`) is unchanged: one run over `./internal/domain`.
+
+The drift job runs the same full gremlins pass as the weekly `mutation` job, so it
 has the same budget and memory cap (it had 30 minutes and no cap, and took 35-38 minutes on this branch).
 
 ## Measurements

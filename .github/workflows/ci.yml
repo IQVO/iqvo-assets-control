@@ -183,8 +183,8 @@ jobs:
   # Subset = MUTATION_FAST_PKGS in the Makefile: every class-A aggregate
   # (internal/domain/snapshot), the landscape derivation and the fleet read model, measured in MUTATION.md.
   # One matrix leg per package, and one leg per FILE GROUP of a package split in .gremlins-groups.json (fleet, about
-  # 1100 mutants, runs as 3 groups of about 364), all in parallel, so the check takes as long as the slowest leg
-  # (a fleet group, about 15 minutes) instead of the whole fleet package (about 42):
+  # 1100 mutants, runs as 3 groups balanced by measured time), all in parallel, so the check takes as long as the
+  # slowest leg (a fleet group, about 16 minutes) instead of the whole fleet package (about 42):
   #   mutation-fast-plan   checks every fleet source file sits in exactly one group (scripts/mutation_groups.py) and
   #                        reads the legs (`make -s print-mutation-legs`), so they cannot drift from the Makefile;
   #   mutation-fast-shard  one leg per package or file group, `make mutation-pkg PKG=<pkg> GROUP=<n>` (the same
@@ -218,7 +218,7 @@ jobs:
     name: mutation-fast-shard (${{ matrix.leg.name }})
     needs: [mutation-fast-plan]
     runs-on: ubuntu-latest
-    # Sized from the legs' measured durations (MUTATION.md): a fleet file group about 15 minutes, the others under 2.
+    # Sized from the legs' measured durations (MUTATION.md): a fleet file group about 16 minutes, the others under 2.
     timeout-minutes: 30
     strategy:
       fail-fast: false

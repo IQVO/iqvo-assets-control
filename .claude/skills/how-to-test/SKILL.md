@@ -97,7 +97,8 @@ git stash && git checkout origin/develop -- . && make mutation-pkg PKG=./interna
 ```
 
 A new source file in a split package must join exactly one group of `.gremlins-groups.json` (the group with the
-fewest mutants; `python3 scripts/mutation_groups.py suggest <pkg> 3 < dry-run.log` prints a balanced split):
+lightest CI leg; `python3 scripts/mutation_groups.py suggest --by-time <pkg> 3 < legs.log` prints a split balanced by
+the seconds the legs' mutants took, see MUTATION.md):
 `scripts/test_mutation_groups.py` (guide-lint) and the `mutation-fast-plan` job fail until it does, and
 `make mutation-groups-check` proves with gremlins dry runs that the groups still add up to the whole package.
 

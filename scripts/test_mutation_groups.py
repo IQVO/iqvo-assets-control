@@ -136,6 +136,17 @@ class Pure(unittest.TestCase):
                                             ("graph.go", "ARITHMETIC_BASE", 33, 26),
                                             ("sub/p.go", "CONDITIONALS_BOUNDARY", 1, 2)])
 
+    def test_seconds_per_file_from_ci_logs(self):
+        log = ("\ufeff2026-12-20T22:48:57.1000000Z ##[group]Run ulimit -v 4000000\n"
+               "2026-12-20T22:49:00.0000000Z Gathering coverage... done in 5.9s\n"
+               "2026-12-20T22:49:02.5000000Z       \x1b[32mKILLED\x1b[0m CONDITIONALS_NEGATION at a.go:1:2\n"
+               "2026-12-20T22:52:02.5000000Z    TIMED OUT CONDITIONALS_BOUNDARY at b.go:3:4\n"
+               "2026-12-20T22:52:04.0000000Z        LIVED ARITHMETIC_BASE at a.go:5:6\n"
+               "2026-12-20T22:53:00.0000000Z Gathering coverage... done in 5.9s\n"  # the next leg's log
+               "2026-12-20T22:53:01.0000000Z       KILLED ARITHMETIC_BASE at c.go:1:1\n"
+               "    RUNNABLE ARITHMETIC_BASE at d.go:1:1\n")
+        self.assertEqual(mg.seconds_per_file(log), {"a.go": 4.0, "b.go": 180.0, "c.go": 1.0})
+
     def test_suggest_is_balanced_complete_and_deterministic(self):
         counts = {"a.go": 9, "b.go": 5, "c.go": 4, "d.go": 3, "e.go": 2, "f.go": 1}
         files = sorted([*counts, "zero.go"])

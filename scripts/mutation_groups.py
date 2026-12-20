@@ -7,6 +7,7 @@
     python3 scripts/mutation_groups.py check PKG...           # every source file of a grouped package in exactly one group
     python3 scripts/mutation_groups.py check --dry-run PKG... # also: gremlins dry runs, group mutants disjoint + union = package
     python3 scripts/mutation_groups.py suggest PKG N < dry-run.log   # a balanced N-group split from a dry-run log
+    python3 scripts/mutation_groups.py suggest --by-time PKG N < legs.log   # balanced by measured seconds (CI logs)
 
 The groups live in `.gremlins-groups.json` at the module root:
 `{"packages": {"./internal/domain/fleet": [["a.go", ...], ["b.go", ...], ...]}}`. A package listed there runs as one
@@ -32,6 +33,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 
 CONFIG = ".gremlins-groups.json"
 MUTANT_RE = re.compile(r"\b(RUNNABLE|NOT COVERED|KILLED|LIVED|TIMED OUT|NOT VIABLE)\s+([A-Z_]+) at (\S+?\.go):(\d+):(\d+)")
@@ -146,10 +148,35 @@ def check_dry_run(base: str, pkg: str, n: int) -> tuple[list[str], list[int], in
     return errs, [len(p) for p in parts], len(whole)
 
 
-def suggest(counts: dict[str, int], files: list[str], n: int) -> list[list[str]]:
-    """Deterministic longest-first split: the file with the most mutants goes to the lightest group."""
+STAMP_RE = re.compile(r"^\ufeff?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?)Z?\s")
+
+
+def seconds_per_file(text: str) -> dict[str, float]:
+    """Wall seconds per file from timestamped gremlins logs (GitHub job logs of the legs, concatenated): each
+    mutant's time is the gap since the previous mutant line, the first since `Gathering coverage... done`."""
+    from datetime import datetime
+    out: dict[str, float] = {}
+    prev = None
+    for raw in text.splitlines():
+        line = re.sub(r"\x1b\[[0-9;]*m", "", raw)
+        m = STAMP_RE.match(line)
+        if not m:
+            continue
+        t = datetime.fromisoformat(m[1][:26])
+        if "Gathering coverage" in line and "done" in line:
+            prev = t
+            continue
+        found = mutants(line)
+        if found and prev is not None and not re.search(r"\b(RUNNABLE|NOT COVERED)\b", line):
+            out[found[0][0]] = out.get(found[0][0], 0.0) + (t - prev).total_seconds()
+            prev = t
+    return out
+
+
+def suggest(counts: Mapping[str, float], files: list[str], n: int) -> list[list[str]]:
+    """Deterministic longest-first split: the heaviest file (mutants, or seconds) goes to the lightest group."""
     groups: list[list[str]] = [[] for _ in range(n)]
-    load_ = [0] * n
+    load_ = [0.0] * n
     for f in sorted(files, key=lambda f: (-counts.get(f, 0), f)):
         i = min(range(n), key=lambda k: (load_[k], len(groups[k]), k))
         groups[i].append(f)
@@ -172,6 +199,8 @@ def main(argv: list[str]) -> int:
     p_sug = sub.add_parser("suggest")
     p_sug.add_argument("pkg")
     p_sug.add_argument("n", type=int)
+    p_sug.add_argument("--by-time", action="store_true",
+                       help="weigh files by the seconds their mutants took in timestamped CI leg logs")
     a = ap.parse_args(argv)
     base = root()
     try:
@@ -202,12 +231,17 @@ def main(argv: list[str]) -> int:
                 print(f"{pkg}: {sum(map(len, groups))} source files in {len(groups)} groups "
                       f"({', '.join(str(len(g)) for g in groups)} files), each in exactly one group")
         elif a.cmd == "suggest":
-            counts: dict[str, int] = {}
-            for f, *_ in mutants(sys.stdin.read()):
+            text = sys.stdin.read()
+            counts: dict[str, float] = {}
+            for f, *_ in mutants(text):
                 counts[f] = counts.get(f, 0) + 1
-            groups = suggest(counts, source_files(base, a.pkg), a.n)
+            weights = seconds_per_file(text) if a.by_time else counts
+            if not weights:
+                raise ValueError("no mutants (or, with --by-time, no timestamped mutant lines) on stdin")
+            groups = suggest(weights, source_files(base, a.pkg), a.n)
+            unit = "s" if a.by_time else " mutants"
             for i, g in enumerate(groups, 1):
-                print(f"# group {i}: {sum(counts.get(f, 0) for f in g)} mutants, {len(g)} files", file=sys.stderr)
+                print(f"# group {i}: {round(sum(weights.get(f, 0) for f in g))}{unit}, {len(g)} files", file=sys.stderr)
             print(json.dumps({norm(a.pkg): groups}, indent=2))
     except (ValueError, RuntimeError, OSError) as e:
         print(f"::error::mutation_groups: {e}", file=sys.stderr)
