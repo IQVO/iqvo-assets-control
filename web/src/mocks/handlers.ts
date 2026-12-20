@@ -7,6 +7,7 @@ import { agentHandlers, type AgentFixtures } from "./agents";
 import { withDependencyMessages } from "./dependencyMessages";
 import { Landscape, ProblemError, type Fixtures } from "./landscape";
 import { withMessageSpecs } from "./messageSpecs";
+import { decisionText, sampleDecisions } from "./decisions";
 import { specificationBody, specificationRefs } from "./specs";
 
 export type MockScenario = "normal" | "empty" | "error" | "slow";
@@ -205,6 +206,31 @@ export function createHandlers(recorded: Fixtures, opts: { base?: string; scenar
       route((c) => list(c, fx.findings.filter((f) => (!q(c, "severity") || q(c, "severity")!.split(",").includes(f.severity)) && (!q(c, "code") || f.code === q(c, "code")) && (!q(c, "system") || f.system?.id === q(c, "system"))))),
     ),
     http.get(`${base}/v1/search`, route((c) => list(c, L().search(q(c, "q") ?? "")))),
+    // ADR 0016 decision records (a compact sample set, src/mocks/decisions.ts)
+    http.get(
+      `${base}/v1/decisions`,
+      route((c) =>
+        list(
+          c,
+          sampleDecisions.filter(
+            (x) =>
+              (!q(c, "system") || x.system?.id === q(c, "system")) &&
+              (!q(c, "collection") || x.collection === q(c, "collection")) &&
+              (!q(c, "scope") || x.scope === q(c, "scope")) &&
+              (!q(c, "status") || x.status === q(c, "status")) &&
+              like(q(c, "q"), x.id, x.title, x.summary),
+          ),
+        ),
+      ),
+    ),
+    http.get(`${base}/v1/decisions/:id`, route((c) => one(sampleDecisions, "decision", c))),
+    http.get(
+      `${base}/v1/decisions/:id/text`,
+      route((c) => {
+        const body = decisionText(one(sampleDecisions, "decision", c).id);
+        return new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+      }),
+    ),
     // ADR 0010 agent surfaces (recorded separately, src/mocks/agents.json) and the Agent console's edge (ADR 0014)
     http.get(`${base}/v1/agent-surfaces`, route((c) => list(c, (opts.agents?.surfaces.items ?? []).filter((s) => !q(c, "kind") || s.kind === q(c, "kind"))))),
     ...(opts.agents && opts.a2aBase ? agentHandlers(opts.agents, opts.a2aBase) : []),

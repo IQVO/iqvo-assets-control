@@ -66,6 +66,9 @@ func Build(l *landscape.Landscape, in landscape.Inputs) Model {
 	b.linkMessageSpecs()
 	m := b.model()
 	m.Specifications, m.Documents = b.specs.refs, b.specs.documents()
+	var decisionDocs []SpecificationDocument
+	m.Decisions, decisionDocs = b.buildDecisions()
+	m.Documents = mergeDocuments(m.Documents, decisionDocs)
 	m.Findings = b.findings(&m)
 	m.mergeServices()
 	b.buildContainers(&m)
@@ -161,4 +164,20 @@ func catalogURL(collection, id, version string) string {
 		return catalogBase + collection + "/" + id
 	}
 	return catalogBase + collection + "/" + id + "/" + version
+}
+
+// mergeDocuments adds the documents of extra the list lacks (by digest), ordered by digest.
+func mergeDocuments(docs, extra []SpecificationDocument) []SpecificationDocument {
+	have := make(map[string]bool, len(docs))
+	for _, d := range docs {
+		have[d.SHA256] = true
+	}
+	for _, d := range extra {
+		if !have[d.SHA256] {
+			have[d.SHA256] = true
+			docs = append(docs, d)
+		}
+	}
+	slices.SortFunc(docs, func(a, c SpecificationDocument) int { return strings.Compare(a.SHA256, c.SHA256) })
+	return docs
 }

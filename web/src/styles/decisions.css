@@ -1,0 +1,48 @@
+/* Decision records (ADR 0016): the status chip, the lists on the system and service pages, the
+   record page and the Markdown of its text. Tokens only, no colour of its own: amber stays
+   reserved for findings, so a superseded record is muted, not warned. */
+.dstatus { display: inline-flex; align-items: center; min-height: 22px; padding: 0 0.55rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--white); color: var(--ink); font-size: 0.72rem; font-weight: 640; letter-spacing: 0.01em; white-space: nowrap; }
+.dstatus--accepted { background: color-mix(in srgb, var(--mint) 22%, var(--white)); border-color: color-mix(in srgb, var(--deep) 30%, var(--white)); color: var(--deep); }
+.dstatus--proposed { border-style: dashed; color: var(--ink); }
+.dstatus--amended { background: color-mix(in srgb, var(--blue) 10%, var(--white)); border-color: color-mix(in srgb, var(--blue) 40%, var(--white)); color: var(--ink); }
+.dstatus--superseded, .dstatus--deprecated, .dstatus--rejected, .dstatus--unknown { background: var(--paper); color: var(--muted); }
+.dstatus--superseded, .dstatus--rejected { text-decoration: line-through; text-decoration-thickness: 1px; }
+.dstatus__text { max-width: 110ch; font-size: 0.85rem; margin-bottom: 0.5rem; }
+
+.dsum { margin: 0 0 0.6rem; font-size: 0.88rem; }
+.dlist { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.3rem; }
+.dlist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.7rem; }
+.dlist__n { color: var(--muted); font-size: 0.8rem; min-width: 2.6rem; }
+.dtbl__old td:not(:last-child) { color: var(--muted); }
+.dtbl .sub.clamp { max-width: 72ch; }
+
+.tbadge--decision { background: var(--ink); color: var(--on-dark); }
+.dnote { margin: 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--line-strong); background: var(--paper); font-size: 0.88rem; max-width: 110ch; }
+.dcontracts .sub, .drel .sub { display: block; }
+.drel .sub { max-width: 28ch; }
+
+/* the record's own text */
+.md { max-width: 88ch; font-size: 0.95rem; line-height: 1.6; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md h3, .md h4, .md h5, .md h6 { margin: 1.5rem 0 0.5rem; line-height: 1.25; letter-spacing: -0.01em; }
+.md h3 { font-size: 1.15rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--line); }
+.md h4 { font-size: 1rem; }
+.md p, .md ul, .md ol, .md blockquote, .md .md__table, .md pre { margin: 0 0 0.85rem; }
+.md ul, .md ol { padding-left: 1.4rem; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md ul ul { list-style: circle; }
+.md li { margin: 0.2rem 0; }
+.md li > ul, .md li > ol { margin: 0.2rem 0 0.2rem; }
+.md blockquote { padding: 0.15rem 0.9rem; border-left: 3px solid var(--line-strong); color: var(--muted); background: var(--paper); }
+.md blockquote p:last-child { margin-bottom: 0; }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 1.25rem 0; }
+.md code { font-size: 0.86em; padding: 0.05em 0.35em; border-radius: 4px; background: var(--paper); }
+.md__code { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); overflow-x: auto; font-size: 0.82rem; line-height: 1.5; }
+.md__code code { padding: 0; background: none; font-size: inherit; }
+.md__table { overflow-x: auto; }
+.md__table .tbl { font-size: 0.84rem; }
+.md__table .tbl td, .md__table .tbl th { vertical-align: top; }
+
+.quick .sub { display: block; }
+.dtbl .chip { margin-left: 0.4rem; }

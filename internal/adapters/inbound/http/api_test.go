@@ -42,7 +42,7 @@ type api struct {
 	ping   error
 }
 
-func spec(t *testing.T) *openapi3.T {
+func spec(t testing.TB) *openapi3.T {
 	_, file, _, _ := runtime.Caller(0)
 	doc, err := openapi3.NewLoader().LoadFromFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "apis", "openapi.yaml"))
 	if err != nil {
@@ -79,7 +79,7 @@ func newAPIWith(t *testing.T, journeys []landscape.Journey) *api {
 	store := memory.NewStore()
 	gh := github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()})
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
-		Fetcher: gh, Charts: gh, Renderer: helm.Renderer{}, Registry: reg,
+		Fetcher: gh, Charts: gh, Decisions: gh, Renderer: helm.Renderer{}, Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {

@@ -30,7 +30,7 @@ var snakeCaseKeys = []string{"max_authority", "snapshot_id", "message_id"}
 
 // newReads is one import of the fixture fleet (the fakegithub bundles of warehouse-planning, product-master,
 // slotting-optimization, ...) into the memory store, read through the SAME usecases.Reader cmd/a2a wires.
-func newReads(t *testing.T) *usecases.Reader {
+func newReads(t testing.TB) *usecases.Reader {
 	t.Helper()
 	fake := fakegithub.New(fakegithub.Dir())
 	t.Cleanup(fake.Close)

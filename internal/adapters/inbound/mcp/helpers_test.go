@@ -35,13 +35,13 @@ type world struct {
 	store    *memory.Store
 }
 
-func newWorld(t *testing.T) world {
+func newWorld(t testing.TB) world {
 	t.Helper()
 	return newWorldWith(t, nil)
 }
 
 // newWorldWith is newWorld over a registry that also carries journeys (ADR 0012).
-func newWorldWith(t *testing.T, journeys []landscape.Journey) world {
+func newWorldWith(t testing.TB, journeys []landscape.Journey) world {
 	t.Helper()
 	fake := fakegithub.New(fakegithub.Dir())
 	t.Cleanup(fake.Close)
@@ -51,8 +51,9 @@ func newWorldWith(t *testing.T, journeys []landscape.Journey) world {
 	}
 	reg = reg.WithJourneys(journeys)
 	store := memory.NewStore()
+	gh := github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()})
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
-		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg,
+		Fetcher: gh, Decisions: gh, Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {
@@ -84,13 +85,13 @@ func (emptySnapshots) PreviousCompleted(context.Context, string) (*snapshot.Snap
 func (emptySnapshots) Load(context.Context, string) (*fleet.Model, error) { return nil, nil }
 
 // connect is an in-memory MCP client session on the real server over reads.
-func connect(t *testing.T, reads inboundmcp.Reads) *sdk.ClientSession {
+func connect(t testing.TB, reads inboundmcp.Reads) *sdk.ClientSession {
 	t.Helper()
 	return connectDeps(t, inboundmcp.Deps{Reads: reads, Version: testVersion})
 }
 
 // connectDeps is an in-memory MCP client session on the real server over deps.
-func connectDeps(t *testing.T, deps inboundmcp.Deps) *sdk.ClientSession {
+func connectDeps(t testing.TB, deps inboundmcp.Deps) *sdk.ClientSession {
 	t.Helper()
 	ctx := context.Background()
 	clientTransport, serverTransport := sdk.NewInMemoryTransports()

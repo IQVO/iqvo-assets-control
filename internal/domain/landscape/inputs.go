@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -205,6 +206,18 @@ type Inputs struct {
 	Pins      []PinSet
 	// Deployments are the rendered charts of the applications (ADR 0009).
 	Deployments []Deployment
+	// Decisions are the decision records of the repositories (ADR 0016), as read.
+	Decisions []DecisionFile
+}
+
+// DecisionFile is one decision record (`docs/adr/NNNN-<slug>.md`) of a repository, its bytes as
+// read at the commit the import resolved.
+type DecisionFile struct {
+	Repository string
+	Ref        string
+	Commit     string
+	Path       string
+	Raw        []byte
 }
 
 // stableID derives a short deterministic id from its parts, so the same fact gets the same id in
@@ -264,4 +277,18 @@ func titleCase(id string) string {
 		}
 	}
 	return strings.Join(words, " ")
+}
+
+// decisionPathRE matches a decision record's path: `docs/adr/` (or `docs/docs/adr/`, a Docusaurus
+// site's docs folder) under any folder, a four-digit number and a slug.
+var decisionPathRE = regexp.MustCompile(`^(?:(.*?)/)??docs/(?:docs/)?adr/(\d{4})-([^/]+)\.md$`)
+
+// DecisionPath splits a repository path of a decision record into the folder above its `docs/adr`
+// ("" at the root), its four-digit number and its slug; ok is false for any other path.
+func DecisionPath(p string) (folder, number, slug string, ok bool) {
+	m := decisionPathRE.FindStringSubmatch(p)
+	if m == nil {
+		return "", "", "", false
+	}
+	return m[1], m[2], m[3], true
 }

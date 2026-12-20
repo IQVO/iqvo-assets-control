@@ -74,8 +74,9 @@ func service(t *testing.T, repo interface {
 		t.Fatal(err)
 	}
 	reg = reg.WithJourneys(journeys)
+	gh := github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()})
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: repo, Models: repo,
-		Fetcher: github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()}), Registry: reg, Bundles: bundles,
+		Fetcher: gh, Decisions: gh, Registry: reg, Bundles: bundles,
 		Decoder: github.Decoder{}, Clock: &clock{now: t0}, IDs: &ids{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {
 		t.Fatal(err)
