@@ -201,6 +201,8 @@ names another, and calls the same use case as the REST route beside it; lists pa
 | `get_container` | `id`, `snapshot?` | `GetContainer` (`GET /v1/containers/{id}`) |
 | `find_capability` | `q`, `kind?`, `max_authority?`, `limit?`, `snapshot?` | `FindCapability` (ranked agent surfaces, ADR 0010) |
 | `list_agent_surfaces` | `context?`, `kind?`, `authority?`, `system?`, `q?`, `limit?`, `cursor?`, `snapshot?` | `ListAgentSurfaces` (`GET /v1/agent-surfaces`, ADR 0010) |
+| `list_decisions` | `system?`, `collection?`, `scope?`, `status?`, `q?`, `limit?`, `cursor?`, `snapshot?` | `ListDecisions` (`GET /v1/decisions`, ADR 0016) |
+| `get_decision` | `id`, `snapshot?` | `GetDecisionText` (`GET /v1/decisions/{id}` and `/text`; Markdown capped at 128 KiB) |
 | `list_journeys` | `limit?`, `cursor?`, `snapshot?` | `ListJourneys` (`GET /v1/journeys`, ADR 0012) |
 | `get_journey` | `id`, `snapshot?` | `GetJourney` (`GET /v1/journeys/{id}`, ADR 0012) |
 | `get_briefing` | `type`, `id`, `snapshot?` | `Briefing` (`GET /v1/resources/{type}/{id}/briefing`, ADR 0015) |
@@ -292,7 +294,8 @@ Spec: [apis/openapi.yaml](apis/openapi.yaml) (OpenAPI 3.0.3, linted with the fle
 ruleset). Routes: snapshots (list, request, get, diff), system-bundles (push), domains, systems,
 services, messages, channels, flows, entities, owners, resources (the Resources table), graph (lenses),
 context-map, impact, findings, search, agent-surfaces (the MCP tools and A2A skills of the bundles with their
-declared authority, `GET /v1/agent-surfaces`, ADR 0010), journeys (end-to-end stories over the flows with their
+declared authority, `GET /v1/agent-surfaces`, ADR 0010), decisions (the `docs/adr` records of every repository with their
+status and text, `GET /v1/decisions`, [ADR 0016](docs/adr/0016-decision-records.md)), journeys (end-to-end stories over the flows with their
 hand-offs proven, `GET /v1/journeys`, [ADR 0012](docs/adr/0012-journeys.md); authored in
 [config/journeys/](config/journeys/README.md)), and the architecture explorer
 ([ADR 0015](docs/adr/0015-architecture-explorer.md)): `GET /v1/resources/{type}/{id}/briefing` (what an element is

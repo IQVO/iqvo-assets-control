@@ -5,7 +5,7 @@ import (
 )
 
 // registerTools adds the tools: the thirteen reads of ADR 0005, the two specification reads of ADR 0008,
-// the six read-parity tools of ADR 0007, the two agent-registry reads of ADR 0010, the two journey reads of
+// the six read-parity tools of ADR 0007, the two agent-registry reads of ADR 0010, the two decision-record reads of ADR 0016, the two journey reads of
 // ADR 0012 and the three explorer reads of ADR 0015, each annotated read-only,
 // idempotent, closed-world, authority L1 (the literal inlined per tool so the static authority sensor proves ReadOnlyHint), and
 // the ONE write, request_snapshot_refresh (L3). TestToolRegistryGolden pins the whole registry.
@@ -15,6 +15,7 @@ func (d Deps) registerTools(server *mcp.Server) {
 	d.registerSpecificationTools(server)
 	d.registerParityTools(server)
 	d.registerAgentSurfaceTools(server)
+	d.registerDecisionTools(server)
 	d.registerJourneyTools(server)
 	d.registerExploreTools(server)
 	d.registerRefreshTool(server)

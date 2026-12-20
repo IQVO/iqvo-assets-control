@@ -35,7 +35,7 @@ func fuzzHandler(tb testing.TB) http.Handler {
 	store := memory.NewStore()
 	gh := github.New(github.Config{APIBaseURL: fake.URL, RawBaseURL: fake.RawURL()})
 	svc, err := usecases.New(usecases.DefaultConfig(), usecases.Deps{Snapshots: store, Models: store,
-		Fetcher: gh, Charts: gh, Renderer: helm.Renderer{}, Registry: reg,
+		Fetcher: gh, Charts: gh, Decisions: gh, Renderer: helm.Renderer{}, Registry: reg,
 		Bundles: &memory.Bundles{}, Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {

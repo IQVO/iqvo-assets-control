@@ -62,12 +62,15 @@ type Deps struct {
 	// 0009); without both an import derives none.
 	Charts   ports.ChartFetcher
 	Renderer ports.ChartRenderer
-	Registry ports.ApplicationRegistry
-	Bundles  ports.BundleStore
-	Decoder  ports.DocumentDecoder
-	Clock    ports.Clock
-	IDs      ports.IDs
-	Log      *slog.Logger
+	// Decisions reads the decision records (ADR 0016); without it a snapshot holds none. A failed
+	// read never fails the import.
+	Decisions ports.DecisionFetcher
+	Registry  ports.ApplicationRegistry
+	Bundles   ports.BundleStore
+	Decoder   ports.DocumentDecoder
+	Clock     ports.Clock
+	IDs       ports.IDs
+	Log       *slog.Logger
 }
 
 // Service is the application service: the import pipeline and pushed bundles, plus every read

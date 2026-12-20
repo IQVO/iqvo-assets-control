@@ -246,6 +246,7 @@ export default function MessagePage() {
           summary={x.summary}
           description={x.description}
           splitDescriptionText
+          system={x.system.id}
           catalogUrl={x.catalogUrl}
           stats={[
             { label: "Producers", value: x.producers.length },

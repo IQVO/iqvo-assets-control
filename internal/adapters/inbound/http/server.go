@@ -121,6 +121,7 @@ func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
 	maps.Copy(routes, h.specificationRoutes())
 	maps.Copy(routes, h.containerRoutes())
 	maps.Copy(routes, h.agentSurfaceRoutes())
+	maps.Copy(routes, h.decisionRoutes())
 	maps.Copy(routes, h.journeyRoutes())
 	maps.Copy(routes, h.exploreRoutes())
 	h.withMovedInterfaces(routes)

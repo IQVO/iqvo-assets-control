@@ -9,7 +9,7 @@ Feature: The read-only MCP server
     And an MCP client connected to the read-only server
 
   Scenario: the server offers the curated tools, every read at L1 and one write at L3
-    Then the MCP server lists the tools "diff_snapshots,find_capability,find_consumers,find_path,find_producers,get_briefing,get_container,get_context_map,get_flow,get_graph_summary,get_impact,get_integration_options,get_journey,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_agent_surfaces,list_channels,list_containers,list_domains,list_findings,list_journeys,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
+    Then the MCP server lists the tools "diff_snapshots,find_capability,find_consumers,find_path,find_producers,get_briefing,get_container,get_context_map,get_decision,get_flow,get_graph_summary,get_impact,get_integration_options,get_journey,get_message,get_resource,get_resources,get_service,get_specification,get_system,list_agent_surfaces,list_channels,list_containers,list_decisions,list_domains,list_findings,list_journeys,list_related,list_resources,list_specifications,list_systems,request_snapshot_refresh,search"
     And every MCP tool but "request_snapshot_refresh" is read-only with authority "L1"
     And "request_snapshot_refresh" is the one MCP write, with authority "L3"
 

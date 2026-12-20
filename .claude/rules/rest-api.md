@@ -31,6 +31,7 @@ under `/api/iqvo-assets-control/...`; CORS is Kong's job, not this adapter's. Sh
   `ListMessages` (without schemas), `GetMessage` (a CloudEvents type, a message id or a catalog id)
 - `GET /v1/channels`, `GET /v1/channels/{channelId}` -> `ListChannels`, `GetChannel` (id or address)
 - `GET /v1/agent-surfaces?system&domain&kind&authority&q`, `GET /v1/agent-surfaces/{surfaceId}` -> `ListAgentSurfaces`, `GetAgentSurface`
+- `GET /v1/decisions?system&collection&scope&status&q`, `GET /v1/decisions/{decisionId}`, `GET /v1/decisions/{decisionId}/text` -> `ListDecisions`, `GetDecision`, `GetDecisionText` (ADR 0016; the text is `text/markdown`, ETag = sha256)
 - `GET /v1/flows`, `GET /v1/flows/{flowId}` -> `ListFlows`, `GetFlow`
 - `GET /v1/journeys`, `GET /v1/journeys/{journeyId}` -> `ListJourneys`, `GetJourney` (ADR 0012)
 - `GET /v1/entities`, `GET /v1/entities/{entityId}` -> `ListEntities`, `GetEntity`

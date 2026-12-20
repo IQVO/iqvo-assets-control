@@ -35,6 +35,7 @@ var agentReads = []string{"GetDomain", "GetFlow", "GetMessage", "GetService", "G
 	"GetSpecification", "ListSpecifications", // the specification reads (inbound/mcp/specifications.go, ADR 0008)
 	"ListContainers", "GetContainer", "ServiceContainers", "ServiceInterfaces", // the containers (inbound/mcp/containers.go, ADR 0009)
 	"ListAgentSurfaces", "FindCapability", // the agent registry (inbound/mcp/agent_surfaces.go, ADR 0010)
+	"ListDecisions", "GetDecisionText", // the decision records (inbound/mcp/decisions.go, ADR 0016)
 	"ListJourneys", "GetJourney", // the journeys (inbound/mcp/journeys.go, ADR 0012)
 	"Briefing", "Paths", "IntegrationOptions"} // the architecture explorer (inbound/mcp/explore.go, ADR 0015)
 
@@ -58,6 +59,7 @@ var agentAllowedSelectors = map[string][]string{
 		"CollectionMessages", "CollectionChannels", "CollectionFlows", "CollectionEntities", "CollectionOwners",
 		"ContainerFilter", "InterfaceList", "CollectionContainers", // ADR 0009
 		"SurfaceFilter", "CapabilityQuery", "CapabilityMatches", "CollectionAgentSurfaces", // ADR 0010
+		"DecisionFilter", "DecisionText", "CollectionDecisions", // ADR 0016
 		"CollectionJourneys",                           // ADR 0012
 		"BriefingView", "PathsView", "IntegrationView", // ADR 0015
 		// the ONE write's wiring (ADR 0007): the requester; its method is guarded by agentRepoWriteVerbs

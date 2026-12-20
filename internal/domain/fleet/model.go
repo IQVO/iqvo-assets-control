@@ -385,4 +385,7 @@ type Model struct {
 	// documents are read on demand through ports.SpecificationReader).
 	Specifications []SpecificationRef      `json:"-"`
 	Documents      []SpecificationDocument `json:"-"`
+	// Decisions are the decision records of the repositories (ADR 0016), a resource type of their
+	// own; their texts are among the Documents (read on demand, like the specifications).
+	Decisions []Decision `json:"-"`
 }
