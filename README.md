@@ -369,9 +369,12 @@ renders no route for it: warehouse-infra's web gateway proxies `/assets-control/
 
 `make check` (fmt-check, vet, build, lint, test) runs on lefthook pre-push; `make check-all` adds
 coverage (90% gate over internal/domain and internal/application), arch-test and bdd.
-`make integration` needs only Docker (testcontainers). `make mutation` runs gremlins on
-internal/domain/landscape (the CI `mutation-fast` gate) and `make mutation-full` on internal/domain
-(the scheduled `mutation` job), both with the thresholds in `.gremlins.yaml`.
+`make integration` needs only Docker (testcontainers). `make mutation` runs gremlins once
+per package of the Makefile's `MUTATION_FAST_PKGS` (internal/domain/landscape and internal/domain/snapshot, the CI
+`mutation-fast` gate) and `make mutation-full` on internal/domain (the scheduled `mutation` job), both with the
+thresholds in `.gremlins.yaml`. The model-based tests those runs measure (`TestSnapshotModelProp`,
+`TestImportServiceModelProp`) are listed in `PBT.md` ("Model-based coverage"); `make prop` runs every property test
+at 1000 checks per property, and `MUTATION.md` has the per-package mutation numbers.
 
 ## Tests
 
