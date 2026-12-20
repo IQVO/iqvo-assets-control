@@ -181,13 +181,14 @@ jobs:
   # quality (tests that execute but stop asserting) is caught immediately.
   # Subset = MUTATION_FAST_PKGS in the Makefile (`make mutation` loops over it,
   # failing on the first package below the gate): every class-A aggregate
-  # (internal/domain/snapshot) plus the landscape derivation, measured in
+  # (internal/domain/snapshot), the landscape derivation and the fleet read model
+  # (internal/domain/fleet, about 980 mutants: most of the run), measured in
   # MUTATION.md. Thresholds/workers/timeout come from .gremlins.yaml, so this
   # job, the scheduled `mutation` job (scheduled.yml) and `make mutation` all agree.
   # The exhaustive run stays in the `mutation` job.
   mutation-fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -195,7 +196,7 @@ jobs:
           go-version-file: go.mod
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - name: Mutation testing (every class-A package + landscape, MUTATION_FAST_PKGS)
+      - name: Mutation testing (every class-A package + landscape + fleet, MUTATION_FAST_PKGS)
         run: |
           ulimit -v 4000000   # a runaway loop mutant dies (KILLED) instead of exhausting the runner
           make mutation
