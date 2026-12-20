@@ -19,9 +19,9 @@ COVERAGE_THRESHOLD := 90
 
 # The mutation subset every PR runs — the `mutation-fast` CI job runs `make mutation`, so this list is the
 # single source of truth. Thresholds/workers/timeout live in .gremlins.yaml. It holds every class-A
-# (stateful aggregate) domain package plus the landscape derivation (PBT.md "Model-based coverage");
-# each one is measured in MUTATION.md before it is added.
-MUTATION_FAST_PKGS := ./internal/domain/landscape ./internal/domain/snapshot
+# (stateful aggregate) domain package, the landscape derivation and the fleet read model (PBT.md
+# "Model-based coverage"); each one is measured in MUTATION.md before it is added.
+MUTATION_FAST_PKGS := ./internal/domain/landscape ./internal/domain/snapshot ./internal/domain/fleet
 # The exhaustive scheduled run — kept in sync with the `mutation` CI job.
 MUTATION_FULL_PKG  := ./internal/domain
 

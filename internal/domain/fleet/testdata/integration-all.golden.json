@@ -1,0 +1,279 @@
+{
+  "alpha \u003c- ": {
+    "recommendations": [
+      "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+      "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+    ],
+    "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces."
+  },
+  "alpha \u003c- alpha": {
+    "recommendations": [
+      "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+      "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+    ],
+    "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces. Alpha does not depend on it yet."
+  },
+  "alpha \u003c- beta": {
+    "recommendations": [
+      "Already integrated: Beta Service consumes 1 event and calls 1 operation of Alpha over event, mcp and rest.",
+      "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+      "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+    ],
+    "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces. Beta Service already depends on it over event, mcp and rest (2 messages)."
+  },
+  "alpha \u003c- carrier-x": {
+    "recommendations": [
+      "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+      "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+    ],
+    "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces. Carrier X does not depend on it yet."
+  },
+  "alpha \u003c- console": {
+    "recommendations": [
+      "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+      "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+    ],
+    "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces. Console does not depend on it yet."
+  },
+  "alpha \u003c- gamma": {
+    "recommendations": [
+      "Already integrated: Gamma consumes 1 event and calls 0 operations of Alpha over event.",
+      "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+      "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+    ],
+    "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces. Gamma already depends on it over event (1 event)."
+  },
+  "alpha \u003c- wes-work-planning": {
+    "recommendations": [
+      "React to its events instead of polling: 7 events published, ItemCreated is already consumed by 2 systems.",
+      "Call its operations for what events do not carry: 1 query and 3 commands over rest."
+    ],
+    "summary": "Alpha publishes 7 events (1 consumed by other systems), offers 4 operations (1 query, 3 commands) and 0 agent surfaces. Wes Work Planning does not depend on it yet."
+  },
+  "beta \u003c- ": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, TaskDone is already consumed by 1 system.",
+      "Call its operations for what events do not carry: 2 queries and 1 command over a2a and mcp.",
+      "Delegate to its agent surfaces: 3 MCP tools and A2A skills, 1 of them L1 reads."
+    ],
+    "summary": "Beta Service publishes 1 event (1 consumed by other systems), offers 3 operations (2 queries, 1 command) and 3 agent surfaces."
+  },
+  "beta \u003c- alpha": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, TaskDone is already consumed by 1 system.",
+      "Call its operations for what events do not carry: 2 queries and 1 command over a2a and mcp.",
+      "Delegate to its agent surfaces: 3 MCP tools and A2A skills, 1 of them L1 reads."
+    ],
+    "summary": "Beta Service publishes 1 event (1 consumed by other systems), offers 3 operations (2 queries, 1 command) and 3 agent surfaces. Alpha does not depend on it yet."
+  },
+  "beta \u003c- beta": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, TaskDone is already consumed by 1 system.",
+      "Call its operations for what events do not carry: 2 queries and 1 command over a2a and mcp.",
+      "Delegate to its agent surfaces: 3 MCP tools and A2A skills, 1 of them L1 reads."
+    ],
+    "summary": "Beta Service publishes 1 event (1 consumed by other systems), offers 3 operations (2 queries, 1 command) and 3 agent surfaces. Beta Service does not depend on it yet."
+  },
+  "beta \u003c- carrier-x": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, TaskDone is already consumed by 1 system.",
+      "Call its operations for what events do not carry: 2 queries and 1 command over a2a and mcp.",
+      "Delegate to its agent surfaces: 3 MCP tools and A2A skills, 1 of them L1 reads."
+    ],
+    "summary": "Beta Service publishes 1 event (1 consumed by other systems), offers 3 operations (2 queries, 1 command) and 3 agent surfaces. Carrier X does not depend on it yet."
+  },
+  "beta \u003c- console": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, TaskDone is already consumed by 1 system.",
+      "Call its operations for what events do not carry: 2 queries and 1 command over a2a and mcp.",
+      "Delegate to its agent surfaces: 3 MCP tools and A2A skills, 1 of them L1 reads."
+    ],
+    "summary": "Beta Service publishes 1 event (1 consumed by other systems), offers 3 operations (2 queries, 1 command) and 3 agent surfaces. Console does not depend on it yet."
+  },
+  "beta \u003c- gamma": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, TaskDone is already consumed by 1 system.",
+      "Call its operations for what events do not carry: 2 queries and 1 command over a2a and mcp.",
+      "Delegate to its agent surfaces: 3 MCP tools and A2A skills, 1 of them L1 reads."
+    ],
+    "summary": "Beta Service publishes 1 event (1 consumed by other systems), offers 3 operations (2 queries, 1 command) and 3 agent surfaces. Gamma does not depend on it yet."
+  },
+  "beta \u003c- wes-work-planning": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, TaskDone is already consumed by 1 system.",
+      "Call its operations for what events do not carry: 2 queries and 1 command over a2a and mcp.",
+      "Delegate to its agent surfaces: 3 MCP tools and A2A skills, 1 of them L1 reads."
+    ],
+    "summary": "Beta Service publishes 1 event (1 consumed by other systems), offers 3 operations (2 queries, 1 command) and 3 agent surfaces. Wes Work Planning does not depend on it yet."
+  },
+  "carrier-x \u003c- ": {
+    "recommendations": [
+      "Carrier X publishes no contract in this snapshot."
+    ],
+    "summary": "Carrier X publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces."
+  },
+  "carrier-x \u003c- alpha": {
+    "recommendations": [
+      "Carrier X publishes no contract in this snapshot."
+    ],
+    "summary": "Carrier X publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Alpha does not depend on it yet."
+  },
+  "carrier-x \u003c- beta": {
+    "recommendations": [
+      "Already integrated: Beta Service depends on it (no message named) of Carrier X over rest.",
+      "Carrier X publishes no contract in this snapshot."
+    ],
+    "summary": "Carrier X publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Beta Service already depends on it over rest (no message named)."
+  },
+  "carrier-x \u003c- carrier-x": {
+    "recommendations": [
+      "Carrier X publishes no contract in this snapshot."
+    ],
+    "summary": "Carrier X publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Carrier X does not depend on it yet."
+  },
+  "carrier-x \u003c- console": {
+    "recommendations": [
+      "Carrier X publishes no contract in this snapshot."
+    ],
+    "summary": "Carrier X publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Console does not depend on it yet."
+  },
+  "carrier-x \u003c- gamma": {
+    "recommendations": [
+      "Carrier X publishes no contract in this snapshot."
+    ],
+    "summary": "Carrier X publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Gamma does not depend on it yet."
+  },
+  "carrier-x \u003c- wes-work-planning": {
+    "recommendations": [
+      "Carrier X publishes no contract in this snapshot."
+    ],
+    "summary": "Carrier X publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Wes Work Planning does not depend on it yet."
+  },
+  "console \u003c- ": {
+    "recommendations": [
+      "Console publishes no contract in this snapshot; ask its owners (Claudio)."
+    ],
+    "summary": "Console publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces."
+  },
+  "console \u003c- alpha": {
+    "recommendations": [
+      "Console publishes no contract in this snapshot; ask its owners (Claudio)."
+    ],
+    "summary": "Console publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Alpha does not depend on it yet."
+  },
+  "console \u003c- beta": {
+    "recommendations": [
+      "Console publishes no contract in this snapshot; ask its owners (Claudio)."
+    ],
+    "summary": "Console publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Beta Service does not depend on it yet."
+  },
+  "console \u003c- carrier-x": {
+    "recommendations": [
+      "Console publishes no contract in this snapshot; ask its owners (Claudio)."
+    ],
+    "summary": "Console publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Carrier X does not depend on it yet."
+  },
+  "console \u003c- console": {
+    "recommendations": [
+      "Console publishes no contract in this snapshot; ask its owners (Claudio)."
+    ],
+    "summary": "Console publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Console does not depend on it yet."
+  },
+  "console \u003c- gamma": {
+    "recommendations": [
+      "Console publishes no contract in this snapshot; ask its owners (Claudio)."
+    ],
+    "summary": "Console publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Gamma does not depend on it yet."
+  },
+  "console \u003c- wes-work-planning": {
+    "recommendations": [
+      "Console publishes no contract in this snapshot; ask its owners (Claudio)."
+    ],
+    "summary": "Console publishes 0 events (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Wes Work Planning does not depend on it yet."
+  },
+  "gamma \u003c- ": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, none consumed by another system yet."
+    ],
+    "summary": "Gamma publishes 1 event (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces."
+  },
+  "gamma \u003c- alpha": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, none consumed by another system yet."
+    ],
+    "summary": "Gamma publishes 1 event (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Alpha does not depend on it yet."
+  },
+  "gamma \u003c- beta": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, none consumed by another system yet."
+    ],
+    "summary": "Gamma publishes 1 event (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Beta Service does not depend on it yet."
+  },
+  "gamma \u003c- carrier-x": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, none consumed by another system yet."
+    ],
+    "summary": "Gamma publishes 1 event (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Carrier X does not depend on it yet."
+  },
+  "gamma \u003c- console": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, none consumed by another system yet."
+    ],
+    "summary": "Gamma publishes 1 event (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Console does not depend on it yet."
+  },
+  "gamma \u003c- gamma": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, none consumed by another system yet."
+    ],
+    "summary": "Gamma publishes 1 event (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Gamma does not depend on it yet."
+  },
+  "gamma \u003c- wes-work-planning": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, none consumed by another system yet."
+    ],
+    "summary": "Gamma publishes 1 event (0 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Wes Work Planning does not depend on it yet."
+  },
+  "wes-work-planning \u003c- ": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, WaveReleased is already consumed by 1 system."
+    ],
+    "summary": "Wes Work Planning publishes 1 event (1 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces."
+  },
+  "wes-work-planning \u003c- alpha": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, WaveReleased is already consumed by 1 system."
+    ],
+    "summary": "Wes Work Planning publishes 1 event (1 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Alpha does not depend on it yet."
+  },
+  "wes-work-planning \u003c- beta": {
+    "recommendations": [
+      "Already integrated: Beta Service consumes 1 event and calls 0 operations of Wes Work Planning over event.",
+      "React to its events instead of polling: 1 event published, WaveReleased is already consumed by 1 system."
+    ],
+    "summary": "Wes Work Planning publishes 1 event (1 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Beta Service already depends on it over event (1 event)."
+  },
+  "wes-work-planning \u003c- carrier-x": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, WaveReleased is already consumed by 1 system."
+    ],
+    "summary": "Wes Work Planning publishes 1 event (1 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Carrier X does not depend on it yet."
+  },
+  "wes-work-planning \u003c- console": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, WaveReleased is already consumed by 1 system."
+    ],
+    "summary": "Wes Work Planning publishes 1 event (1 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Console does not depend on it yet."
+  },
+  "wes-work-planning \u003c- gamma": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, WaveReleased is already consumed by 1 system."
+    ],
+    "summary": "Wes Work Planning publishes 1 event (1 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Gamma does not depend on it yet."
+  },
+  "wes-work-planning \u003c- wes-work-planning": {
+    "recommendations": [
+      "React to its events instead of polling: 1 event published, WaveReleased is already consumed by 1 system."
+    ],
+    "summary": "Wes Work Planning publishes 1 event (1 consumed by other systems), offers 0 operations (0 queries, 0 commands) and 0 agent surfaces. Wes Work Planning does not depend on it yet."
+  }
+}

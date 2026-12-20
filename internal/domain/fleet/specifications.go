@@ -81,16 +81,19 @@ func Digest(content []byte) string {
 // MediaType is the media type a document of kind is served as by default.
 func MediaType(kind, name string) string {
 	json := strings.EqualFold(path.Ext(name), ".json")
-	switch {
-	case kind == SpecOpenAPI && json:
+	if kind == SpecOpenAPI && json {
 		return "application/vnd.oai.openapi+json"
-	case kind == SpecOpenAPI:
+	}
+	if kind == SpecOpenAPI {
 		return "application/vnd.oai.openapi"
-	case kind == SpecAsyncAPI && json:
+	}
+	if kind == SpecAsyncAPI && json {
 		return "application/vnd.aai.asyncapi+json"
-	case kind == SpecAsyncAPI:
+	}
+	if kind == SpecAsyncAPI {
 		return "application/vnd.aai.asyncapi+yaml"
-	case json:
+	}
+	if json {
 		return "application/json"
 	}
 	return "application/yaml"
@@ -264,12 +267,13 @@ func (b *builder) specRefFor(m *Message) *SpecificationRef {
 
 func integrity(sums map[string]string, hasSums bool, rel, digest string) string {
 	want, listed := sums[rel]
-	switch {
-	case !hasSums:
+	if !hasSums {
 		return IntegrityUnchecked
-	case !listed:
+	}
+	if !listed {
 		return IntegrityUnlisted
-	case want != digest:
+	}
+	if want != digest {
 		return IntegrityMismatch
 	}
 	return IntegrityVerified

@@ -175,15 +175,13 @@ func (b *builder) journey(def landscape.Journey, flows map[string]*Flow) (Journe
 		from, to := &j.Stages[i], &j.Stages[i+1]
 		h := JourneyHandoff{FromStage: from.ID, ToStage: to.ID, Proofs: b.proofs(staged[i], staged[i+1]),
 			Starters: b.starters(staged[i+1])}
-		switch {
-		case len(h.Proofs) > 0:
-			h.Status = HandoffProven
+		h.Status = handoffStatus(&h)
+		switch h.Status {
+		case HandoffProven:
 			j.Health.Proven++
-		case len(h.Starters) > 0:
-			h.Status = HandoffManual
+		case HandoffManual:
 			j.Health.Manual++
 		default:
-			h.Status = HandoffBroken
 			j.Health.Broken++
 			out = append(out, newFinding(JourneyBrokenHandoff, SeverityWarning, j.Ref(), nil, fmt.Sprintf(
 				"journey %s: no flow proves the hand-off from stage %s (%s) to stage %s (%s): no event the first publishes "+
@@ -194,6 +192,18 @@ func (b *builder) journey(def landscape.Journey, flows map[string]*Flow) (Journe
 	}
 	j.Health.Stages, j.Health.Handoffs = len(j.Stages), len(j.Handoffs)
 	return j, out
+}
+
+// handoffStatus is proven when a flow proves the hand-off, manual when a person or agent starts the
+// next stage, else broken.
+func handoffStatus(h *JourneyHandoff) string {
+	if len(h.Proofs) > 0 {
+		return HandoffProven
+	}
+	if len(h.Starters) > 0 {
+		return HandoffManual
+	}
+	return HandoffBroken
 }
 
 // systemIDs lists the ids of systems for a finding's message ("no system" when none).
@@ -275,8 +285,7 @@ func (b *builder) stepProofs(f *Flow, s *FlowStep, next nextStage) []JourneyProo
 	}
 	fact, src := b.flowFacts[f.ID][s.ID], stepEnd{s, f}
 	var out []JourneyProof
-	switch {
-	case s.Kind == StepPublish && fact.event != "":
+	if s.Kind == StepPublish && fact.event != "" {
 		msg := Ref{Type: TypeEvent, ID: fact.event, Name: fact.event[strings.LastIndex(fact.event, ".")+1:]}
 		if s.Resource != nil {
 			msg = *s.Resource
@@ -284,7 +293,8 @@ func (b *builder) stepProofs(f *Flow, s *FlowStep, next nextStage) []JourneyProo
 		for _, h := range next.handles[fact.event] {
 			out = append(out, JourneyProof{Message: msg, Technology: landscape.TechEvent, From: src.end(), To: h.end()})
 		}
-	case s.Kind == StepCall && fact.provider != "" && s.Resource != nil && s.Resource.Type != TypeSystem:
+	}
+	if s.Kind == StepCall && fact.provider != "" && s.Resource != nil && s.Resource.Type != TypeSystem {
 		for _, p := range next.performs[fact.provider] {
 			out = append(out, JourneyProof{Message: *s.Resource, Technology: fact.technology, From: src.end(), To: p.end()})
 		}

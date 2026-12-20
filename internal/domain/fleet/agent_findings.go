@@ -103,14 +103,17 @@ func writeBelowL3(s *AgentSurface, fact surfaceFact) []Finding {
 // (destructiveHint=true, readOnlyHint=false, the `write` tag) is a warning; only a write verb in the
 // name is an info, and an explicit read-only hint or `read` tag beats the name.
 func writeSignal(s *AgentSurface, f surfaceFact) (severity, field, note string) {
-	switch {
-	case f.destructive != nil && *f.destructive:
+	// an if per signal, not a tagless switch: coverage does not instrument case expressions (HARNESS.md)
+	if f.destructive != nil && *f.destructive {
 		return SeverityWarning, f.pointer + "/annotations/destructiveHint", "destructiveHint=true"
-	case f.readOnly != nil && !*f.readOnly:
+	}
+	if f.readOnly != nil && !*f.readOnly {
 		return SeverityWarning, f.pointer + "/annotations/readOnlyHint", "readOnlyHint=false"
-	case f.tagWrite:
+	}
+	if f.tagWrite {
 		return SeverityWarning, f.pointer + "/tags", "tag " + writeTag
-	case (f.readOnly != nil && *f.readOnly) || f.tagRead:
+	}
+	if (f.readOnly != nil && *f.readOnly) || f.tagRead {
 		return "", "", ""
 	}
 	if verb := firstToken(s.Name); slices.Contains(writeVerbs, verb) {
