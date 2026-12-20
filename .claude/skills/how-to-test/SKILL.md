@@ -86,8 +86,11 @@ edge case, but don't chase the mutant on the unreachable side.
 
 ## Diagnosing a `mutation-fast` CI failure: diff against develop, don't chase every LIVED line
 
+`mutation-fast` runs one `mutation-fast-shard (<pkg>)` leg per `MUTATION_FAST_PKGS` package; the red leg names
+the package, and the other legs still finish (fail-fast is off).
+
 ```bash
-gremlins unleash ./internal/domain/<pkg>    # on your branch: the MUTATION_FAST_PKGS package mutation-fast failed on
+make mutation-pkg PKG=./internal/domain/<pkg>   # on your branch: the package named by the red mutation-fast-shard leg
 git stash && git checkout origin/develop -- . && gremlins unleash ./internal/domain/<pkg>   # baseline
 ```
 

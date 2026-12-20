@@ -7,13 +7,16 @@
 
 | Where | Command | Packages |
 |---|---|---|
-| `mutation-fast` CI job, every PR/push (blocking, timeout 90 min, `ulimit -v 4000000`) | `make mutation` | `MUTATION_FAST_PKGS` = `./internal/domain/landscape ./internal/domain/snapshot ./internal/domain/fleet`, one `gremlins unleash` per package, the first one below the gate fails the job |
+| `mutation-fast` CI check, every PR/push (blocking): a matrix, one `mutation-fast-shard` leg per package in parallel (fail-fast off, `ulimit -v 4000000`, timeout 60 min for fleet, 20 for the others), the `mutation-fast` job green only when every leg is | `make mutation-pkg PKG=<pkg>` per leg (`make mutation` loops the same command locally) | `MUTATION_FAST_PKGS` = `./internal/domain/landscape ./internal/domain/snapshot ./internal/domain/fleet`, read by the `mutation-fast-plan` job (`make -s print-mutation-pkgs`) so the legs follow the Makefile; each package below the gate fails its own leg |
 | `mutation` job (scheduled.yml), weekly schedule / dispatch (timeout 90 min, `ulimit -v 4000000`) | `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30` (= `make mutation-full`) | the whole domain layer as one run |
 | `drift` job (scheduled.yml), weekly, advisory (timeout 90 min, `ulimit -v 4000000`) | the same full run, read by `scripts/coverage-quality.py` | the whole domain layer |
 
 `internal/domain/fleet` joined the PR loop once it passed the per-package gate (below). It is most of the loop's
-mutants (1094 of 1234): on a GitHub runner the job takes about 43 minutes (fleet 41; it took about 6 without
-fleet), hence the 90-minute budget. The drift job runs the same full gremlins pass as the weekly `mutation` job, so it
+mutants (1094 of 1234): run serially the loop took about 43 minutes on a GitHub runner (develop run 50590117750:
+landscape 55 s, snapshot 6 s, fleet 41 min 35 s). The legs now run in parallel, so the check takes as long as the
+fleet leg (about 42 minutes with setup; its timeout is 60, the others' 20). Fleet is the critical path: gremlins
+mutates one package per run, but `--exclude-files` could split it into file groups (its 1091 runnable mutants spread
+over 43 files, the largest 78), at the cost of gating each group on its own percentages. The drift job runs the same full gremlins pass as the weekly `mutation` job, so it
 has the same budget and memory cap (it had 30 minutes and no cap, and took 35-38 minutes on this branch).
 
 ## Measurements
