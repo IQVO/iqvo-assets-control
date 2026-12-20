@@ -7,7 +7,7 @@
 
 | Where | Command | Packages |
 |---|---|---|
-| `mutation-fast` CI check, every PR/push (blocking): a matrix, one `mutation-fast-shard` leg per package in parallel (fail-fast off, `ulimit -v 4000000`, timeout 60 min for fleet, 20 for the others), the `mutation-fast` job green only when every leg is | `make mutation-pkg PKG=<pkg>` per leg (`make mutation` loops the same command locally) | `MUTATION_FAST_PKGS` = `./internal/domain/landscape ./internal/domain/snapshot ./internal/domain/fleet`, read by the `mutation-fast-plan` job (`make -s print-mutation-pkgs`) so the legs follow the Makefile; each package below the gate fails its own leg |
+| `mutation-fast` CI check, every PR/push (blocking): a matrix, one `mutation-fast-shard` leg per package or file group in parallel (fail-fast off, `ulimit -v 4000000`, timeout 30 min), the `mutation-fast` job green only when every leg is | `make mutation-pkg PKG=<pkg> [GROUP=<n>]` per leg (`make mutation` loops the same legs locally) | `MUTATION_FAST_PKGS` = `./internal/domain/landscape ./internal/domain/snapshot ./internal/domain/fleet`, fleet split into the 3 file groups of `.gremlins-groups.json`; the `mutation-fast-plan` job checks the split and reads the legs (`make -s print-mutation-legs`) so they follow the Makefile; each package or group below the gate fails its own leg |
 | `mutation` job (scheduled.yml), weekly schedule / dispatch (timeout 90 min, `ulimit -v 4000000`) | `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30` (= `make mutation-full`) | the whole domain layer as one run |
 | `drift` job (scheduled.yml), weekly, advisory (timeout 90 min, `ulimit -v 4000000`) | the same full run, read by `scripts/coverage-quality.py` | the whole domain layer |
 

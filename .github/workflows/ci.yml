@@ -49,6 +49,7 @@ jobs:
       - run: python3 scripts/harness/test_red_issue.py
       - run: python3 scripts/harness/test_pinned_consumers.py
       - run: python3 scripts/harness/test_repo_lint.py
+      - run: python3 scripts/test_mutation_groups.py   # every fleet source file in exactly one mutation-fast group
 
 
   # ============================================================
@@ -181,11 +182,14 @@ jobs:
   # quality (tests that execute but stop asserting) is caught immediately.
   # Subset = MUTATION_FAST_PKGS in the Makefile: every class-A aggregate
   # (internal/domain/snapshot), the landscape derivation and the fleet read model, measured in MUTATION.md.
-  # One matrix leg per package, in parallel, so the check takes as long as the slowest package (fleet, about
-  # 1100 mutants and 41 minutes) instead of the sum of all of them:
-  #   mutation-fast-plan   reads the list (`make -s print-mutation-pkgs`), so the legs cannot drift from the Makefile;
-  #   mutation-fast-shard  one leg per package, `make mutation-pkg PKG=<pkg>` (the same gremlins command and
-  #                        .gremlins.yaml gate as `make mutation`), fail-fast off so every red package is named;
+  # One matrix leg per package, and one leg per FILE GROUP of a package split in .gremlins-groups.json (fleet, about
+  # 1100 mutants, runs as 3 groups of about 364), all in parallel, so the check takes as long as the slowest leg
+  # (a fleet group, about 15 minutes) instead of the whole fleet package (about 42):
+  #   mutation-fast-plan   checks every fleet source file sits in exactly one group (scripts/mutation_groups.py) and
+  #                        reads the legs (`make -s print-mutation-legs`), so they cannot drift from the Makefile;
+  #   mutation-fast-shard  one leg per package or file group, `make mutation-pkg PKG=<pkg> GROUP=<n>` (the same
+  #                        gremlins command and .gremlins.yaml gate as `make mutation`; each group is gated ON ITS OWN,
+  #                        stricter than one fleet-wide score), fail-fast off so every red leg is named;
   #   mutation-fast        the check branch protection requires: green only when the plan and every leg passed.
   # Thresholds/workers/timeout come from .gremlins.yaml, so these legs, the scheduled `mutation`
   # job (scheduled.yml) and `make mutation` all agree. The exhaustive run stays in the `mutation` job.
@@ -193,28 +197,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      pkgs: ${{ steps.pkgs.outputs.pkgs }}
+      legs: ${{ steps.legs.outputs.legs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: MUTATION_FAST_PKGS from the Makefile
-        id: pkgs
+      - name: Every source file of a split package in exactly one file group
         run: |
           set -euo pipefail
-          pkgs=$(make -s print-mutation-pkgs)
-          jq -e 'type == "array" and length > 0' <<<"$pkgs" >/dev/null
-          echo "pkgs=$pkgs" >> "$GITHUB_OUTPUT"
-          echo "MUTATION_FAST_PKGS: $pkgs"
+          mapfile -t pkgs < <(make -s print-mutation-pkgs | jq -r '.[]')
+          python3 scripts/mutation_groups.py check "${pkgs[@]}"
+      - name: The legs, from MUTATION_FAST_PKGS and .gremlins-groups.json
+        id: legs
+        run: |
+          set -euo pipefail
+          legs=$(make -s print-mutation-legs)
+          jq -e 'type == "array" and length > 0 and all(.[]; (.pkg | length > 0) and has("group") and has("name"))' <<<"$legs" >/dev/null
+          echo "legs=$legs" >> "$GITHUB_OUTPUT"
+          jq -r '.[].name' <<<"$legs"
 
   mutation-fast-shard:
-    name: mutation-fast-shard (${{ matrix.pkg }})
+    name: mutation-fast-shard (${{ matrix.leg.name }})
     needs: [mutation-fast-plan]
     runs-on: ubuntu-latest
-    # Sized from the legs' measured durations (MUTATION.md): fleet about 42 minutes, the others under 2.
-    timeout-minutes: ${{ matrix.pkg == './internal/domain/fleet' && 60 || 20 }}
+    # Sized from the legs' measured durations (MUTATION.md): a fleet file group about 15 minutes, the others under 2.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        pkg: ${{ fromJSON(needs.mutation-fast-plan.outputs.pkgs) }}
+        leg: ${{ fromJSON(needs.mutation-fast-plan.outputs.legs) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -222,12 +231,13 @@ jobs:
           go-version-file: go.mod
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - name: Mutation testing (${{ matrix.pkg }}, gate in .gremlins.yaml)
+      - name: Mutation testing (${{ matrix.leg.name }}, gate in .gremlins.yaml)
         env:
-          PKG: ${{ matrix.pkg }}
+          PKG: ${{ matrix.leg.pkg }}
+          GROUP: ${{ matrix.leg.group }}
         run: |
           ulimit -v 4000000   # a runaway loop mutant dies (KILLED) instead of exhausting the runner
-          make mutation-pkg PKG="$PKG"
+          make mutation-pkg PKG="$PKG" GROUP="$GROUP"
 
   # The required `mutation-fast` context. `!cancelled()` (not `always()`, which would make every job after it an
   # R16 skip-cascade case) lets it report red when a leg failed, timed out or never ran; ci-gate also needs the
@@ -238,7 +248,7 @@ jobs:
     needs: [mutation-fast-plan, mutation-fast-shard]
     if: ${{ !cancelled() }}
     steps:
-      - name: The plan and every MUTATION_FAST_PKGS leg passed
+      - name: The plan and every mutation-fast leg passed
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
@@ -246,11 +256,11 @@ jobs:
           bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key)=\(.value.result)"' <<<"$NEEDS")
           if [ -n "$bad" ]; then
             while IFS= read -r line; do
-              echo "::error::${line%%=*} finished ${line#*=}: open its log (each leg names its package)."
+              echo "::error::${line%%=*} finished ${line#*=}: open its log (each leg names its package and file group)."
             done <<<"$bad"
             exit 1
           fi
-          echo "Every MUTATION_FAST_PKGS package passed the .gremlins.yaml gate."
+          echo "Every MUTATION_FAST_PKGS package and file group passed the .gremlins.yaml gate."
 
   # ============================================================
   # CLASSIFICATION: LINTERS & STATIC ANALYSIS (API contracts)
