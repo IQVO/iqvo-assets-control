@@ -182,7 +182,7 @@ jobs:
   # Subset = MUTATION_FAST_PKGS in the Makefile (`make mutation` loops over it,
   # failing on the first package below the gate): every class-A aggregate
   # (internal/domain/snapshot), the landscape derivation and the fleet read model
-  # (internal/domain/fleet, about 980 mutants: most of the run), measured in
+  # (internal/domain/fleet, about 1100 mutants and 41 of the job's 43 minutes), measured in
   # MUTATION.md. Thresholds/workers/timeout come from .gremlins.yaml, so this
   # job, the scheduled `mutation` job (scheduled.yml) and `make mutation` all agree.
   # The exhaustive run stays in the `mutation` job.

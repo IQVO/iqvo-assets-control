@@ -12,9 +12,9 @@
 | `drift` job (scheduled.yml), weekly, advisory (timeout 90 min, `ulimit -v 4000000`) | the same full run, read by `scripts/coverage-quality.py` | the whole domain layer |
 
 `internal/domain/fleet` joined the PR loop once it passed the per-package gate (below). It is most of the loop's
-mutants: on a GitHub runner the job takes about 32 minutes (it took about 6 without fleet), hence the 90-minute
-budget. The drift job runs the same full gremlins pass as the weekly `mutation` job, so it has the same budget and
-memory cap (it had 30 minutes and no cap).
+mutants (1094 of 1234): on a GitHub runner the job takes about 43 minutes (fleet 41; it took about 6 without
+fleet), hence the 90-minute budget. The drift job runs the same full gremlins pass as the weekly `mutation` job, so it
+has the same budget and memory cap (it had 30 minutes and no cap, and took 35-38 minutes on this branch).
 
 ## Measurements
 
@@ -22,7 +22,8 @@ Before: the weekly `mutation` run on develop (run 50549950198, 2026-12-19, devel
 as a whole: efficacy 92.31%, mutator coverage 95.44% (1044 killed, 87 lived, 54 not covered, 4 timed out). After:
 this branch merged with develop (which has since added the decision records of ADR 0016 to fleet and landscape),
 `go clean -testcache` first, private GOCACHE: the whole run scores efficacy 98.84%, mutator coverage 99.77%
-(1281 killed, 15 lived, 3 not covered, 4 timed out).
+(1281 killed, 15 lived, 3 not covered, 4 timed out), locally (`make mutation-full`, 51 min) and in the weekly workflow
+dispatched on this branch (run 50571123265, 40 min). `make mutation` gives the per-package rows below.
 
 | Package | Class | Before (weekly run on develop) | After (this branch) | In the PR loop |
 |---|---|---|---|---|
