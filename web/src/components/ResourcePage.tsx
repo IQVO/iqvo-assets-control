@@ -17,6 +17,7 @@ import { catalogHref, graphPath, impactPath, lensFor } from "../lib/paths";
 import { IconExternal } from "./Icons";
 import { codeRuns, splitDescription } from "../lib/description";
 import { ResourcesTable } from "./ResourcesTable";
+import { DecisionRefs } from "./DecisionBits";
 import { RefChips, SLink, TypeBadge } from "./ui";
 import { AskButton } from "./AskButton";
 
@@ -47,7 +48,7 @@ function Runs({ text }: { text: string }) {
 }
 
 /** Business sentences up front; the implementation detail (Kafka key, payload fields, outbox, migrations, ADRs) folded below. */
-export function SplitDesc({ text }: { text: string }) {
+export function SplitDesc({ text, system }: { text: string; system?: string }) {
   const d = splitDescription(text);
   const hasTech = d.technical.length > 0 || d.decisions.length > 0;
   return (
@@ -67,7 +68,11 @@ export function SplitDesc({ text }: { text: string }) {
               ))}
             </ul>
           )}
-          {d.decisions.length > 0 && <p className="muted">Decision records: {d.decisions.join("; ")}</p>}
+          {d.decisions.length > 0 && (
+            <p className="muted">
+              Decision records: <DecisionRefs texts={d.decisions} system={system} />
+            </p>
+          )}
         </details>
       )}
     </div>
@@ -87,6 +92,7 @@ export function ResourcePage({
   summary,
   description,
   splitDescriptionText = false,
+  system,
   quick,
   catalogUrl,
   graph = true,
@@ -109,6 +115,8 @@ export function ResourcePage({
   description?: string;
   /** Show the description as business text plus collapsed technical details (messages). */
   splitDescriptionText?: boolean;
+  /** The system whose decision records the description's ADR references resolve against. */
+  system?: string;
   quick: QuickRef[];
   catalogUrl?: string;
   graph?: boolean;
@@ -213,7 +221,7 @@ export function ResourcePage({
             <ResourcesTable type={type} id={id} />
           ) : (
             <>
-              {description && description !== summary && (splitDescriptionText ? <SplitDesc text={description} /> : <p className="rdesc">{description}</p>)}
+              {description && description !== summary && (splitDescriptionText ? <SplitDesc text={description} system={system} /> : <p className="rdesc">{description}</p>)}
               {children}
               {graph && GRAPH_TYPES.includes(type) && (
                 <section className="section" aria-labelledby="arch-title">

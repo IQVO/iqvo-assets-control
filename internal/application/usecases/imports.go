@@ -156,7 +156,8 @@ func (s *Service) collect(ctx context.Context) (fleet.Model, []snapshot.Source, 
 	}
 	deployments, charts := s.deployments(ctx, bundles)
 	sources = append(sources, charts...)
-	in := landscape.Inputs{Ecosystem: eco, Registry: registry, Bundles: bundles, Pins: pins, Deployments: deployments}
+	in := landscape.Inputs{Ecosystem: eco, Registry: registry, Bundles: bundles, Pins: pins, Deployments: deployments,
+		Decisions: s.decisions(ctx)}
 	l := landscape.Build(in)
 	l.Findings = finding.Evaluate(&l)
 	return fleet.Build(&l, in), sources, nil
@@ -203,6 +204,20 @@ func (s *Service) deployments(ctx context.Context, bundles []landscape.Bundle) (
 		}
 	}
 	return out, sources
+}
+
+// decisions reads the decision records of the repositories (ADR 0016). Reading them never fails
+// the import: the records that could be read are kept and the repositories that could not are
+// logged.
+func (s *Service) decisions(ctx context.Context) []landscape.DecisionFile {
+	if s.d.Decisions == nil {
+		return nil
+	}
+	files, err := s.d.Decisions.FetchDecisions(ctx)
+	if err != nil {
+		s.d.Log.WarnContext(ctx, "some decision records could not be read: the snapshot lacks them", "error", err)
+	}
+	return files
 }
 
 func statsOf(m *fleet.Model) snapshot.Stats {

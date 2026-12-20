@@ -373,6 +373,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List decision records
+         * @description Every architecture decision record the import read from the repositories' `docs/adr/` folders (ADR 0016), filtered, ordered by collection and number. A record of a system's repository has scope `system` and names its system; one of a repository that is no system (the fleet's docs and platform repositories, nested folders such as `warehouse-docs.network`) has scope `fleet`. `status` is the keyword of the record's Status section (`unknown` when it names none). Read from the repositories at the import's commits only.
+         */
+        get: operations["listDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/decisions/{decisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a decision record
+         * @description One decision record of the snapshot, without its text (`/v1/decisions/{decisionId}/text`). An unknown id is `404 decision-not-found`.
+         */
+        get: operations["getDecision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/decisions/{decisionId}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the text of a decision record
+         * @description The record's Markdown, byte for byte as the repository held it at the import's commit (ADR 0016), as
+         *     `text/markdown` or `text/plain`; no acceptable one answers 406 `not-acceptable`. The strong ETag is the
+         *     sha256 of the bytes and `Repr-Digest` carries it (RFC 9530); `If-None-Match` answers 304; `Cache-Control`
+         *     is `public, max-age=31536000, immutable` when `?snapshot=` names a snapshot, `no-cache` otherwise.
+         */
+        get: operations["getDecisionText"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/messages": {
         parameters: {
             query?: never;
@@ -1601,6 +1664,83 @@ export interface components {
             nextCursor?: string;
             page?: components["schemas"]["PageInfo"];
         };
+        /**
+         * @description `system`: the record sits in the repository of a system of the snapshot. `fleet`: it belongs to a repository that is no system, or to a nested folder of one.
+         * @enum {string}
+         */
+        DecisionScope: "system" | "fleet";
+        /**
+         * @description The keyword the record's Status section opens with; `unknown` when it names none.
+         * @enum {string}
+         */
+        DecisionStatus: "accepted" | "proposed" | "amended" | "superseded" | "deprecated" | "rejected" | "unknown";
+        /** @description A link the record's Status section states to another record by number. */
+        DecisionRelation: {
+            /** @enum {string} */
+            kind: "supersedes" | "superseded-by" | "amends" | "amended-by" | "extends" | "follows" | "implements";
+            /**
+             * @description The four digits the other record starts with.
+             * @example 0003
+             */
+            number: string;
+            /**
+             * @description The id of that record in the same collection (absent when the collection holds none with that number).
+             * @example dock-scheduling:0003
+             */
+            decision?: string;
+        };
+        /** @description One architecture decision record of a repository (ADR 0016), as its file states it. */
+        Decision: {
+            /** @description Absolute path of the resource (on list items). */
+            self?: string;
+            /**
+             * @description `<collection>:<number>` (`-2`, `-3` after the number when a collection has several records with it).
+             * @example dock-scheduling:0003
+             */
+            id: string;
+            /**
+             * @description The folder the record sits in: the system id for the `docs/adr` of a system's repository, else the repository name, then `.<folder>` for a nested folder.
+             * @example dock-scheduling
+             */
+            collection: string;
+            scope: components["schemas"]["DecisionScope"];
+            system?: components["schemas"]["Ref"];
+            /** @example 0003 */
+            number: string;
+            /** @description The title without its numbering. */
+            title: string;
+            status: components["schemas"]["DecisionStatus"];
+            /** @description The first paragraph of the Status section as written, Markdown stripped. */
+            statusText?: string;
+            /**
+             * @description The first yyyy-mm-dd of the Status section.
+             * @example 2026-11-29
+             */
+            date?: string;
+            /** @description The record's own description: its front matter `description`, else the first paragraph of its Context. */
+            summary?: string;
+            relations: components["schemas"]["DecisionRelation"][];
+            /**
+             * @description The file in the repository.
+             * @example docs/adr/0003-consumed-contracts-and-local-copies.md
+             */
+            path: string;
+            /** @example IQVO/dock-scheduling */
+            repository: string;
+            /** @description The commit the record was read at. */
+            commit?: string;
+            /** @description The digest of the text (the ETag of `/text`). */
+            sha256: string;
+            /** @description The size of the text in bytes. */
+            size: number;
+        };
+        DecisionList: {
+            snapshot: components["schemas"]["SnapshotRef"];
+            items: components["schemas"]["Decision"][];
+            /** @description The cursor of the next page (paged answers only; absent on the last page). */
+            nextCursor?: string;
+            page?: components["schemas"]["PageInfo"];
+        };
         ServiceList: {
             snapshot: components["schemas"]["SnapshotRef"];
             items: components["schemas"]["Service"][];
@@ -2404,6 +2544,11 @@ export interface components {
         ServiceIdPath: string;
         /** @description The container id (the workload's Kubernetes name, or the Secret a database DSN comes from). */
         ContainerIdPath: string;
+        /**
+         * @description The decision record id: `<collection>:<number>`.
+         * @example dock-scheduling:0003
+         */
+        DecisionIdPath: string;
         /** @description The agent surface id, `<system>:<kind>:<name>` (e.g. `dock-scheduling:mcp-tool:book_appointment`). */
         AgentSurfaceIdPath: string;
         /** @description The message id (URL-encoded) or its catalog id. */
@@ -2476,6 +2621,11 @@ export type AgentSurfaceKind = components['schemas']['AgentSurfaceKind'];
 export type AuthorityLevel = components['schemas']['AuthorityLevel'];
 export type AgentSurface = components['schemas']['AgentSurface'];
 export type AgentSurfaceList = components['schemas']['AgentSurfaceList'];
+export type DecisionScope = components['schemas']['DecisionScope'];
+export type DecisionStatus = components['schemas']['DecisionStatus'];
+export type DecisionRelation = components['schemas']['DecisionRelation'];
+export type Decision = components['schemas']['Decision'];
+export type DecisionList = components['schemas']['DecisionList'];
 export type ServiceList = components['schemas']['ServiceList'];
 export type MessageKind = components['schemas']['MessageKind'];
 export type HttpOperation = components['schemas']['HTTPOperation'];
@@ -2561,6 +2711,7 @@ export type ParameterSystemIdPath = components['parameters']['SystemIdPath'];
 export type ParameterDomainIdPath = components['parameters']['DomainIdPath'];
 export type ParameterServiceIdPath = components['parameters']['ServiceIdPath'];
 export type ParameterContainerIdPath = components['parameters']['ContainerIdPath'];
+export type ParameterDecisionIdPath = components['parameters']['DecisionIdPath'];
 export type ParameterAgentSurfaceIdPath = components['parameters']['AgentSurfaceIdPath'];
 export type ParameterMessageIdPath = components['parameters']['MessageIdPath'];
 export type ParameterChannelIdPath = components['parameters']['ChannelIdPath'];
@@ -3267,6 +3418,144 @@ export interface operations {
             304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    listDecisions: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+                /** @description Only records of this system id. */
+                system?: string;
+                /** @description Only records of this collection: the system id, or the repository name with `.<folder>` for a nested folder. */
+                collection?: string;
+                /** @description Only records of this scope. */
+                scope?: components["schemas"]["DecisionScope"];
+                /** @description Only records with this status. */
+                status?: components["schemas"]["DecisionStatus"];
+                /** @description Case-insensitive text match on ids, names and summaries. */
+                q?: components["parameters"]["Q"];
+                /** @description Opt-in page size (1-500). Without `limit` and `cursor` the whole collection is answered. */
+                limit?: components["parameters"]["Limit"];
+                /** @description The opaque `nextCursor` of the previous page (`limit` defaults to 100 with a cursor). */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List decision records. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    Link: components["headers"]["NextLink"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getDecision: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /**
+                 * @description The decision record id: `<collection>:<number>`.
+                 * @example dock-scheduling:0003
+                 */
+                decisionId: components["parameters"]["DecisionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get a decision record. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decision"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    getDecisionText: {
+        parameters: {
+            query?: {
+                /** @description A snapshot id, or `latest` (the newest completed snapshot). */
+                snapshot?: components["parameters"]["Snapshot"];
+            };
+            header?: {
+                /** @description An `ETag` the client holds; a match answers 304 without a body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /**
+                 * @description The decision record id: `<collection>:<number>`.
+                 * @example dock-scheduling:0003
+                 */
+                decisionId: components["parameters"]["DecisionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Markdown text. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    Vary: components["headers"]["Vary"];
+                    /** @description RFC 9530 sha-256 of the bytes. */
+                    "Repr-Digest"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                    "text/plain": string;
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            /** @description No representation matches `Accept` (`not-acceptable`); `detail` lists the acceptable ones. */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["Internal"];
         };
     };

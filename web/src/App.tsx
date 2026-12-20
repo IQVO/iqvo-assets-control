@@ -6,6 +6,7 @@ import { Loading, PageHeader, SLink } from "./components/ui";
 import { routerBasename } from "./config";
 import ContainerPage, { ContainersIndex } from "./pages/Containers";
 import { ChannelPage, ChannelsIndex, EntitiesIndex, EntityPage, OwnerPage, OwnersIndex } from "./pages/Catalog";
+import { DecisionPage, DecisionsIndex, SystemDecisions } from "./pages/Decisions";
 import DomainPage, { DomainsIndex } from "./pages/Domains";
 import Findings from "./pages/Findings";
 import { FlowPage, FlowsIndex } from "./pages/Flows";
@@ -60,6 +61,7 @@ export const routes: RouteObject[] = [
           { path: "domains/:id", element: <DomainPage /> },
           { path: "systems", element: <SystemsIndex /> },
           { path: "systems/:id", element: <SystemPage /> },
+          { path: "systems/:id/decisions", element: <SystemDecisions /> },
           { path: "systems/:id/:spec", element: <Suspense fallback={<Loading label="Loading the specifications" />}><SystemSpecs /></Suspense> },
           { path: "services", element: <ServicesIndex /> },
           { path: "services/:id", element: <ServicePage /> },
@@ -79,6 +81,8 @@ export const routes: RouteObject[] = [
           { path: "entities/:id", element: <EntityPage /> },
           { path: "owners", element: <OwnersIndex /> },
           { path: "owners/:id", element: <OwnerPage /> },
+          { path: "decisions", element: <DecisionsIndex /> },
+          { path: "decisions/:id", element: <DecisionPage /> },
           { path: "journeys", element: <JourneysIndex /> },
           { path: "journeys/:journeyId", element: <JourneyPage /> },
           { path: "impact", element: <ImpactPage /> },

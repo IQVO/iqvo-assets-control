@@ -1,14 +1,17 @@
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContainerList } from "../api/containers";
+import { useDecisions } from "../api/decisions";
 import { useApi } from "../api/hooks";
 import { containerMix, ContainerGrid } from "../components/C4";
 import type { ContextMap as CMap, DomainList, FlowList, MessageList, System, SystemList } from "../api/types";
 import { ContextMap, RelationshipList } from "../components/ContextMap";
+import { DecisionsSection } from "../components/DecisionBits";
 import { ResourcePage } from "../components/ResourcePage";
 import { consumedCount, consumedEvents, SystemEvents } from "../components/SystemEvents";
 import { SpecTabs } from "../components/spec/SpecTabs";
 import { Async, DomainChip, Empty, Num, PageHeader, Pager, RefChips, RefLink, SLink, SortTh, usePaged, type SortState } from "../components/ui";
+import { systemDecisionsHref } from "../lib/decisions";
 import { repoUrl, SYSTEM_KIND_LABEL } from "../lib/format";
 import { AskButton } from "../components/AskButton";
 
@@ -169,6 +172,7 @@ export default function SystemPage() {
   const cs = useApi<ContainerList>("/v1/containers", { system: id });
   const containers = cs.data?.items ?? [];
   const published = useApi<MessageList>("/v1/messages", { system: id, kind: "event" });
+  const decisions = useDecisions({ system: id });
   return (
     <Async state={s} skeleton="page">
       {(x) => (
@@ -189,6 +193,7 @@ export default function SystemPage() {
             { label: "Events consumed", value: consumedCount(consumedEvents(x)) },
             { label: "Events published", value: published.data ? published.data.items.length : published.error ? "—" : "…" },
             { label: "Entities", value: x.entities.length },
+            { label: "Decisions", value: decisions.data ? decisions.data.items.length : decisions.error ? "—" : "…", to: systemDecisionsHref(x.id) },
             { label: "Findings", value: x.counts.findings, to: `/findings?system=${encodeURIComponent(x.id)}`, attn: x.counts.findings > 0 },
           ]}
           wide={
@@ -225,6 +230,7 @@ export default function SystemPage() {
             </h2>
             <RefChips refs={x.services} max={40} empty="No services." />
           </section>
+          {x.scope !== "external" && <DecisionsSection system={x.id} />}
           {containers.length > 0 && (
             <section className="section" aria-labelledby="sys-ct-title">
               <h2 className="section-title" id="sys-ct-title">
