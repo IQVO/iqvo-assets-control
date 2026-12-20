@@ -208,20 +208,29 @@ func undeclared(l *landscape.Landscape) []landscape.Finding {
 	return out
 }
 
+// unresolvedProblem is what a declared relation points at that the landscape does not have ("" when
+// nothing): an asset that is not in it, or an operation its asset does not list (an asset that lists
+// no operation is not checked). Ifs, not a tagless switch: coverage does not instrument case
+// expressions (HARNESS.md).
+func unresolvedProblem(l *landscape.Landscape, r landscape.Relation) string {
+	asset, ok := l.Asset(r.Operation.AssetID)
+	if !ok {
+		return "asset " + r.Operation.AssetID + " is not in the landscape"
+	}
+	if r.Operation.OperationID != "" && len(asset.Operations) > 0 && !hasOperation(asset, r.Operation.OperationID) {
+		return "operation " + r.Operation.OperationID + " is not an operation of " + asset.ID
+	}
+	return ""
+}
+
 func unresolved(l *landscape.Landscape) []landscape.Finding {
 	var out []landscape.Finding
 	for _, r := range l.Relations {
 		if r.Provenance != landscape.ProvenanceDeclared {
 			continue
 		}
-		asset, ok := l.Asset(r.Operation.AssetID)
-		var problem string
-		switch {
-		case !ok:
-			problem = "asset " + r.Operation.AssetID + " is not in the landscape"
-		case r.Operation.OperationID != "" && len(asset.Operations) > 0 && !hasOperation(asset, r.Operation.OperationID):
-			problem = "operation " + r.Operation.OperationID + " is not an operation of " + asset.ID
-		default:
+		problem := unresolvedProblem(l, r)
+		if problem == "" {
 			continue
 		}
 		app := r.From
