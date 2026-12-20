@@ -17,8 +17,9 @@ COVERAGE_OUT       := coverage.out
 COVERAGE_PKGS      := ./internal/domain/...,./internal/application/...
 COVERAGE_THRESHOLD := 90
 
-# The mutation subset every PR runs — the `mutation-fast` CI job runs `make mutation`, so this list is the
-# single source of truth. Thresholds/workers/timeout live in .gremlins.yaml. It holds every class-A
+# The mutation subset every PR runs — the `mutation-fast` CI check runs one matrix leg per package of this list
+# (its plan job reads it with `make -s print-mutation-pkgs`, each leg runs `make mutation-pkg PKG=<pkg>`), so this
+# list is the single source of truth. Thresholds/workers/timeout live in .gremlins.yaml. It holds every class-A
 # (stateful aggregate) domain package, the landscape derivation and the fleet read model (PBT.md
 # "Model-based coverage"); each one is measured in MUTATION.md before it is added.
 MUTATION_FAST_PKGS := ./internal/domain/landscape ./internal/domain/snapshot ./internal/domain/fleet
@@ -27,7 +28,7 @@ MUTATION_FULL_PKG  := ./internal/domain
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build vet fmt fmt-check lint test coverage integration bdd arch-test mutation mutation-full vuln check check-all
+.PHONY: help build vet fmt fmt-check lint test coverage integration bdd arch-test mutation mutation-pkg print-mutation-pkgs mutation-full vuln check check-all
 
 help:
 	@echo "iqvo-assets-control — local quality gate (targets mirror .github/workflows/ci.yml)"
@@ -45,6 +46,7 @@ help:
 	@echo "  bdd            go test ./... -run TestFeatures -v — godog/Gherkin acceptance"
 	@echo "  arch-test      go test ./internal/architecture/... -v — hexagonal fitness"
 	@echo "  mutation       gremlins on each of $(MUTATION_FAST_PKGS) — the blocking PR subset"
+	@echo "  mutation-pkg   gremlins on one package: make mutation-pkg PKG=./internal/domain/fleet (one mutation-fast CI leg)"
 	@echo "  mutation-full  gremlins on $(MUTATION_FULL_PKG) — the exhaustive scheduled run"
 	@echo "  vuln           govulncheck ./... — supply-chain / stdlib CVE sensor"
 	@echo "  prop           property tests (rapid) at 1000 checks per property"
@@ -113,16 +115,26 @@ arch-test:
 	$(GO) test ./internal/architecture/... -v
 
 mutation:
+	@for p in $(MUTATION_FAST_PKGS); do \
+		$(MAKE) --no-print-directory mutation-pkg PKG="$$p" || exit 1; \
+	done
+
+# One package of the PR subset: what each leg of the `mutation-fast` CI matrix runs, and what `make mutation` loops.
+mutation-pkg:
+	@if [ -z "$(PKG)" ]; then echo "usage: make mutation-pkg PKG=./internal/domain/<pkg>"; exit 2; fi
 	@if ! command -v $(GREMLINS) >/dev/null 2>&1; then \
 		echo "gremlins is not installed (or not on PATH)."; \
 		echo "Install the exact version CI pins:"; \
 		echo "  go install github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION)"; \
 		exit 1; \
 	fi
-	@for p in $(MUTATION_FAST_PKGS); do \
-		echo "== gremlins unleash $$p"; \
-		$(GREMLINS) unleash "$$p" || exit 1; \
-	done
+	@echo "== gremlins unleash $(PKG)"
+	$(GREMLINS) unleash "$(PKG)"
+
+# MUTATION_FAST_PKGS as a JSON array: the `mutation-fast-plan` CI job turns it into the matrix, so the legs and this
+# list cannot drift.
+print-mutation-pkgs:
+	@python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $(MUTATION_FAST_PKGS)
 
 mutation-full:
 	@if ! command -v $(GREMLINS) >/dev/null 2>&1; then \

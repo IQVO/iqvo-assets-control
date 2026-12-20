@@ -179,16 +179,42 @@ jobs:
   # ============================================================
   # Fast, BLOCKING mutation subset: runs on every push/PR so a drop in test
   # quality (tests that execute but stop asserting) is caught immediately.
-  # Subset = MUTATION_FAST_PKGS in the Makefile (`make mutation` loops over it,
-  # failing on the first package below the gate): every class-A aggregate
-  # (internal/domain/snapshot), the landscape derivation and the fleet read model
-  # (internal/domain/fleet, about 1100 mutants and 41 of the job's 43 minutes), measured in
-  # MUTATION.md. Thresholds/workers/timeout come from .gremlins.yaml, so this
-  # job, the scheduled `mutation` job (scheduled.yml) and `make mutation` all agree.
-  # The exhaustive run stays in the `mutation` job.
-  mutation-fast:
+  # Subset = MUTATION_FAST_PKGS in the Makefile: every class-A aggregate
+  # (internal/domain/snapshot), the landscape derivation and the fleet read model, measured in MUTATION.md.
+  # One matrix leg per package, in parallel, so the check takes as long as the slowest package (fleet, about
+  # 1100 mutants and 41 minutes) instead of the sum of all of them:
+  #   mutation-fast-plan   reads the list (`make -s print-mutation-pkgs`), so the legs cannot drift from the Makefile;
+  #   mutation-fast-shard  one leg per package, `make mutation-pkg PKG=<pkg>` (the same gremlins command and
+  #                        .gremlins.yaml gate as `make mutation`), fail-fast off so every red package is named;
+  #   mutation-fast        the check branch protection requires: green only when the plan and every leg passed.
+  # Thresholds/workers/timeout come from .gremlins.yaml, so these legs, the scheduled `mutation`
+  # job (scheduled.yml) and `make mutation` all agree. The exhaustive run stays in the `mutation` job.
+  mutation-fast-plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 5
+    outputs:
+      pkgs: ${{ steps.pkgs.outputs.pkgs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: MUTATION_FAST_PKGS from the Makefile
+        id: pkgs
+        run: |
+          set -euo pipefail
+          pkgs=$(make -s print-mutation-pkgs)
+          jq -e 'type == "array" and length > 0' <<<"$pkgs" >/dev/null
+          echo "pkgs=$pkgs" >> "$GITHUB_OUTPUT"
+          echo "MUTATION_FAST_PKGS: $pkgs"
+
+  mutation-fast-shard:
+    name: mutation-fast-shard (${{ matrix.pkg }})
+    needs: [mutation-fast-plan]
+    runs-on: ubuntu-latest
+    # Sized from the legs' measured durations (MUTATION.md): fleet about 42 minutes, the others under 2.
+    timeout-minutes: ${{ matrix.pkg == './internal/domain/fleet' && 60 || 20 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: ${{ fromJSON(needs.mutation-fast-plan.outputs.pkgs) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -196,10 +222,35 @@ jobs:
           go-version-file: go.mod
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - name: Mutation testing (every class-A package + landscape + fleet, MUTATION_FAST_PKGS)
+      - name: Mutation testing (${{ matrix.pkg }}, gate in .gremlins.yaml)
+        env:
+          PKG: ${{ matrix.pkg }}
         run: |
           ulimit -v 4000000   # a runaway loop mutant dies (KILLED) instead of exhausting the runner
-          make mutation
+          make mutation-pkg PKG="$PKG"
+
+  # The required `mutation-fast` context. `!cancelled()` (not `always()`, which would make every job after it an
+  # R16 skip-cascade case) lets it report red when a leg failed, timed out or never ran; ci-gate also needs the
+  # plan and the legs directly, so a skipped aggregator can never pass the gate.
+  mutation-fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [mutation-fast-plan, mutation-fast-shard]
+    if: ${{ !cancelled() }}
+    steps:
+      - name: The plan and every MUTATION_FAST_PKGS leg passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key)=\(.value.result)"' <<<"$NEEDS")
+          if [ -n "$bad" ]; then
+            while IFS= read -r line; do
+              echo "::error::${line%%=*} finished ${line#*=}: open its log (each leg names its package)."
+            done <<<"$bad"
+            exit 1
+          fi
+          echo "Every MUTATION_FAST_PKGS package passed the .gremlins.yaml gate."
 
   # ============================================================
   # CLASSIFICATION: LINTERS & STATIC ANALYSIS (API contracts)
@@ -447,8 +498,9 @@ jobs:
           set -euo pipefail
           git diff --name-only "$BASE_SHA" HEAD -- 'apis/openapi*.yaml' > "$RUNNER_TEMP/openapi-changed.txt"
           if [ -s "$RUNNER_TEMP/openapi-changed.txt" ]; then echo "openapi=true" >> "$GITHUB_OUTPUT"; else echo "openapi=false" >> "$GITHUB_OUTPUT"; fi
-          if git diff --name-only "$BASE_SHA" HEAD -- apis/asyncapi.yaml | grep -q .; then echo "asyncapi=true" >> "$GITHUB_OUTPUT"; else echo "asyncapi=false" >> "$GITHUB_OUTPUT"; fi
-          if [ ! -s "$RUNNER_TEMP/openapi-changed.txt" ] && ! git diff --name-only "$BASE_SHA" HEAD -- apis/asyncapi.yaml | grep -q .; then
+          asyncapi_changed=$(git diff --name-only "$BASE_SHA" HEAD -- apis/asyncapi.yaml)
+          if [ -n "$asyncapi_changed" ]; then echo "asyncapi=true" >> "$GITHUB_OUTPUT"; else echo "asyncapi=false" >> "$GITHUB_OUTPUT"; fi
+          if [ ! -s "$RUNNER_TEMP/openapi-changed.txt" ] && [ -z "$asyncapi_changed" ]; then
             echo "No apis/openapi*.yaml or apis/asyncapi.yaml change: nothing for the breaking gate to diff"
           fi
       # Best effort and never failing: the consumers named in the failure text come
@@ -629,6 +681,8 @@ jobs:
       - test
       - bdd
       - integration
+      - mutation-fast-plan
+      - mutation-fast-shard
       - mutation-fast
       - api-lint
       - web

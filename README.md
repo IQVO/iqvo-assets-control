@@ -370,8 +370,8 @@ renders no route for it: warehouse-infra's web gateway proxies `/assets-control/
 `make check` (fmt-check, vet, build, lint, test) runs on lefthook pre-push; `make check-all` adds
 coverage (90% gate over internal/domain and internal/application), arch-test and bdd.
 `make integration` needs only Docker (testcontainers). `make mutation` runs gremlins once
-per package of the Makefile's `MUTATION_FAST_PKGS` (internal/domain/landscape and internal/domain/snapshot, the CI
-`mutation-fast` gate) and `make mutation-full` on internal/domain (the scheduled `mutation` job), both with the
+per package of the Makefile's `MUTATION_FAST_PKGS` (internal/domain/landscape, internal/domain/snapshot and
+internal/domain/fleet; the CI `mutation-fast` gate runs one parallel leg per package, `make mutation-pkg PKG=<pkg>`) and `make mutation-full` on internal/domain (the scheduled `mutation` job), both with the
 thresholds in `.gremlins.yaml`. The model-based tests those runs measure (`TestSnapshotModelProp`,
 `TestImportServiceModelProp`) are listed in `PBT.md` ("Model-based coverage"); `make prop` runs every property test
 at 1000 checks per property, and `MUTATION.md` has the per-package mutation numbers.
@@ -397,8 +397,9 @@ at 1000 checks per property, and `MUTATION.md` has the per-package mutation numb
   configuration and the mock's projections; oxlint and `tsc`; `check:types` (the generated types equal
   `apis/openapi.yaml`) and `verify:base` (the build works under the `/assets-control/` prefix). The CI
   job `web` runs all of them.
-- CI jobs (`.github/workflows/ci.yml`, 22): lint, guide-lint, complexity, file-length, test, bdd,
-  integration, mutation-fast, mutation (scheduled), drift, api-lint, web, pinned-contracts, vuln,
+- CI jobs (`.github/workflows/ci.yml`, 24): lint, guide-lint, complexity, file-length, test, bdd,
+  integration, mutation-fast-plan + mutation-fast-shard (one leg per `MUTATION_FAST_PKGS` package) + mutation-fast
+  (their verdict, the required check), mutation (scheduled), drift, api-lint, web, pinned-contracts, vuln,
   helm-lint, chart-tests, arch-test, spec-breaking, trivy-scan (pull requests: builds both images
   locally and scans them), docker-publish, docker-publish-web, release (the last three on `main`).
   Required on develop: lint, test, bdd, integration, mutation-fast, vuln, api-lint, arch-test,
