@@ -76,7 +76,7 @@ make check-fast   # fmt-check + vet + arch-test: run before saying "done"
 make check        # fmt-check vet build lint test
 make check-all    # check + coverage + arch-test + bdd (the full local gate)
 make integration  # real PostgreSQL via testcontainers (needs Docker; this service has no Kafka)
-make mutation     # gremlins once per MUTATION_FAST_PKGS package: landscape, snapshot (thresholds in .gremlins.yaml, measured first)
+make mutation     # gremlins per mutation-fast leg: landscape, snapshot, fleet as 3 file groups (.gremlins-groups.json); thresholds in .gremlins.yaml
 make mutation-full # gremlins on ./internal/domain/..., one worker (the weekly CI job)
 make guide-lint   # these guides: skills load, references resolve, context budget
 # web/ (CI job `web`): npm run lint, typecheck, test, check:types, build, verify:base, then

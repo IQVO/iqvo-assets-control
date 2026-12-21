@@ -86,13 +86,21 @@ edge case, but don't chase the mutant on the unreachable side.
 
 ## Diagnosing a `mutation-fast` CI failure: diff against develop, don't chase every LIVED line
 
-`mutation-fast` runs one `mutation-fast-shard (<pkg>)` leg per `MUTATION_FAST_PKGS` package; the red leg names
-the package, and the other legs still finish (fail-fast is off).
+`mutation-fast` runs one `mutation-fast-shard (<pkg>)` leg per `MUTATION_FAST_PKGS` package, and one
+`mutation-fast-shard (<pkg> <n>/3)` leg per file group of a package split in `.gremlins-groups.json` (fleet). The red
+leg names the package and group, each group is gated on its own (a weak group cannot hide behind a strong one), and
+the other legs still finish (fail-fast is off).
 
 ```bash
-make mutation-pkg PKG=./internal/domain/<pkg>   # on your branch: the package named by the red mutation-fast-shard leg
-git stash && git checkout origin/develop -- . && gremlins unleash ./internal/domain/<pkg>   # baseline
+make mutation-pkg PKG=./internal/domain/<pkg> GROUP=<n>   # on your branch: the leg named by the red mutation-fast-shard (drop GROUP for a whole package)
+git stash && git checkout origin/develop -- . && make mutation-pkg PKG=./internal/domain/<pkg> GROUP=<n>   # baseline
 ```
+
+A new source file in a split package must join exactly one group of `.gremlins-groups.json` (the group with the
+lightest CI leg; `python3 scripts/mutation_groups.py suggest --by-time <pkg> 3 < legs.log` prints a split balanced by
+the seconds the legs' mutants took, see MUTATION.md):
+`scripts/test_mutation_groups.py` (guide-lint) and the `mutation-fast-plan` job fail until it does, and
+`make mutation-groups-check` proves with gremlins dry runs that the groups still add up to the whole package.
 
 Only entries NEW on your branch are your regression. Most repos in this
 fleet already carry a small permanent baseline of accepted survivors
