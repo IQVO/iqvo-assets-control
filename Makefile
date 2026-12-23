@@ -17,17 +17,19 @@ COVERAGE_OUT       := coverage.out
 COVERAGE_PKGS      := ./internal/domain/...,./internal/application/...
 COVERAGE_THRESHOLD := 90
 
-# The mutation subset every PR runs — the `mutation-fast` CI job runs `make mutation`, so this list is the
-# single source of truth. Thresholds/workers/timeout live in .gremlins.yaml. It holds every class-A
-# (stateful aggregate) domain package plus the landscape derivation (PBT.md "Model-based coverage");
-# each one is measured in MUTATION.md before it is added.
-MUTATION_FAST_PKGS := ./internal/domain/landscape ./internal/domain/snapshot
+# The mutation subset every PR runs — the `mutation-fast` CI check runs one matrix leg per package of this list, or
+# one leg per file group for a package split in .gremlins-groups.json (fleet: 3 groups), each gated on its own (its
+# plan job reads the legs with `make -s print-mutation-legs`, each leg runs `make mutation-pkg PKG=<pkg> GROUP=<n>`),
+# so this list plus that file is the single source of truth. Thresholds/workers/timeout live in .gremlins.yaml. It holds every class-A
+# (stateful aggregate) domain package, the landscape derivation and the fleet read model (PBT.md
+# "Model-based coverage"); each one is measured in MUTATION.md before it is added.
+MUTATION_FAST_PKGS := ./internal/domain/landscape ./internal/domain/snapshot ./internal/domain/fleet
 # The exhaustive scheduled run — kept in sync with the `mutation` CI job.
 MUTATION_FULL_PKG  := ./internal/domain
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build vet fmt fmt-check lint test coverage integration bdd arch-test mutation mutation-full vuln check check-all
+.PHONY: help build vet fmt fmt-check lint test coverage integration bdd arch-test mutation mutation-pkg print-mutation-pkgs print-mutation-legs mutation-groups-check mutation-full vuln check check-all
 
 help:
 	@echo "iqvo-assets-control — local quality gate (targets mirror .github/workflows/ci.yml)"
@@ -44,7 +46,9 @@ help:
 	@echo "                 (testcontainers boots its own Postgres/Kafka; needs only Docker; not in check)"
 	@echo "  bdd            go test ./... -run TestFeatures -v — godog/Gherkin acceptance"
 	@echo "  arch-test      go test ./internal/architecture/... -v — hexagonal fitness"
-	@echo "  mutation       gremlins on each of $(MUTATION_FAST_PKGS) — the blocking PR subset"
+	@echo "  mutation       gremlins on every mutation-fast leg (each of $(MUTATION_FAST_PKGS), fleet by file group) — the blocking PR subset"
+	@echo "  mutation-pkg   gremlins on one package, or one file group: make mutation-pkg PKG=./internal/domain/fleet GROUP=2 (one mutation-fast CI leg)"
+	@echo "  mutation-groups-check  every fleet source file in exactly one group, and (gremlins dry runs) the groups' mutants disjoint with the package as union"
 	@echo "  mutation-full  gremlins on $(MUTATION_FULL_PKG) — the exhaustive scheduled run"
 	@echo "  vuln           govulncheck ./... — supply-chain / stdlib CVE sensor"
 	@echo "  prop           property tests (rapid) at 1000 checks per property"
@@ -112,17 +116,46 @@ bdd:
 arch-test:
 	$(GO) test ./internal/architecture/... -v
 
+# Every leg of the `mutation-fast` CI matrix in turn: whole packages, and the file groups of a package split in
+# .gremlins-groups.json (together they mutate exactly the whole package; each group passes the gate on its own).
 mutation:
+	@python3 scripts/mutation_groups.py legs --lines $(MUTATION_FAST_PKGS) > /dev/null
+	@python3 scripts/mutation_groups.py legs --lines $(MUTATION_FAST_PKGS) | while read -r p g; do \
+		$(MAKE) --no-print-directory mutation-pkg PKG="$$p" GROUP="$$g" < /dev/null || exit 1; \
+	done
+
+# One leg of the `mutation-fast` CI matrix: a whole package (no GROUP; a split package then runs whole, as before the
+# split), or one file group of it (GROUP=<n>: --exclude-files drops every file of the other groups).
+mutation-pkg:
+	@if [ -z "$(PKG)" ]; then echo "usage: make mutation-pkg PKG=./internal/domain/<pkg> [GROUP=<n>]"; exit 2; fi
 	@if ! command -v $(GREMLINS) >/dev/null 2>&1; then \
 		echo "gremlins is not installed (or not on PATH)."; \
 		echo "Install the exact version CI pins:"; \
 		echo "  go install github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION)"; \
 		exit 1; \
 	fi
-	@for p in $(MUTATION_FAST_PKGS); do \
-		echo "== gremlins unleash $$p"; \
-		$(GREMLINS) unleash "$$p" || exit 1; \
-	done
+	@if [ -z "$(GROUP)" ]; then \
+		echo "== gremlins unleash $(PKG)"; \
+		$(GREMLINS) unleash "$(PKG)"; \
+	else \
+		re=$$(python3 scripts/mutation_groups.py exclude "$(PKG)" "$(GROUP)") || exit 1; \
+		echo "== gremlins unleash $(PKG), file group $(GROUP) (--exclude-files: the other groups)"; \
+		$(GREMLINS) unleash "$(PKG)" --exclude-files "$$re"; \
+	fi
+
+# MUTATION_FAST_PKGS as a JSON array.
+print-mutation-pkgs:
+	@python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $(MUTATION_FAST_PKGS)
+
+# The mutation-fast legs as a JSON array of {pkg, group, name}: the `mutation-fast-plan` CI job turns it into the
+# matrix, so the legs cannot drift from MUTATION_FAST_PKGS and .gremlins-groups.json.
+print-mutation-legs:
+	@python3 scripts/mutation_groups.py legs $(MUTATION_FAST_PKGS)
+
+# The partition guard: every non-test .go file of a split package in exactly one group (the plan job runs this part),
+# then gremlins dry runs proving the groups' mutant sets are disjoint and add up to the whole package.
+mutation-groups-check:
+	python3 scripts/mutation_groups.py check --dry-run $(MUTATION_FAST_PKGS)
 
 mutation-full:
 	@if ! command -v $(GREMLINS) >/dev/null 2>&1; then \
@@ -174,3 +207,4 @@ guide-lint: ## lint agent guides: skills load, references resolve, context budge
 harness-test: ## unit-test the agent hooks (pre/post/stop)
 	python3 scripts/harness/test_hook.py
 	python3 scripts/harness/test_red_issue.py
+	python3 scripts/test_mutation_groups.py

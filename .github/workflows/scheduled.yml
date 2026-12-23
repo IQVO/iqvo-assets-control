@@ -34,7 +34,9 @@ jobs:
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
       - name: Mutation testing (domain layer)
-        run: gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30
+        run: |
+          ulimit -v 4000000   # a runaway loop mutant dies (KILLED) instead of exhausting the runner
+          gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30
       - name: Open or refresh the harness:red issue on a scheduled failure
         if: failure() && github.event_name == 'schedule'
         env:
@@ -54,7 +56,9 @@ jobs:
     permissions:
       contents: read
       issues: write
-    timeout-minutes: 30
+    # The coverage-quality step runs the same full gremlins pass as the `mutation` job, so it gets the
+    # same budget and the same memory cap.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -76,6 +80,7 @@ jobs:
         run: |
           go test ./internal/domain/... -coverprofile=/tmp/cov.out -covermode=atomic
           go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
+          ulimit -v 4000000   # a runaway loop mutant dies (KILLED) instead of exhausting the runner
           gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30 > /tmp/gremlins.log 2>&1 || true
           echo "### coverage-quality" >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/coverage-quality.py /tmp/cov.out /tmp/gremlins.log | tee -a "$GITHUB_STEP_SUMMARY"

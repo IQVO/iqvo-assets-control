@@ -49,6 +49,7 @@ jobs:
       - run: python3 scripts/harness/test_red_issue.py
       - run: python3 scripts/harness/test_pinned_consumers.py
       - run: python3 scripts/harness/test_repo_lint.py
+      - run: python3 scripts/test_mutation_groups.py   # every fleet source file in exactly one mutation-fast group
 
 
   # ============================================================
@@ -179,15 +180,50 @@ jobs:
   # ============================================================
   # Fast, BLOCKING mutation subset: runs on every push/PR so a drop in test
   # quality (tests that execute but stop asserting) is caught immediately.
-  # Subset = MUTATION_FAST_PKGS in the Makefile (`make mutation` loops over it,
-  # failing on the first package below the gate): every class-A aggregate
-  # (internal/domain/snapshot) plus the landscape derivation, measured in
-  # MUTATION.md. Thresholds/workers/timeout come from .gremlins.yaml, so this
-  # job, the scheduled `mutation` job (scheduled.yml) and `make mutation` all agree.
-  # The exhaustive run stays in the `mutation` job.
-  mutation-fast:
+  # Subset = MUTATION_FAST_PKGS in the Makefile: every class-A aggregate
+  # (internal/domain/snapshot), the landscape derivation and the fleet read model, measured in MUTATION.md.
+  # One matrix leg per package, and one leg per FILE GROUP of a package split in .gremlins-groups.json (fleet, about
+  # 1100 mutants, runs as 3 groups balanced by measured time), all in parallel, so the check takes as long as the
+  # slowest leg (a fleet group, about 16 minutes) instead of the whole fleet package (about 42):
+  #   mutation-fast-plan   checks every fleet source file sits in exactly one group (scripts/mutation_groups.py) and
+  #                        reads the legs (`make -s print-mutation-legs`), so they cannot drift from the Makefile;
+  #   mutation-fast-shard  one leg per package or file group, `make mutation-pkg PKG=<pkg> GROUP=<n>` (the same
+  #                        gremlins command and .gremlins.yaml gate as `make mutation`; each group is gated ON ITS OWN,
+  #                        stricter than one fleet-wide score), fail-fast off so every red leg is named;
+  #   mutation-fast        the check branch protection requires: green only when the plan and every leg passed.
+  # Thresholds/workers/timeout come from .gremlins.yaml, so these legs, the scheduled `mutation`
+  # job (scheduled.yml) and `make mutation` all agree. The exhaustive run stays in the `mutation` job.
+  mutation-fast-plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      legs: ${{ steps.legs.outputs.legs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Every source file of a split package in exactly one file group
+        run: |
+          set -euo pipefail
+          mapfile -t pkgs < <(make -s print-mutation-pkgs | jq -r '.[]')
+          python3 scripts/mutation_groups.py check "${pkgs[@]}"
+      - name: The legs, from MUTATION_FAST_PKGS and .gremlins-groups.json
+        id: legs
+        run: |
+          set -euo pipefail
+          legs=$(make -s print-mutation-legs)
+          jq -e 'type == "array" and length > 0 and all(.[]; (.pkg | length > 0) and has("group") and has("name"))' <<<"$legs" >/dev/null
+          echo "legs=$legs" >> "$GITHUB_OUTPUT"
+          jq -r '.[].name' <<<"$legs"
+
+  mutation-fast-shard:
+    name: mutation-fast-shard (${{ matrix.leg.name }})
+    needs: [mutation-fast-plan]
+    runs-on: ubuntu-latest
+    # Sized from the legs' measured durations (MUTATION.md): a fleet file group about 16 minutes, the others under 2.
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: ${{ fromJSON(needs.mutation-fast-plan.outputs.legs) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -195,10 +231,36 @@ jobs:
           go-version-file: go.mod
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - name: Mutation testing (every class-A package + landscape, MUTATION_FAST_PKGS)
+      - name: Mutation testing (${{ matrix.leg.name }}, gate in .gremlins.yaml)
+        env:
+          PKG: ${{ matrix.leg.pkg }}
+          GROUP: ${{ matrix.leg.group }}
         run: |
           ulimit -v 4000000   # a runaway loop mutant dies (KILLED) instead of exhausting the runner
-          make mutation
+          make mutation-pkg PKG="$PKG" GROUP="$GROUP"
+
+  # The required `mutation-fast` context. `!cancelled()` (not `always()`, which would make every job after it an
+  # R16 skip-cascade case) lets it report red when a leg failed, timed out or never ran; ci-gate also needs the
+  # plan and the legs directly, so a skipped aggregator can never pass the gate.
+  mutation-fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [mutation-fast-plan, mutation-fast-shard]
+    if: ${{ !cancelled() }}
+    steps:
+      - name: The plan and every mutation-fast leg passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          bad=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key)=\(.value.result)"' <<<"$NEEDS")
+          if [ -n "$bad" ]; then
+            while IFS= read -r line; do
+              echo "::error::${line%%=*} finished ${line#*=}: open its log (each leg names its package and file group)."
+            done <<<"$bad"
+            exit 1
+          fi
+          echo "Every MUTATION_FAST_PKGS package and file group passed the .gremlins.yaml gate."
 
   # ============================================================
   # CLASSIFICATION: LINTERS & STATIC ANALYSIS (API contracts)
@@ -446,8 +508,9 @@ jobs:
           set -euo pipefail
           git diff --name-only "$BASE_SHA" HEAD -- 'apis/openapi*.yaml' > "$RUNNER_TEMP/openapi-changed.txt"
           if [ -s "$RUNNER_TEMP/openapi-changed.txt" ]; then echo "openapi=true" >> "$GITHUB_OUTPUT"; else echo "openapi=false" >> "$GITHUB_OUTPUT"; fi
-          if git diff --name-only "$BASE_SHA" HEAD -- apis/asyncapi.yaml | grep -q .; then echo "asyncapi=true" >> "$GITHUB_OUTPUT"; else echo "asyncapi=false" >> "$GITHUB_OUTPUT"; fi
-          if [ ! -s "$RUNNER_TEMP/openapi-changed.txt" ] && ! git diff --name-only "$BASE_SHA" HEAD -- apis/asyncapi.yaml | grep -q .; then
+          asyncapi_changed=$(git diff --name-only "$BASE_SHA" HEAD -- apis/asyncapi.yaml)
+          if [ -n "$asyncapi_changed" ]; then echo "asyncapi=true" >> "$GITHUB_OUTPUT"; else echo "asyncapi=false" >> "$GITHUB_OUTPUT"; fi
+          if [ ! -s "$RUNNER_TEMP/openapi-changed.txt" ] && [ -z "$asyncapi_changed" ]; then
             echo "No apis/openapi*.yaml or apis/asyncapi.yaml change: nothing for the breaking gate to diff"
           fi
       # Best effort and never failing: the consumers named in the failure text come
@@ -592,7 +655,7 @@ jobs:
           severity: 'CRITICAL,HIGH,MEDIUM'
           ignore-unfixed: true
       - name: Upload Trivy SARIF to Security tab
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         if: always()
         with:
           sarif_file: 'trivy-results.sarif'
@@ -628,6 +691,8 @@ jobs:
       - test
       - bdd
       - integration
+      - mutation-fast-plan
+      - mutation-fast-shard
       - mutation-fast
       - api-lint
       - web
@@ -889,7 +954,7 @@ jobs:
           git tag ${{ steps.version.outputs.version }}
           git push origin ${{ steps.version.outputs.version }}
       - name: Create GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           tag_name: ${{ steps.version.outputs.version }}
           generate_release_notes: true

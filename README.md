@@ -104,7 +104,7 @@ producing context, and a type is produced by the owner of the channel it is decl
 (`deploy/compose/edge.conf`).
 
 ```bash
-GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.12)
+GITHUB_TOKEN=$(gh auth token) docker compose up -d --wait           # released images (IAC_VERSION, default v0.1.13)
 GITHUB_TOKEN=$(gh auth token) IAC_VERSION=local docker compose up -d --wait --build   # built from this checkout
 open http://localhost:8088/assets-control/                         # UI; the first import runs at boot
 curl localhost:8088/api/iqvo-assets-control/v1/snapshots           # REST, as Kong exposes it
@@ -370,8 +370,10 @@ renders no route for it: warehouse-infra's web gateway proxies `/assets-control/
 `make check` (fmt-check, vet, build, lint, test) runs on lefthook pre-push; `make check-all` adds
 coverage (90% gate over internal/domain and internal/application), arch-test and bdd.
 `make integration` needs only Docker (testcontainers). `make mutation` runs gremlins once
-per package of the Makefile's `MUTATION_FAST_PKGS` (internal/domain/landscape and internal/domain/snapshot, the CI
-`mutation-fast` gate) and `make mutation-full` on internal/domain (the scheduled `mutation` job), both with the
+per leg of the CI `mutation-fast` gate: each package of the Makefile's `MUTATION_FAST_PKGS` (internal/domain/landscape,
+internal/domain/snapshot), and internal/domain/fleet as the 3 file groups of `.gremlins-groups.json`, each gated on its
+own (the gate runs the legs in parallel, `make mutation-pkg PKG=<pkg> [GROUP=<n>]`; `scripts/test_mutation_groups.py`
+fails when a fleet source file is in no group or in two) and `make mutation-full` on internal/domain (the scheduled `mutation` job), both with the
 thresholds in `.gremlins.yaml`. The model-based tests those runs measure (`TestSnapshotModelProp`,
 `TestImportServiceModelProp`) are listed in `PBT.md` ("Model-based coverage"); `make prop` runs every property test
 at 1000 checks per property, and `MUTATION.md` has the per-package mutation numbers.
@@ -397,8 +399,9 @@ at 1000 checks per property, and `MUTATION.md` has the per-package mutation numb
   configuration and the mock's projections; oxlint and `tsc`; `check:types` (the generated types equal
   `apis/openapi.yaml`) and `verify:base` (the build works under the `/assets-control/` prefix). The CI
   job `web` runs all of them.
-- CI jobs (`.github/workflows/ci.yml`, 22): lint, guide-lint, complexity, file-length, test, bdd,
-  integration, mutation-fast, mutation (scheduled), drift, api-lint, web, pinned-contracts, vuln,
+- CI jobs (`.github/workflows/ci.yml`, 24): lint, guide-lint, complexity, file-length, test, bdd,
+  integration, mutation-fast-plan + mutation-fast-shard (one leg per `MUTATION_FAST_PKGS` package, fleet as 3 file groups) + mutation-fast
+  (their verdict, the required check), mutation (scheduled), drift, api-lint, web, pinned-contracts, vuln,
   helm-lint, chart-tests, arch-test, spec-breaking, trivy-scan (pull requests: builds both images
   locally and scans them), docker-publish, docker-publish-web, release (the last three on `main`).
   Required on develop: lint, test, bdd, integration, mutation-fast, vuln, api-lint, arch-test,

@@ -91,18 +91,28 @@ func readObjects(ms []landscape.Manifest) objects {
 		name := str(obj(d["metadata"])["name"])
 		spec := obj(d["spec"])
 		kind := str(d["kind"])
-		switch {
-		case workloadKinds[kind] != "":
+		// one if per kind, not a tagless switch: coverage does not instrument case expressions (HARNESS.md)
+		if workloadKinds[kind] != "" {
 			o.workloads = append(o.workloads, readWorkload(kind, name, m.Template, spec))
-		case kind == "Service":
+			continue
+		}
+		if kind == "Service" {
 			o.services = append(o.services, k8sService{name: name, selector: strMap(spec["selector"])})
-		case kind == "HTTPRoute" || kind == "GRPCRoute":
+			continue
+		}
+		if kind == "HTTPRoute" || kind == "GRPCRoute" {
 			o.routes = append(o.routes, readRoute(spec))
-		case kind == "Ingress":
+			continue
+		}
+		if kind == "Ingress" {
 			o.routes = append(o.routes, readIngress(spec))
-		case kind == "ConfigMap":
+			continue
+		}
+		if kind == "ConfigMap" {
 			o.configMaps[name] = strMap(d["data"])
-		case kind == "Secret":
+			continue
+		}
+		if kind == "Secret" {
 			keys := slices.Collect(maps.Keys(obj(d["data"])))
 			o.secrets[name] = append(keys, slices.Collect(maps.Keys(obj(d["stringData"])))...)
 		}

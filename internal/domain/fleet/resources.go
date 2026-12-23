@@ -79,11 +79,11 @@ func (ix *Index) journeyRows(r Ref) []ResourcesRow {
 		j := &ix.M.Journeys[i]
 		for _, st := range j.Stages {
 			for _, f := range st.Flows {
-				switch {
-				case r.Type == TypeJourney && r.ID == j.ID:
+				if r.Type == TypeJourney && r.ID == j.ID {
 					rows = append(rows, ResourcesRow{Resource: f, Relationship: "Includes", Direction: Outbound,
 						Provenance: []string{JourneySourceConfig}, RelationshipID: j.ID + "/" + st.ID})
-				case r.Type == TypeFlow && r.ID == f.ID:
+				}
+				if r.Type == TypeFlow && r.ID == f.ID {
 					rows = append(rows, ResourcesRow{Resource: j.Ref(), Relationship: "Part of journey", Direction: Inbound,
 						Provenance: []string{JourneySourceConfig}, RelationshipID: j.ID + "/" + st.ID})
 				}
