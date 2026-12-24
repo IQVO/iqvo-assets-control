@@ -1,0 +1,29 @@
+id: transport-disruption-repromise
+name: Transport disruption to new promise
+summary: >-
+  A departure is cancelled after orders were promised on it; the network finds another way,
+  revises the promise and tells the shopper.
+actor: human:network-ops-planner
+outcome: >-
+  The shopper holds a revised delivery promise, or the order is cancelled when no promise can be
+  kept.
+owners: [claudioed]
+stages:
+  - id: lose-departure
+    name: Lose the departure
+    summary: >-
+      A network ops planner cancels a departure, or a suspended node cancels its own; Linehaul
+      Transportation moves the bookings to another departure or reports that it cannot.
+    flows: [departure-cancellation]
+  - id: rework-promise
+    name: Rework the promise
+    summary: >-
+      Delivery Promise flags the promises at risk and revises each one, or declares it
+      unkeepable.
+    flows: [promise-risk-flagging, promise-re-promising]
+  - id: act-on-it
+    name: Re-source and tell the shopper
+    summary: >-
+      Order Sourcing re-plans the shipment under the revised promise, Customer Ordering tells
+      the shopper, and an order whose promise cannot be kept is cancelled.
+    flows: [promise-revision, promise-follow-up, shopper-notification, cancel-on-unfulfillable]

@@ -1,0 +1,40 @@
+id: new-product-to-floor
+name: New product to the warehouse floor
+summary: >-
+  Master data registers a product, measures and classifies it, and every warehouse context takes
+  the part it needs into its own copy.
+actor: human:master-data-steward
+outcome: >-
+  The product can be received, stored, slotted, replenished and picked under the right handling
+  rules.
+owners: [claudioed]
+stages:
+  - id: register
+    name: Register the product
+    summary: >-
+      A master data steward registers the product in Product Master.
+    flows: [product-registration]
+  - id: describe
+    name: Measure, pack and classify it
+    summary: >-
+      Unit dimensions, pack levels with their GTINs and the handling classification are
+      declared in Product Master.
+    flows:
+      - physical-profile-maintenance
+      - pack-level-declaration
+      - pack-level-measurement
+      - product-classification
+  - id: share
+    name: Share it with the floor
+    summary: >-
+      Receiving, storage, slotting, replenishment, order routing, work planning and execution
+      each update their own copy; none of them asks Product Master at run time.
+    flows:
+      - product-local-copy
+      - product-classification-sync
+      - local-product-copy
+      - pack-derived-policy
+      - path-selection
+      - product-classification-propagation
+      - product-reference-sync
+      - case-multiple-rounding

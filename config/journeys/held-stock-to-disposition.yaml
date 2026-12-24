@@ -1,0 +1,35 @@
+id: held-stock-to-disposition
+name: Held stock to disposition
+summary: >-
+  Received goods that need a quality check, or look suspect, are kept out of sale until someone
+  decides what happens to them.
+actor: human:receiving-clerk
+outcome: >-
+  The units are released for sale or disposed of, and the case closes itself.
+owners: [claudioed]
+stages:
+  - id: receive
+    name: Receive the goods
+    summary: >-
+      Receiving clerks receive the delivery in Inbound Receiving, by line or by carton scan.
+    flows: [line-receiving, scan-receiving]
+  - id: hold
+    name: Hold the doubtful units
+    summary: >-
+      Inventory Storage books the held units as stock that nobody can reserve.
+    flows: [held-stock]
+  - id: open-case
+    name: Open a case
+    summary: >-
+      Exception Management opens a case for the held stock.
+    flows: [inventory-exception-intake, problem-solve-intake]
+  - id: decide
+    name: Decide what happens
+    summary: >-
+      An inventory controller releases the units or decides another disposition.
+    flows: [held-stock-disposition]
+  - id: settle
+    name: Settle the case
+    summary: >-
+      Exception Management resolves the case automatically from the decision.
+    flows: [held-stock-settlement]

@@ -1,0 +1,52 @@
+id: slot-plan-to-relocation
+name: Slot plan to relocated stock
+summary: >-
+  Fast-moving products deserve the best pick slots; a planner approves a new slot plan and the
+  floor moves the stock.
+actor: human:slotting-planner
+outcome: >-
+  The stock sits in its planned slots and the plan shows which moves are done.
+owners: [claudioed]
+stages:
+  - id: learn-demand
+    name: Learn demand, products and layout
+    summary: >-
+      Slotting Optimization keeps its own copy of the demand per product, the product sizes
+      and the slots.
+    flows: [local-demand-copy, local-product-copy, local-layout-copy]
+  - id: propose
+    name: Generate a slot plan
+    summary: >-
+      A slotting planner generates a draft plan.
+    flows: [slot-plan-generation]
+  - id: approve
+    name: Approve the plan
+    summary: >-
+      The planner approves or rejects the draft.
+    flows: [slot-plan-decision]
+  - id: plan-moves
+    name: Turn the plan into work
+    summary: >-
+      WES Work Planning creates one relocation work unit per move, and Pick Face Replenishment
+      learns the new forward pick faces.
+    flows: [slot-plan-relocation, forward-assignment-sync, slot-plan-application]
+  - id: release
+    name: Release the work
+    summary: >-
+      The relocation work is released to the floor with the rest of the work.
+    flows: [waveless-release]
+  - id: move
+    name: Move the stock
+    summary: >-
+      Fulfillment Execution creates the relocation tasks and floor associates complete them.
+    flows: [task-creation, task-completion]
+  - id: record
+    name: Record the new location
+    summary: >-
+      Inventory Storage relocates the stock when the task is completed.
+    flows: [relocation]
+  - id: track
+    name: Track the plan
+    summary: >-
+      Slotting Optimization marks the move as executed.
+    flows: [slot-plan-execution-tracking]

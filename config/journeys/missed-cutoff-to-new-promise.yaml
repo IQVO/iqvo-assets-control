@@ -1,0 +1,28 @@
+id: missed-cutoff-to-new-promise
+name: Missed cut-off to new promise
+summary: >-
+  Work misses its cut-off on the floor; the warehouse order gets a new promise and the problem
+  case closes itself.
+actor: system:fulfillment-execution
+outcome: >-
+  The order carries a new promised cut-off and the case is resolved.
+owners: [claudioed]
+stages:
+  - id: miss
+    name: Miss the cut-off
+    summary: >-
+      Fulfillment Execution sweeps the open tasks and reports those whose cut-off has passed;
+      Outbound Shipping reports packages that missed their load.
+    flows: [cpt-miss-detection, missed-load-sweep]
+  - id: repromise
+    name: Re-promise and open a case
+    summary: >-
+      Order Management gives the order a new promise after a missed task cut-off, while
+      Exception Management opens a case. Its reaction to a missed load is built, but is
+      switched off in the reference deployment.
+    flows: [order-repromise, problem-solve-intake]
+  - id: close-case
+    name: Close the case
+    summary: >-
+      Exception Management sees the new promise and resolves the case automatically.
+    flows: [auto-resolve-on-correlation]

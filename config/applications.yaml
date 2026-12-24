@@ -51,13 +51,25 @@ applications:
     name: Storefront BFF
     kind: experience
     domain: storefront
-    purpose: The only storefront edge (REST only, no events) between storefront-web and the storefront and retail-network services.
+    purpose: The edge of the consumer storefront (REST only, no events) between storefront-web and the storefront and retail-network services.
     owners: [claudioed]
   - id: storefront-web
     name: Storefront Web
     kind: experience
     domain: storefront
     purpose: The React server-side-rendered storefront pages (search, product, cart, checkout, orders); talks only to storefront-bff.
+    owners: [claudioed]
+  - id: b2b-storefront-bff
+    name: B2B Storefront BFF
+    kind: experience
+    domain: storefront
+    purpose: The edge of the business storefront (REST only, no events) - composes the storefront and retail-network services and adds quick orders and bulk quotes.
+    owners: [claudioed]
+  - id: b2b-storefront-web
+    name: B2B Storefront Web
+    kind: experience
+    domain: storefront
+    purpose: The React server-side-rendered storefront for business buyers (quick order, bulk delivery quote, cart, checkout, orders); talks only to b2b-storefront-bff.
     owners: [claudioed]
   - id: payment-provider-simulator
     name: Payment Provider Simulator

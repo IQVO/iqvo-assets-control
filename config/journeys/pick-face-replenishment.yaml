@@ -1,0 +1,41 @@
+id: pick-face-replenishment
+name: Pick face replenishment
+summary: >-
+  A forward pick face runs low; the system asks for stock from reserve and the floor refills it
+  before pickers run out.
+actor: system:pick-face-replenishment
+outcome: >-
+  The pick face is full again and the request is closed.
+owners: [claudioed]
+stages:
+  - id: detect
+    name: Notice the low pick face
+    summary: >-
+      Pick Face Replenishment follows the stock level of every bin and requests a
+      replenishment when a pick face falls below its policy.
+    flows: [pick-face-detection]
+  - id: create-work
+    name: Create the work
+    summary: >-
+      WES Work Planning creates a replenishment work unit.
+    flows: [pick-face-replenishment-work]
+  - id: release
+    name: Release the work
+    summary: >-
+      The work unit is released to the floor with the rest of the work.
+    flows: [waveless-release]
+  - id: refill
+    name: Refill the pick face
+    summary: >-
+      Fulfillment Execution creates the task and a floor associate completes it.
+    flows: [task-creation, task-completion]
+  - id: record
+    name: Record the move
+    summary: >-
+      Inventory Storage relocates the stock from reserve to the pick face.
+    flows: [relocation]
+  - id: close
+    name: Close the request
+    summary: >-
+      Pick Face Replenishment sees the relocation and completes the request.
+    flows: [replenishment-completion]

@@ -1,0 +1,23 @@
+id: floor-congestion-to-offer
+name: Floor congestion to what is offered
+summary: >-
+  A process path fills up; the remaining capacity reaches order promises and the availability the
+  warehouse advertises.
+actor: human:supervisor
+outcome: >-
+  New orders are promised, and stock advertised, only as far as the floor can keep up.
+owners: [claudioed]
+stages:
+  - id: sense
+    name: Sense the congestion
+    summary: >-
+      WES Work Planning samples the backlog of a process path, publishes the capacity that is
+      left and decides whether to throttle it or move labour.
+    flows: [backlog-telemetry, flow-balancing]
+  - id: adjust
+    name: Adjust the promise and the offer
+    summary: >-
+      Order Management calculates promises with the capacity that is left, Network Fulfillment
+      recomputes what the node offers, and a breached backlog threshold opens an exception
+      case.
+    flows: [promise-calculation, advertised-availability, problem-solve-intake]

@@ -1,0 +1,27 @@
+id: failed-delivery-return
+name: Failed delivery and return to sender
+summary: >-
+  The driver cannot deliver a package; after the third failed attempt it goes back and the promise
+  and the shopper view are closed.
+actor: human:delivery-driver
+outcome: >-
+  The package is on its way back, the promise is judged and the shopper knows.
+owners: [claudioed]
+stages:
+  - id: attempt
+    name: Attempt the delivery
+    summary: >-
+      The driver records each attempt. A failed package is inducted into a later wave; the
+      third failed attempt starts its return.
+    flows: [delivery-attempt-recording, package-reinduction, package-return]
+  - id: send-back
+    name: Send it back
+    summary: >-
+      Shipping and Tracking closes the package journey as returned to sender.
+    flows: [return-to-sender]
+  - id: close
+    name: Judge the promise and tell the shopper
+    summary: >-
+      Delivery Promise judges the promise, and Customer Ordering updates the tracking view and
+      decides the shopper notice.
+    flows: [promise-judgement, package-journey-follow-up, shopper-notification]

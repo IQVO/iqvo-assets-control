@@ -1,0 +1,32 @@
+id: task-interleaving
+name: Next task close by
+summary: >-
+  After a task ends the system recommends the nearby task that saves the associate an empty walk.
+actor: human:floor-associate
+outcome: >-
+  The associate claims a nearby task, and the hint is recorded as used.
+owners: [claudioed]
+stages:
+  - id: finish-task
+    name: Finish a task
+    summary: >-
+      A floor associate completes a task in Fulfillment Execution.
+    flows: [task-completion]
+  - id: recommend
+    name: Recommend the next one
+    summary: >-
+      Task Interleaving keeps the pool of open tasks and issues a hint for the station that
+      just finished.
+    flows: [open-task-tracking, hint-issuance]
+  - id: claim
+    name: Claim the next task
+    summary: >-
+      Fulfillment Execution uses the hint as a tie-break when the station pulls its next task;
+      it never overrides priority.
+    flows: [task-claiming]
+  - id: learn
+    name: Learn from it
+    summary: >-
+      Task Interleaving marks the hint as consumed when the claimed task is the one it
+      recommended.
+    flows: [hint-consumption]
