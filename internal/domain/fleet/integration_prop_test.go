@@ -14,18 +14,23 @@ import (
 // provider with and without owners) checks each sentence against its rule in ADR 0015.
 
 // drawIntegrationOptions draws a provider's offers in one of the shapes the rules tell apart: anything,
-// nothing at all, as many events as operations (no surface), as many operations as surfaces (no event).
+// nothing at all, as many events as operations (no surface), as many operations as surfaces (no event), two
+// or more L1 surfaces. A case the test must reach has a shape of its own: left to chance, a run of 100 draws
+// sometimes misses it and the test fails with nothing wrong.
 func drawIntegrationOptions(t *rapid.T) IntegrationOptions {
 	o := IntegrationOptions{Provider: Ref{Type: TypeSystem, ID: "p", Name: "P"}}
 	events, operations, surfaces := rapid.IntRange(0, 3).Draw(t, "events"), rapid.IntRange(0, 3).Draw(t, "operations"),
 		rapid.IntRange(0, 3).Draw(t, "surfaces")
-	switch rapid.SampledFrom([]string{"any", "none", "events=operations", "operations=surfaces"}).Draw(t, "shape") {
+	shape := rapid.SampledFrom([]string{"any", "none", "events=operations", "operations=surfaces", "several L1"}).Draw(t, "shape")
+	switch shape {
 	case "none":
 		events, operations, surfaces = 0, 0, 0
 	case "events=operations":
 		events, operations, surfaces = max(events, 1), max(events, 1), 0
 	case "operations=surfaces":
 		events, operations, surfaces = 0, max(operations, 1), max(operations, 1)
+	case "several L1":
+		surfaces = max(surfaces, 2)
 	}
 	for i := range events {
 		o.Events = append(o.Events, IntegrationEvent{Message: Ref{Type: TypeEvent, ID: fmt.Sprintf("e%d", i), Name: fmt.Sprintf("E%d", i)},
@@ -37,8 +42,11 @@ func drawIntegrationOptions(t *rapid.T) IntegrationOptions {
 			Technology: rapid.SampledFrom([]string{"rest", "mcp", "a2a"}).Draw(t, "technology")})
 	}
 	for i := range surfaces {
-		o.AgentSurfaces = append(o.AgentSurfaces, IntegrationSurface{ID: fmt.Sprintf("s%d", i),
-			Authority: rapid.SampledFrom([]string{AuthorityL1, "L2", "unknown"}).Draw(t, "authority")})
+		authority := rapid.SampledFrom([]string{AuthorityL1, "L2", "unknown"}).Draw(t, "authority")
+		if shape == "several L1" && i < 2 {
+			authority = AuthorityL1
+		}
+		o.AgentSurfaces = append(o.AgentSurfaces, IntegrationSurface{ID: fmt.Sprintf("s%d", i), Authority: authority})
 	}
 	return o
 }
