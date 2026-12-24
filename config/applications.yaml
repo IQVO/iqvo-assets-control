@@ -51,7 +51,7 @@ applications:
     name: Storefront BFF
     kind: experience
     domain: storefront
-    purpose: The only storefront edge (REST only, no events) between storefront-web and the storefront and retail-network services.
+    purpose: The edge of the consumer storefront (REST only, no events) between storefront-web and the storefront and retail-network services.
     owners: [claudioed]
   - id: storefront-web
     name: Storefront Web
