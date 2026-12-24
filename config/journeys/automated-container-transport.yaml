@@ -1,0 +1,29 @@
+id: automated-container-transport
+name: Automated container transport
+summary: >-
+  A container is brought to a station by the equipment: the storage system gives it out and a
+  mobile robot carries it.
+actor: agent:fulfillment-execution
+outcome: >-
+  The container is at the station and the transport is completed.
+owners: [claudioed]
+stages:
+  - id: request
+    name: Request and dispatch the transport
+    summary: >-
+      Fulfillment Execution asks Material Flow Control for a container; Material Flow Control
+      accepts the request and dispatches each leg to the equipment that does it. The request
+      from Fulfillment Execution is switched off in the reference deployment.
+    flows: [transport-request-intake, leg-dispatch]
+  - id: carry
+    name: Store, retrieve and carry
+    summary: >-
+      AS/RS Control presents or stores the container, and AMR Fleet Control assigns a robot
+      that picks it up and drives it.
+    flows: [storage-job-completion, leg-assignment, leg-execution]
+  - id: arrive
+    name: Complete the transport
+    summary: >-
+      Material Flow Control follows the reports of the equipment until the container arrives,
+      or fails the transport.
+    flows: [transport-execution]

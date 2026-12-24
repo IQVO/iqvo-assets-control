@@ -1,0 +1,39 @@
+id: labour-plan-to-shift
+name: Labour plan to committed shift
+summary: >-
+  Capacity planning says how many hours a shift needs; labour planning turns them into heads per
+  process path.
+actor: human:labor-engineer
+outcome: >-
+  The shift plan is committed and every planner works from the same headcount.
+owners: [claudioed]
+stages:
+  - id: set-standards
+    name: Set the labour standards
+    summary: >-
+      A labour engineer defines the engineered standards in Labor Performance.
+    flows: [labor-standard-definition]
+  - id: plan-need
+    name: Plan the labour need
+    summary: >-
+      A capacity planner combines the workload forecast with the standards in Warehouse
+      Planning and commits the labour plan of each process path.
+    flows: [labour-requirement-planning]
+  - id: propose-heads
+    name: Propose the heads
+    summary: >-
+      Workforce Management keeps a copy of the requirement, and the labour planner proposes
+      planned heads per path.
+    flows: [labour-plan-copy, shift-plan-proposal]
+  - id: commit-shift
+    name: Commit the shift plan
+    summary: >-
+      The labour planner commits the headcount split; Workforce Management checks it against
+      the stations installed in Fulfillment Execution.
+    flows: [shift-plan-commitment]
+  - id: tell-planners
+    name: Plan with the committed heads
+    summary: >-
+      WES Work Planning balances the flow with the committed heads, and Warehouse Planning
+      registers the capacity and detects drift from the labour plan.
+    flows: [labor-plan-observation, capacity-registration, labour-plan-drift-detection]

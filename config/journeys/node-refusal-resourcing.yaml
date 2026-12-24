@@ -1,0 +1,33 @@
+id: node-refusal-resourcing
+name: Node refusal and re-sourcing
+summary: >-
+  A node rejects a purchase order or never answers it; the network excludes that node and sends
+  the work to the next best one.
+actor: system:vendor-connectivity
+outcome: >-
+  Another node holds a purchase order for the shipment, or the shipment is declared unsourceable.
+owners: [claudioed]
+stages:
+  - id: refuse
+    name: Refuse or let it expire
+    summary: >-
+      The node rejects the purchase order on the Vendor API, or the answer deadline passes and
+      Vendor Connectivity expires it.
+    flows: [purchase-order-acknowledgement, purchase-order-expiry]
+  - id: choose-again
+    name: Choose another node
+    summary: >-
+      Order Sourcing excludes the node that refused and queues the shipment for the next best
+      candidate, or declares it unsourceable when none is left.
+    flows: [node-refusal-handling, consolidated-release]
+  - id: release-again
+    name: Release it to the new node
+    summary: >-
+      The queue sweep releases the shipment to the new node, and Linehaul Transportation moves
+      the volume it expects.
+    flows: [node-release, expected-volume-tracking]
+  - id: issue-again
+    name: Issue a new purchase order
+    summary: >-
+      Vendor Connectivity issues a purchase order for the new node.
+    flows: [purchase-order-issuance]

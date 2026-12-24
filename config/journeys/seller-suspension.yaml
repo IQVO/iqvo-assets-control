@@ -1,0 +1,27 @@
+id: seller-suspension
+name: Seller suspension
+summary: >-
+  A seller breaks the rules and is suspended; every listing of that seller stops being sellable
+  until the seller is reinstated.
+actor: human:seller-operator
+outcome: >-
+  The seller's listings are hidden from shoppers and from order sourcing, and come back on
+  reinstatement.
+owners: [claudioed]
+stages:
+  - id: suspend
+    name: Suspend or reinstate the seller
+    summary: >-
+      A seller operator suspends the seller in Seller Inbound, or reinstates them later.
+    flows: [seller-suspension]
+  - id: stop-listings
+    name: Suppress or restore the listings
+    summary: >-
+      Offer Availability suppresses the seller's listings, or restores them on reinstatement.
+    flows: [seller-sellability]
+  - id: hide-from-network
+    name: Hide them from shoppers and sourcing
+    summary: >-
+      Product Discovery removes the listings from the product view and Order Sourcing stops
+      counting on them.
+    flows: [product-view-projection, read-model-maintenance]

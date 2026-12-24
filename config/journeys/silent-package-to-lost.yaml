@@ -1,0 +1,31 @@
+id: silent-package-to-lost
+name: Silent package to lost package
+summary: >-
+  No scan arrives for a package for too long; the network raises an exception, and declares the
+  package lost when the silence goes on.
+actor: system:shipping-and-tracking
+outcome: >-
+  The loss is visible to the shopper and the broken promise counts in the node scorecard.
+owners: [claudioed]
+stages:
+  - id: notice-silence
+    name: Notice the silence
+    summary: >-
+      A sweep in Shipping and Tracking raises an exception for a package with no recent scan,
+      and later declares an in-transit package lost when nobody answers.
+    flows: [exception-on-silence]
+  - id: react
+    name: Revise, judge and tell the shopper
+    summary: >-
+      Delivery Promise puts the promise at risk and revises it, or judges it broken; Customer
+      Ordering updates tracking and tells the shopper about a loss.
+    flows:
+      - promise-re-promising
+      - promise-judgement
+      - package-journey-follow-up
+      - shopper-notification
+  - id: measure
+    name: Count it in the scorecard
+    summary: >-
+      Node Performance records kept and broken promises for the node scorecard.
+    flows: [promise-observation]

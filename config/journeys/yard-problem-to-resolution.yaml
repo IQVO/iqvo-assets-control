@@ -1,0 +1,32 @@
+id: yard-problem-to-resolution
+name: Yard problem to resolution
+summary: >-
+  A truck does not show up, stays too long, is turned away or arrives with a broken seal; one case
+  follows the problem to its end.
+actor: system:yard-management
+outcome: >-
+  The case is resolved, or escalated when its deadline passes.
+owners: [claudioed]
+stages:
+  - id: notice
+    name: Notice the problem
+    summary: >-
+      Schedules detect no-shows and long dwell times, the gate clerk checks seals and turns
+      trucks away, and the yard supervisor closes the yard check.
+    flows: [no-show-detection, dwell-monitoring, seal-verification, gate-admission, yard-check]
+  - id: open-case
+    name: Open a case
+    summary: >-
+      Exception Management opens a case, or adds the fact to a case that is already open.
+    flows: [yard-exception-intake, problem-solve-intake]
+  - id: work-case
+    name: Triage and assign it
+    summary: >-
+      An operator triages and assigns the case; a schedule escalates cases that run past their
+      deadline.
+    flows: [case-triage, case-assignment, sla-monitoring]
+  - id: resolve
+    name: Resolve it
+    summary: >-
+      The operator resolves the case.
+    flows: [case-resolution]

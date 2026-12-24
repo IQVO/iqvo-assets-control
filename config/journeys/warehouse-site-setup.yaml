@@ -1,0 +1,52 @@
+id: warehouse-site-setup
+name: Set up a warehouse site
+summary: >-
+  A new building is laid out and its process paths are defined; the operational contexts learn
+  both from events.
+actor: human:facility-operator
+outcome: >-
+  Stock can be placed in the building and work can flow along its process paths.
+owners: [claudioed]
+stages:
+  - id: lay-out
+    name: Lay out the building
+    summary: >-
+      A facility operator registers the site, its zones, aisles and location slots, or imports
+      the whole layout at once, in Facility Layout.
+    flows:
+      - site-registration
+      - zone-registration
+      - aisle-registration
+      - location-slot-registration
+      - facility-layout-import
+  - id: learn-layout
+    name: Learn the layout
+    summary: >-
+      Storage, docks, the yard, slotting, replenishment, interleaving, shipping and capacity
+      planning keep their own copy of the locations.
+    flows:
+      - facility-classification-sync
+      - door-copy-maintenance
+      - location-copy
+      - local-layout-copy
+      - location-geometry-tracking
+      - staging-location-sync
+      - capacity-composition
+  - id: define-paths
+    name: Define the process paths
+    summary: >-
+      A catalogue operator defines the process paths, their flows and the cut-off schedule in
+      Process Path Management.
+    flows: [process-path-definition, process-flow-definition, cpt-schedule-definition]
+  - id: adopt-paths
+    name: Adopt the process paths
+    summary: >-
+      Order Management, WES Work Planning, Workforce Management, Fulfillment Execution, Dock
+      Scheduling and Outbound Shipping take the paths and cut-offs they work with.
+    flows:
+      - path-selection
+      - process-path-catalogue
+      - process-path-catalogue-sync
+      - task-creation
+      - cpt-copy-maintenance
+      - cutoff-schedule-sync

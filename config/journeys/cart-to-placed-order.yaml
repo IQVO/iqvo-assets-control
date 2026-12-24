@@ -1,0 +1,30 @@
+id: cart-to-placed-order
+name: Cart to placed order
+summary: >-
+  A shopper fills a cart, sees when it can arrive, checks out at a binding price and the order is
+  placed. The journey Order to node acceptance continues from here.
+actor: human:shopper
+outcome: >-
+  The order is placed with a confirmed delivery promise and the cart is closed.
+owners: [claudioed]
+stages:
+  - id: fill-cart
+    name: Fill the cart
+    summary: >-
+      The shopper adds lines to the cart in Shopping Cart, which estimates the total from the
+      prices it already holds.
+    flows: [cart-building, estimate-pricing-inputs]
+  - id: see-delivery
+    name: See when it can arrive
+    summary: >-
+      Shopping Cart asks Delivery Promise for delivery offers per speed tier for the items and
+      the destination.
+    flows: [delivery-quoting]
+  - id: check-out
+    name: Check out and place the order
+    summary: >-
+      Checkout gets a binding price quote from Pricing, authorises the payment and places the
+      order in Customer Ordering, which confirms the delivery promise; the completed checkout
+      closes the cart. Checkout and Customer Payments publish no System Assets bundle yet, so
+      the payment step is not among these flows.
+    flows: [price-quoting, order-placement, promise-confirmation, cart-checkout-closure]

@@ -1,0 +1,55 @@
+id: node-onboarding
+name: Fulfilment node onboarding
+summary: >-
+  A new vendor joins the retail network and its node is declared, activated and wired to lanes, so
+  orders can be promised from it.
+actor: human:network-partner-manager
+outcome: >-
+  The node is active: departures are scheduled from it and delivery promises can use it.
+owners: [claudioed]
+stages:
+  - id: onboard-vendor
+    name: Onboard the vendor
+    summary: >-
+      The network partner manager opens the vendor account in Vendor Connectivity.
+    flows: [vendor-onboarding]
+  - id: register-node
+    name: Register the node
+    summary: >-
+      The node is registered in Node Topology, by a network planner or from the vendor's own
+      request through the Vendor API.
+    flows: [vendor-node-registration, node-registration]
+  - id: declare-profile
+    name: Declare what the node can do
+    summary: >-
+      The operational profile (cut-offs, handling time) is declared. The warehouse sends its
+      own through Network Fulfillment and the Vendor API; a fulfilment centre cannot be
+      activated without a complete one.
+    flows:
+      - node-profile-declaration
+      - vendor-node-profile-declaration
+      - operational-profile-declaration
+  - id: activate-and-connect
+    name: Activate it and connect it
+    summary: >-
+      The network planner activates the node, opens lanes to other nodes and assigns the
+      postal areas a delivery station serves.
+    flows: [node-activation, lane-opening, service-area-assignment]
+  - id: schedule-transport
+    name: Let the network use it
+    summary: >-
+      Linehaul Transportation schedules departures from the node, and Vendor Connectivity,
+      Offer Availability, Last Mile Delivery and Delivery Promise update their own view of the
+      network.
+    flows:
+      - pickup-planning
+      - vendor-node-tracking
+      - node-sellability
+      - station-tracking
+      - network-topology-tracking
+  - id: promise-from-it
+    name: Promise deliveries from it
+    summary: >-
+      Delivery Promise and Order Sourcing take the new departures into account when they quote
+      and source.
+    flows: [departure-tracking, read-model-maintenance]
