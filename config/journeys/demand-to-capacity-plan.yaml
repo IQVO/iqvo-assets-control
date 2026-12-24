@@ -1,0 +1,32 @@
+id: demand-to-capacity-plan
+name: Demand to capacity plan
+summary: >-
+  Allocated orders become demand on each process path; a planner publishes whether the site can
+  process it.
+actor: human:capacity-planner
+outcome: >-
+  Order Management and the inventory network know where the site is short of capacity.
+owners: [claudioed]
+stages:
+  - id: collect-demand
+    name: Collect the demand
+    summary: >-
+      Order Management takes in orders, allocates stock and announces the allocated lines.
+    flows: [order-intake]
+  - id: evaluate
+    name: Compare it with capacity
+    summary: >-
+      Warehouse Planning records the demand, and the capacity planner evaluates it against the
+      capacity of the path as a draft plan.
+    flows: [capacity-plan-evaluation]
+  - id: publish
+    name: Publish the plan
+    summary: >-
+      The planner publishes the plan, with any shortage and bottleneck it found.
+    flows: [capacity-plan-publication]
+  - id: use
+    name: Plan with it
+    summary: >-
+      Order Management annotates orders with the planned capacity and Network Inventory
+      Planning takes it into its planning snapshot.
+    flows: [planned-capacity-annotation, planning-snapshot]

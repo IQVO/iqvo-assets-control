@@ -1,0 +1,31 @@
+id: stock-discrepancy-to-resolution
+name: Stock discrepancy to resolution
+summary: >-
+  A cycle count finds a different quantity than the system;
+  the difference is reported and someone looks for the cause.
+actor: human:inventory-controller
+outcome: >-
+  The missing units are out of usable stock, or the surplus is explained, and the case is resolved.
+owners: [claudioed]
+stages:
+  - id: count
+    name: Count the bin
+    summary: >-
+      An inventory controller records a physical count in Inventory Storage. A shortfall marks the
+      missing units as unlocated; a surplus is only reported, never added to stock by the count.
+    flows: [cycle-count]
+  - id: open-case
+    name: Open a case
+    summary: >-
+      Exception Management opens a problem-solve case from the discrepancy.
+    flows: [inventory-exception-intake, problem-solve-intake]
+  - id: work-case
+    name: Triage and assign it
+    summary: >-
+      An operator triages the case and assigns it.
+    flows: [case-triage, case-assignment]
+  - id: resolve
+    name: Resolve it
+    summary: >-
+      The operator resolves the case with its cause.
+    flows: [case-resolution]

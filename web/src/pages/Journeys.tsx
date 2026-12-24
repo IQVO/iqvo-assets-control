@@ -11,7 +11,7 @@ import { IconAgent, IconPerson } from "../components/Icons";
 import { Async, DomainChip, Empty, PageHeader, RefChip, RefChips, RefLink, SevBadge, SLink, TechTag, TypeBadge } from "../components/ui";
 import { evidenceUrl, plural, shortSha } from "../lib/format";
 import { ACTOR_KIND_LABEL, actorText, carrierLabel, distinctStarters, HANDOFF_TEXT, healthText, healthTone, humanize, stageName } from "../lib/journey";
-import { useUrlFilter } from "./Systems";
+import { DomainSelect, useUrlFilter } from "./Systems";
 import { AskButton } from "../components/AskButton";
 
 const enc = encodeURIComponent;
@@ -53,11 +53,12 @@ function MiniStrip({ j }: { j: Journey }) {
 
 export function JourneysIndex() {
   const jl = useApi<JourneyList>("/v1/journeys");
-  const f = useUrlFilter(["q"]);
+  const f = useUrlFilter(["q", "domain"]);
   const q = f.get("q").toLowerCase();
+  const domain = f.get("domain");
   const rows = useMemo(
-    () => (jl.data?.items ?? []).filter((x) => !q || x.id.includes(q) || x.name.toLowerCase().includes(q) || x.summary?.toLowerCase().includes(q) || x.systems.some((s) => s.name.toLowerCase().includes(q))),
-    [jl.data, q],
+    () => (jl.data?.items ?? []).filter((x) => (!domain || x.domains.some((d) => d.id === domain)) && (!q || x.id.includes(q) || x.name.toLowerCase().includes(q) || x.summary?.toLowerCase().includes(q) || x.systems.some((s) => s.name.toLowerCase().includes(q)))),
+    [jl.data, q, domain],
   );
   return (
     <>
@@ -71,6 +72,7 @@ export function JourneysIndex() {
           <span>Filter</span>
           <input className="input" value={f.get("q")} placeholder="Name, summary or system" onChange={(e) => f.set("q", e.target.value)} />
         </label>
+        <DomainSelect value={domain} onChange={(v) => f.set("domain", v)} />
         <span className="filters__meta">{jl.data ? `${rows.length} of ${jl.data.items.length}` : ""}</span>
       </div>
       <Async state={jl} skeleton="cards">

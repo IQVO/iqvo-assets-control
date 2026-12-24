@@ -48,8 +48,9 @@ stages:
   - id: confirm-to-network
     name: Confirm the shipment to the retail network
     summary: >-
-      Network Fulfillment and Order Management close the order, and Network Fulfillment reports the
-      shipment (and requests labels) on the Vendor API.
+      Network Fulfillment closes the network order and reports the shipment (and requests labels) on
+      the Vendor API. Order Management can close its own order from the same event; that consumer is
+      switched off in the reference deployment.
     flows: [shipment-confirmation]
   - id: mark-shipped
     name: Mark the order shipped and tell the shopper

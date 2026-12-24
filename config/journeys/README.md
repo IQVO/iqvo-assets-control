@@ -59,5 +59,9 @@ the step titles: the journey never draws a link the contracts do not show.
 
 1. Find the flow ids: `GET /v1/flows` (or the Flows page); a flow id is its process id.
 2. Write `config/journeys/<id>.yaml`, run `go test ./internal/adapters/outbound/appconfig`.
+   Read the steps of every flow you name, and check in the producer's code what a stage summary claims.
+   A hand-off is proven from the contracts, which do not say whether a consumer is running: when a
+   `*_MODE` switch is off in warehouse-infra's helm-values, say so in the stage summary, and drop the
+   sentence when the switch is turned on.
 3. Release and deploy; then `GET /v1/journeys/<id>` shows its stages, hand-offs and health, and
    `GET /v1/findings?code=JOURNEY_BROKEN_HANDOFF` what the flows cannot prove yet.

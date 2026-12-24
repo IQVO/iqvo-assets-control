@@ -1,0 +1,36 @@
+id: shift-to-measured-performance
+name: Shift to measured performance
+summary: >-
+  An associate starts a shift, is assigned to a path and works; the measured rate improves the
+  next shift plan.
+actor: human:shift-supervisor
+outcome: >-
+  Actual performance is scored against the standard and the planned rate follows the measured one.
+owners: [claudioed]
+stages:
+  - id: start-shift
+    name: Start the shift
+    summary: >-
+      The shift supervisor starts the associate's shift in Workforce Management.
+    flows: [associate-shift-start]
+  - id: assign
+    name: Assign people to paths
+    summary: >-
+      The supervisor assigns associates to process paths and watches the staffing gap.
+    flows: [labor-assignment, staffing-gap-monitoring]
+  - id: work
+    name: Do the work
+    summary: >-
+      Associates claim tasks at their station and complete them in Fulfillment Execution.
+    flows: [task-claiming, task-completion]
+  - id: score
+    name: Score the work
+    summary: >-
+      Labor Performance scores each completed task against its engineered standard.
+    flows: [task-performance-scoring]
+  - id: feed-back
+    name: Feed the next plan
+    summary: >-
+      Workforce Management caches the measured rate and uses it to propose heads for the next
+      shift.
+    flows: [measured-rate-cache]

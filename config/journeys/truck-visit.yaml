@@ -1,0 +1,43 @@
+id: truck-visit
+name: A truck visit through the yard
+summary: >-
+  A carrier books a dock, arrives, is docked, worked and leaves; the dock plan and the yard stay
+  in step by events.
+actor: human:dock-planner
+outcome: >-
+  The trailer has left the site and its appointment is completed.
+owners: [claudioed]
+stages:
+  - id: book
+    name: Book the dock
+    summary: >-
+      A dock planner books the appointment in Dock Scheduling.
+    flows: [appointment-booking]
+  - id: prepare
+    name: Prepare for the arrival
+    summary: >-
+      Yard Management, Inbound Receiving and Warehouse Planning take the appointment into
+      their own plans.
+    flows: [appointment-copy, dock-appointment-local-copy, inbound-capacity-planning]
+  - id: admit
+    name: Admit the truck
+    summary: >-
+      The gate clerk checks the visit in and verifies the seal, or turns the truck away.
+    flows: [gate-admission, seal-verification]
+  - id: dock
+    name: Bring it to the door
+    summary: >-
+      Dock Scheduling marks the appointment as arrived; a hostler moves the trailer to its
+      door and a dock operator secures it.
+    flows: [arrival-tracking, trailer-movement, trailer-securing]
+  - id: work
+    name: Work the door
+    summary: >-
+      Dock operators start and complete the door work; if the trailer was docked at another
+      door, the appointment follows it.
+    flows: [door-work, door-reassignment, trailer-movement]
+  - id: leave
+    name: Undock and leave
+    summary: >-
+      Undocking completes the appointment, and the gate clerk checks the visit out.
+    flows: [appointment-completion, gate-departure]

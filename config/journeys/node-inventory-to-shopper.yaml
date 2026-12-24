@@ -1,0 +1,35 @@
+id: node-inventory-to-shopper
+name: Node inventory to shopper
+summary: >-
+  The warehouse advertises what it can really sell, and the retail network turns that into the
+  availability a shopper sees.
+actor: system:network-fulfillment
+outcome: >-
+  The listing shows the availability the node can fulfil.
+owners: [claudioed]
+stages:
+  - id: advertise
+    name: Advertise usable stock
+    summary: >-
+      On a schedule Network Fulfillment reads usable inventory from Inventory Storage, weighs
+      it with the open process paths and their capacity, and submits an inventory feed for the
+      node on the Vendor API.
+    flows: [advertised-availability]
+  - id: process-feed
+    name: Process the feed
+    summary: >-
+      Vendor Connectivity processes the submission asynchronously and applies the feed to
+      Offer Availability.
+    flows: [vendor-inventory-feed, submission-processing]
+  - id: update-listing
+    name: Update the listings
+    summary: >-
+      Offer Availability applies the feed and announces the listings whose availability
+      changed.
+    flows: [inventory-feed-application]
+  - id: reach-readers
+    name: Reach the shopper, sourcing and sellers
+    summary: >-
+      Product Discovery updates the product view, Order Sourcing its candidate nodes and
+      Seller Inbound its placement advice.
+    flows: [product-view-projection, read-model-maintenance, placement-advisory]

@@ -87,6 +87,19 @@ describe("journeys screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Journeys" })).toBeInTheDocument();
   });
 
+  it("list: the domain filter keeps the journeys that cross the domain, and lives in the URL", async () => {
+    const wes = fx.journeys!.filter((j) => j.domains.some((d) => d.id === "wes"));
+    expect(wes.length).toBeGreaterThan(0);
+    expect(wes.length).toBeLessThan(fx.journeys!.length);
+    const { router } = renderRoute("/journeys");
+    const list = await screen.findByRole("list", { name: "Journeys" });
+    expect(within(list).getAllByRole("heading", { level: 2 })).toHaveLength(fx.journeys!.length);
+    await screen.findByRole("option", { name: "WES" });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Domain" }), "wes");
+    await waitFor(() => expect(within(screen.getByRole("list", { name: "Journeys" })).getAllByRole("heading", { level: 2 })).toHaveLength(wes.length));
+    expect(router.state.location.search).toBe("?domain=wes");
+  });
+
   it("list: one card per journey with actor, stages, systems and the health badge", async () => {
     renderRoute("/journeys");
     const list = await screen.findByRole("list", { name: "Journeys" });

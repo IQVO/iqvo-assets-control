@@ -1,0 +1,36 @@
+id: catalogue-item-to-storefront
+name: Catalogue item to storefront
+summary: >-
+  A merchandiser adds an item to the network catalogue; its content, price and listings are
+  published by their own owners and the storefront builds one product view from them.
+actor: human:network-merchandiser
+outcome: >-
+  Shoppers can find the item in search, with its content, price and availability, and add it to a
+  cart.
+owners: [claudioed]
+stages:
+  - id: create-item
+    name: Create the catalogue item
+    summary: >-
+      A network merchandiser creates the item in Offer Availability, which announces it to the
+      network.
+    flows: [catalogue-maintenance]
+  - id: take-up-item
+    name: Take the item up in the storefront
+    summary: >-
+      Product Content, Pricing and Shopping Cart each keep their own copy of the item, so
+      content and a price can be attached to it.
+    flows: [catalog-item-tracking, purchasability-tracking]
+  - id: enrich-and-list
+    name: Write the content, price it and list it
+    summary: >-
+      The content manager publishes the content, the merchandiser sets the price and the
+      network merchandiser lists the item at a node. Three owners work independently, in any
+      order.
+    flows: [content-publication, item-pricing, listing-creation]
+  - id: show-to-shoppers
+    name: Show it to shoppers
+    summary: >-
+      Product Discovery folds content, price and listing events into the product view that
+      search and the product page read; Shopping Cart takes the price into its estimates.
+    flows: [product-view-projection, estimate-pricing-inputs]

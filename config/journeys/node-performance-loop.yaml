@@ -1,0 +1,33 @@
+id: node-performance-loop
+name: Node performance to better promises
+summary: >-
+  How well a node keeps its promises is measured continuously and feeds back into who gets the
+  next order.
+actor: system:delivery-promise
+outcome: >-
+  Quoting and sourcing use the measured performance of every node.
+owners: [claudioed]
+stages:
+  - id: judge
+    name: Judge every promise
+    summary: >-
+      Delivery Promise judges each promise as kept or broken from the package events.
+    flows: [promise-judgement]
+  - id: score
+    name: Score the node
+    summary: >-
+      Node Performance collects promises, handovers, acknowledgements and feeds, and a
+      scheduler recomputes the scorecard and the fast-tier eligibility.
+    flows:
+      - promise-observation
+      - handover-observation
+      - acknowledgement-and-inbound-observation
+      - inventory-feed-observation
+      - scorecard-recompute
+      - fast-tier-eligibility
+  - id: use
+    name: Use the score
+    summary: >-
+      Delivery Promise limits the fast tier to eligible nodes and Order Sourcing weighs the
+      scorecard when it chooses a node.
+    flows: [node-scorecard-tracking, node-tier-eligibility, read-model-maintenance]

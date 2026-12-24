@@ -7,6 +7,12 @@ actor: human:inventory-planner
 outcome: The stock is stowed at the destination site and the transfer is complete.
 owners: [claudioed]
 stages:
+  - id: propose-transfer
+    name: Find what to rebalance
+    summary: >-
+      Network Inventory Planning keeps a snapshot of demand and capacity per site, and a scheduled run
+      proposes transfers from sites with too much stock to sites with too little.
+    flows: [planning-snapshot, scheduled-rebalance]
   - id: approve-transfer
     name: Approve the transfer
     summary: The inventory planner approves a transfer proposal in Network Inventory Planning, which asks the origin for stock.
