@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/exaring/otelpgx"
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5" // the pgx5:// driver
 	"github.com/golang-migrate/migrate/v4/source/iofs"
@@ -64,7 +65,8 @@ func pgx5URL(url string) string {
 }
 
 // NewPool opens a connection pool. Statements run in exec mode (no named prepared statements),
-// which PgBouncer's transaction pooling requires.
+// which PgBouncer's transaction pooling requires. The pool is traced by otelpgx (statement text,
+// never bound argument values) and reports its statistics on the global MeterProvider.
 func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
@@ -72,5 +74,14 @@ func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	}
 	cfg.MaxConns = MaxConns
 	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
-	return pgxpool.NewWithConfig(ctx, cfg)
+	cfg.ConnConfig.Tracer = otelpgx.NewTracer()
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if err := otelpgx.RecordStats(pool); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("postgres: record pool stats: %w", err)
+	}
+	return pool, nil
 }

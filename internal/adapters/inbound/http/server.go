@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
@@ -94,7 +95,12 @@ type Handler struct {
 	ping Pinger
 	log  *slog.Logger
 	mux  *http.ServeMux
+	// patterns are the registered routes, the observability chain's route templates.
+	patterns []string
 }
+
+// Patterns are the ServeMux patterns of every route.
+func (h *Handler) Patterns() []string { return slices.Clone(h.patterns) }
 
 // NewHandler builds the handler with every route of apis/openapi.yaml.
 func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
@@ -127,6 +133,7 @@ func NewHandler(svc *usecases.Service, ping Pinger, log *slog.Logger) *Handler {
 	h.withMovedInterfaces(routes)
 	for pattern, fn := range routes {
 		h.mux.HandleFunc(pattern, fn)
+		h.patterns = append(h.patterns, pattern)
 	}
 	h.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { writeProblem(w, r, routeNotFound, "") })
 	return h

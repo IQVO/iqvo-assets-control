@@ -69,6 +69,7 @@ func (s *Service) FailStale(ctx context.Context) (int, error) {
 			return 0, err
 		}
 	}
+	s.d.Observer.ImportsAbandoned(ctx, len(stale))
 	return len(stale), nil
 }
 
@@ -80,13 +81,33 @@ func (s *Service) RunNextImport(ctx context.Context) (bool, error) {
 	if err != nil || snap == nil {
 		return false, err
 	}
+	ctx, done := s.d.Observer.ImportStarted(ctx)
+	reason, err := s.runImport(ctx, snap)
+	if err != nil {
+		s.d.Log.ErrorContext(ctx, "import attempt failed", "snapshot", snap.ID(), "reason", reason, "error", err)
+		done(outcomeFailed, reason, err)
+		return true, err
+	}
+	done(outcomeCompleted, "", nil)
+	if _, err := s.d.Snapshots.Prune(ctx, s.cfg.Retention); err != nil {
+		s.d.Log.ErrorContext(ctx, "prune snapshots failed", "reason", reasonPrune, "error", err)
+		return true, fmt.Errorf("prune snapshots: %w", err)
+	}
+	return true, nil
+}
+
+// runImport fetches, completes and persists a claimed snapshot; a failure is recorded on the
+// snapshot and answered with the stage it happened in.
+func (s *Service) runImport(ctx context.Context, snap *snapshot.Snapshot) (string, error) {
 	ictx, cancel := context.WithTimeout(ctx, s.cfg.ImportTimeout)
 	defer cancel()
+	reason := reasonFetch
 	m, sources, err := s.collect(ictx)
 	if err == nil {
 		err = snap.Complete(s.d.Clock.Now(), sources, statsOf(&m))
 	}
 	if err == nil {
+		reason = reasonPersist
 		err = s.d.Snapshots.SaveCompleted(ctx, snap, &m)
 	}
 	if err != nil {
@@ -95,18 +116,15 @@ func (s *Service) RunNextImport(ctx context.Context) (bool, error) {
 		}
 		if ferr := snap.Fail(s.d.Clock.Now(), err.Error()); ferr == nil {
 			if serr := s.d.Snapshots.SaveFailed(ctx, snap); serr != nil {
-				return true, errors.Join(err, serr)
+				return reason, errors.Join(err, serr)
 			}
 		}
-		return true, fmt.Errorf("import %s: %w", snap.ID(), err)
+		return reason, fmt.Errorf("import %s: %w", snap.ID(), err)
 	}
 	stats := snap.Stats()
 	s.d.Log.InfoContext(ctx, "import completed", "snapshot", snap.ID(), "systems", stats.Systems, "services", stats.Services, "containers", stats.Containers,
 		"messages", stats.Messages, "relationships", stats.Relationships, "findings", stats.Findings)
-	if _, err := s.d.Snapshots.Prune(ctx, s.cfg.Retention); err != nil {
-		return true, fmt.Errorf("prune snapshots: %w", err)
-	}
-	return true, nil
+	return "", nil
 }
 
 // failedState is the importing state of a snapshot whose completed write failed.
@@ -231,33 +249,44 @@ func statsOf(m *fleet.Model) snapshot.Stats {
 // content is ErrBundleVersionExists.
 func (s *Service) PushBundle(ctx context.Context, application, version string, files map[string]string,
 	idempotencyKey string) (BundleReceipt, bool, error) {
+	receipt, outcome, reason, err := s.pushBundle(ctx, application, version, files, idempotencyKey)
+	s.d.Observer.BundlePushed(ctx, outcome, reason)
+	return receipt, outcome == outcomeReplayed, err
+}
+
+// pushBundle is PushBundle, answering the outcome and reason it is counted under.
+func (s *Service) pushBundle(ctx context.Context, application, version string, files map[string]string,
+	idempotencyKey string) (BundleReceipt, string, string, error) {
 	b, err := bundle.New(application, version, files, s.d.Clock.Now(), idempotencyKey)
 	if err != nil {
-		return BundleReceipt{}, false, err
+		return BundleReceipt{}, outcomeRejected, reasonInvalidBundle, err
 	}
 	if _, err := b.Decode(s.d.Decoder.Decode); err != nil {
-		return BundleReceipt{}, false, err
+		return BundleReceipt{}, outcomeRejected, reasonInvalidBundle, err
 	}
 	if idempotencyKey != "" {
 		prev, ok, err := s.d.Bundles.FindByIdempotencyKey(ctx, idempotencyKey)
 		if err != nil {
-			return BundleReceipt{}, false, err
+			return BundleReceipt{}, outcomeFailed, reasonStore, err
 		}
 		if ok {
 			if prev.Application != b.Application || prev.Version != b.Version || prev.SHA256 != b.SHA256 {
-				return BundleReceipt{}, false, ErrIdempotencyKeyReused
+				return BundleReceipt{}, outcomeRejected, reasonKeyReused, ErrIdempotencyKeyReused
 			}
-			return receiptOf(prev), true, nil
+			return receiptOf(prev), outcomeReplayed, "", nil
 		}
 	}
 	stored, existed, err := s.d.Bundles.Save(ctx, b)
 	if err != nil {
-		return BundleReceipt{}, false, err
+		return BundleReceipt{}, outcomeFailed, reasonStore, err
 	}
 	if existed && stored.SHA256 != b.SHA256 {
-		return BundleReceipt{}, false, ErrBundleVersionExists
+		return BundleReceipt{}, outcomeRejected, reasonVersionExists, ErrBundleVersionExists
 	}
-	return receiptOf(stored), false, nil
+	if existed {
+		return receiptOf(stored), outcomeUnchanged, "", nil
+	}
+	return receiptOf(stored), outcomeStored, "", nil
 }
 
 func receiptOf(b bundle.Pushed) BundleReceipt {

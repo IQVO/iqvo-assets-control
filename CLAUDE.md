@@ -104,8 +104,8 @@ curl -s localhost:18090/.well-known/mcp-server-card
 ```
 
 `cmd/mcp` reads exactly `MCP_ADDR` (:8090), `MCP_SERVER_VERSION` (required), `DATABASE_URL` (required) and
-`MIGRATIONS_DATABASE_URL` (defaults to DATABASE_URL); the chart's render test diffs that set.
-
+`MIGRATIONS_DATABASE_URL` (defaults to DATABASE_URL), plus telemetry; the render test diffs it.
+Telemetry (ADR 0017), all three binaries: `LOG_LEVEL`, `ENVIRONMENT`, `SERVICE_VERSION`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_TRACES_SAMPLER`. Request paths log with the `*Context` calls.
 Env (`cmd/api/config.go`): `DATABASE_URL` (required), `MIGRATIONS_DATABASE_URL` (defaults to DATABASE_URL),
 `HTTP_ADDR` (:8080), `IMPORT_INTERVAL` (1h; 0 = on request only), `IMPORT_POLL_INTERVAL` (5s),
 `SNAPSHOT_RETENTION` (50), `ECOSYSTEM_REPOSITORY` (IQVO/ecosystem), `ECOSYSTEM_REF` (develop), `GITHUB_ORG`

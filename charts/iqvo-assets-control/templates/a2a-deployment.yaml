@@ -48,6 +48,10 @@ spec:
           # (ADR 0010): no importer configuration, no GitHub token, no Kafka, no auth env; the api ConfigMap is NOT
           # mounted, so no api variable leaks in.
           env:
+            {{- range $name, $value := include "iqvo-assets-control.telemetryEnv" (dict "root" . "suffix" "-a2a" "version" "") | fromYaml }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
             - name: A2A_ADDR
               value: {{ .Values.a2a.addr | quote }}
             - name: A2A_AGENT_URL

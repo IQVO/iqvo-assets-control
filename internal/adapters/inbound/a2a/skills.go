@@ -64,9 +64,10 @@ func answer(ctx context.Context, deps Deps, ec *a2asrv.ExecutorContext) a2a.Even
 	if prob != nil {
 		return reply(ec, envelope{Problem: prob}, prob.summary())
 	}
-	ctx, span := otel.Tracer(tracerName).Start(ctx, "a2a.skill "+req.Skill)
+	skill := spanSkill(req.Skill)
+	ctx, span := otel.Tracer(tracerName).Start(ctx, "a2a.skill "+skill)
 	defer span.End()
-	span.SetAttributes(attribute.String("a2a.skill", req.Skill), attribute.String("warehouse.authority", authorityL1))
+	span.SetAttributes(attribute.String("a2a.skill", skill), attribute.String("warehouse.authority", authorityL1))
 
 	dto, prob := run(ctx, deps, req)
 	if prob != nil {
@@ -74,6 +75,17 @@ func answer(ctx context.Context, deps Deps, ec *a2asrv.ExecutorContext) a2a.Even
 		return reply(ec, envelope{Skill: req.Skill, Problem: prob}, prob.summary())
 	}
 	return reply(ec, envelope{Skill: req.Skill, Data: dto}, dto.Summary())
+}
+
+// spanSkill is the skill id a span may carry: the client chooses the id, so an unknown one is
+// never part of a span name or attribute.
+func spanSkill(id string) string {
+	switch id {
+	case skillFindCapability, skillAssessChangeImpact, skillExplainElement, skillTraceConnection, skillPlanIntegration,
+		skillSearchCatalog:
+		return id
+	}
+	return "unknown"
 }
 
 // run dispatches one validated request to its skill.
@@ -173,7 +185,7 @@ func (d Deps) findCapability(ctx context.Context, rawArgs json.RawMessage) (skil
 	m, err := d.Reads.FindCapability(ctx, strings.TrimSpace(args.Snapshot), usecases.CapabilityQuery{Q: strings.TrimSpace(args.Q),
 		Kind: strings.TrimSpace(args.Kind), MaxAuthority: strings.TrimSpace(args.MaxAuthority), Limit: args.Limit})
 	if err != nil {
-		return skillDTO{}, problemFromUseCase(err)
+		return skillDTO{}, problemFromUseCase(ctx, err)
 	}
 	c, summary := toCapability(strings.TrimSpace(args.Q), m)
 	return skillDTO{Capability: &c, summary: summary}, nil
@@ -192,7 +204,7 @@ func (d Deps) assessChangeImpact(ctx context.Context, rawArgs json.RawMessage) (
 	target := strings.TrimSpace(args.Target)
 	v, err := d.Reads.Impact(ctx, strings.TrimSpace(args.Snapshot), target, args.Depth)
 	if err != nil {
-		return skillDTO{}, problemFromUseCase(err)
+		return skillDTO{}, problemFromUseCase(ctx, err)
 	}
 	im, summary := toImpact(target, args.Depth, v)
 	return skillDTO{Impact: &im, summary: summary}, nil
