@@ -41,6 +41,7 @@ import (
 	inbounda2a "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/a2a"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/postgres"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/telemetry"
+	"github.com/IQVO/iqvo-assets-control/internal/application/errdesc"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
 
@@ -109,7 +110,7 @@ func main() {
 // variable, and exit code 1.
 func boot(ctx context.Context, w io.Writer, getenv func(string) string) int {
 	log := slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(w,
-		&slog.HandlerOptions{Level: telemetry.LogLevel(getenv("LOG_LEVEL"))})))
+		&slog.HandlerOptions{Level: telemetry.LogLevel(getenv("LOG_LEVEL")), ReplaceAttr: errdesc.ReplaceAttr})))
 	slog.SetDefault(log)
 	if err := run(ctx, log, getenv); err != nil {
 		log.Error("iqvo-assets-control a2a stopped", "error", err)

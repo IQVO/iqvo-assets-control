@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/IQVO/iqvo-assets-control/internal/application/errdesc"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
 
@@ -59,7 +60,7 @@ func mapError(ctx context.Context, err error) error {
 		}
 		return toolError(slug, detail)
 	}
-	slog.ErrorContext(ctx, "mcp tool failed with an unexpected error", "error", logReplacer.Replace(err.Error()))
+	slog.ErrorContext(ctx, "mcp tool failed with an unexpected error", "error", logReplacer.Replace(errdesc.Safe(err)))
 	return toolError(slugInternal, "an unexpected internal error occurred")
 }
 
