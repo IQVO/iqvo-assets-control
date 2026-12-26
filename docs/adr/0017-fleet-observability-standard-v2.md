@@ -30,3 +30,5 @@ metrics, no trace ids in logs. The MCP and A2A adapters already opened spans, on
 - The web pod is nginx serving static files (no server-side rendering) and emits no telemetry from this repo.
 - Calls to GitHub carry a `traceparent` header.
 - Without a Collector, telemetry is dropped silently and the service runs as before.
+- Error text never reaches a span: query spans keep only the SQLSTATE (`outbound/pgtrace`) and the import span records the
+  failed stage, not the cause.

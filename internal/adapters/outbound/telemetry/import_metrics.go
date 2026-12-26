@@ -2,6 +2,7 @@ package telemetry
 
 import (
 	"context"
+	"errors"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -48,7 +49,7 @@ func (o *ImportObserver) ImportStarted(ctx context.Context) (context.Context, fu
 	ctx, span := otel.Tracer(scopeName).Start(ctx, importSpanName)
 	return ctx, func(outcome, reason string, err error) {
 		if err != nil {
-			span.RecordError(err)
+			span.RecordError(errors.New(reason)) // the cause's text quotes values
 			span.SetStatus(codes.Error, reason)
 		}
 		o.imports.Add(ctx, 1, attrs(outcome, reason))
