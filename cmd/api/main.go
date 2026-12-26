@@ -25,6 +25,7 @@ import (
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/postgres"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/telemetry"
+	"github.com/IQVO/iqvo-assets-control/internal/application/errdesc"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
 
@@ -33,7 +34,7 @@ const serviceName = "iqvo-assets-control"
 
 func main() {
 	log := slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(os.Stdout,
-		&slog.HandlerOptions{Level: telemetry.LogLevel(os.Getenv("LOG_LEVEL"))})))
+		&slog.HandlerOptions{Level: telemetry.LogLevel(os.Getenv("LOG_LEVEL")), ReplaceAttr: errdesc.ReplaceAttr})))
 	slog.SetDefault(log)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	err := run(ctx, log, os.Getenv)

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/IQVO/iqvo-assets-control/internal/application/errdesc"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
 
@@ -73,7 +74,7 @@ func problemFromUseCase(ctx context.Context, err error) *problem {
 		}
 		return newProblem(http.StatusBadRequest, "invalid-parameter", "Parameter is invalid", name+": "+ip.Reason)
 	}
-	slog.ErrorContext(ctx, "a2a skill failed with an unexpected error", "error", logReplacer.Replace(err.Error()))
+	slog.ErrorContext(ctx, "a2a skill failed with an unexpected error", "error", logReplacer.Replace(errdesc.Safe(err)))
 	return newProblem(http.StatusInternalServerError, "internal-error", "An unexpected internal error occurred",
 		"the skill failed; see server logs")
 }
