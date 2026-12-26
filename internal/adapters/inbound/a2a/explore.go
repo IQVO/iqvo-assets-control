@@ -77,7 +77,7 @@ func (d Deps) explainElement(ctx context.Context, rawArgs json.RawMessage) (skil
 	}
 	v, err := d.Reads.Briefing(ctx, strings.TrimSpace(args.Snapshot), typ, id)
 	if err != nil {
-		return skillDTO{}, problemFromUseCase(err)
+		return skillDTO{}, problemFromUseCase(ctx, err)
 	}
 	return skillDTO{Briefing: &v, summary: v.Summary}, nil
 }
@@ -95,7 +95,7 @@ func (d Deps) traceConnection(ctx context.Context, rawArgs json.RawMessage) (ski
 	}
 	v, err := d.Reads.Paths(ctx, strings.TrimSpace(args.Snapshot), strings.TrimSpace(args.From), strings.TrimSpace(args.To), args.MaxHops)
 	if err != nil {
-		return skillDTO{}, problemFromUseCase(err)
+		return skillDTO{}, problemFromUseCase(ctx, err)
 	}
 	return skillDTO{Paths: &v, summary: v.Summary}, nil
 }
@@ -111,7 +111,7 @@ func (d Deps) planIntegration(ctx context.Context, rawArgs json.RawMessage) (ski
 	}
 	v, err := d.Reads.IntegrationOptions(ctx, strings.TrimSpace(args.Snapshot), args.Provider, args.Consumer)
 	if err != nil {
-		return skillDTO{}, problemFromUseCase(err)
+		return skillDTO{}, problemFromUseCase(ctx, err)
 	}
 	return skillDTO{Integration: &v, summary: v.Summary}, nil
 }
@@ -135,7 +135,7 @@ func (d Deps) searchCatalog(ctx context.Context, rawArgs json.RawMessage) (skill
 	q := strings.TrimSpace(args.Q)
 	l, err := d.Reads.Search(ctx, strings.TrimSpace(args.Snapshot), q)
 	if err != nil {
-		return skillDTO{}, problemFromUseCase(err)
+		return skillDTO{}, problemFromUseCase(ctx, err)
 	}
 	r, summary := toSearch(q, typ, cmp.Or(args.Limit, defaultSearchLimit), l)
 	return skillDTO{Search: &r, summary: summary}, nil

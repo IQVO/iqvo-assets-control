@@ -71,6 +71,8 @@ type Deps struct {
 	Clock     ports.Clock
 	IDs       ports.IDs
 	Log       *slog.Logger
+	// Observer records import and push telemetry; nil records nothing.
+	Observer ports.ImportObserver
 }
 
 // Service is the application service: the import pipeline and pushed bundles, plus every read
@@ -93,6 +95,9 @@ func New(cfg Config, d Deps) (*Service, error) {
 	}
 	if d.Log == nil {
 		d.Log = slog.Default()
+	}
+	if d.Observer == nil {
+		d.Observer = noObserver{}
 	}
 	return &Service{Reader: newReader(d.Snapshots, d.Models), cfg: cfg, d: d,
 		requests: &SnapshotRequester{queue: d.Snapshots, clock: d.Clock, ids: d.IDs}}, nil

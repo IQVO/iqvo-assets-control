@@ -15,6 +15,7 @@
 //	A2A_ADDR                 listen address (default :8093)
 //	A2A_AGENT_URL            REQUIRED. Absolute http(s) URL of this agent's JSON-RPC endpoint, advertised on the card
 //	SERVICE_VERSION          REQUIRED. the card's version (the chart's appVersion; never a made-up one)
+//	LOG_LEVEL, ENVIRONMENT, OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SERVICE_NAME  telemetry (ADR 0017)
 //	DATABASE_URL             REQUIRED. the Postgres DSN cmd/api writes (may go through PgBouncer)
 //	MIGRATIONS_DATABASE_URL  direct DSN for the boot migrations (default DATABASE_URL)
 package main
@@ -34,10 +35,23 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/a2aproject/a2a-go/v2/a2asrv"
+
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/httpobs"
 	inbounda2a "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/a2a"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/postgres"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/telemetry"
+	"github.com/IQVO/iqvo-assets-control/internal/application/errdesc"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
+
+// serviceName is the default OTEL_SERVICE_NAME of this binary.
+const serviceName = "iqvo-assets-control-a2a"
+
+// observed puts the standard observability chain in front of newRouter's routes.
+func observed(router http.Handler, name string, log *slog.Logger) http.Handler {
+	return httpobs.WrapServeMux(router, []string{"GET /healthz", a2asrv.WellKnownAgentCardPath, "/a2a", "/"}, name, log)
+}
 
 // shutdownTimeout bounds the HTTP drain (the chart's grace period covers the preStop sleep plus it).
 const shutdownTimeout = 20 * time.Second
@@ -95,7 +109,9 @@ func main() {
 // boot runs the process and returns its exit code: a boot error is ONE JSON log line naming every bad
 // variable, and exit code 1.
 func boot(ctx context.Context, w io.Writer, getenv func(string) string) int {
-	log := slog.New(slog.NewJSONHandler(w, nil))
+	log := slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(w,
+		&slog.HandlerOptions{Level: telemetry.LogLevel(getenv("LOG_LEVEL")), ReplaceAttr: errdesc.ReplaceAttr})))
+	slog.SetDefault(log)
 	if err := run(ctx, log, getenv); err != nil {
 		log.Error("iqvo-assets-control a2a stopped", "error", err)
 		return 1
@@ -114,6 +130,17 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 	if err != nil {
 		return err
 	}
+	name := strings.TrimSpace(getenv("OTEL_SERVICE_NAME"))
+	if name == "" {
+		name = serviceName
+	}
+	// Before the pool: otelpgx binds to the global providers when it is built.
+	shutdownTelemetry, err := telemetry.Setup(context.Background(), name, cfg.Version, getenv("OTEL_EXPORTER_OTLP_ENDPOINT"))
+	if err != nil {
+		_ = ln.Close()
+		return err
+	}
+	defer telemetry.Flush(shutdownTelemetry)
 	reads, closeReads, err := buildReads(ctx, cfg)
 	if err != nil {
 		_ = ln.Close()
@@ -122,7 +149,7 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 	defer closeReads()
 	card := inbounda2a.Card(inbounda2a.Config{AgentURL: cfg.AgentURL, Version: cfg.Version})
 	handler := inbounda2a.Handler(inbounda2a.NewExecutor(inbounda2a.Deps{Reads: reads}))
-	srv := &http.Server{Handler: newRouter(handler, card), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Handler: observed(newRouter(handler, card), name, log), ReadHeaderTimeout: 10 * time.Second}
 	log.Info("iqvo-assets-control a2a listening (JSON-RPC over HTTP)", "addr", ln.Addr().String(), "version", cfg.Version)
 	return serve(ctx, srv, ln)
 }

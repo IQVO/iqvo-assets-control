@@ -1,12 +1,14 @@
 package a2a
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
 
+	"github.com/IQVO/iqvo-assets-control/internal/application/errdesc"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
 
@@ -54,7 +56,7 @@ var argumentNames = map[string]string{"max_authority": "maxAuthority"}
 // adapter (400 invalid-parameter, 404 <resource>-not-found, 404 snapshot-not-found, 409
 // snapshot-not-completed), so a delegating agent sees the outcome a REST caller would. Anything
 // unrecognised is an internal failure, still answered as a problem (500, infrastructure text withheld).
-func problemFromUseCase(err error) *problem {
+func problemFromUseCase(ctx context.Context, err error) *problem {
 	var nf *usecases.NotFoundError
 	var ip *usecases.InvalidParameterError
 	switch {
@@ -72,7 +74,7 @@ func problemFromUseCase(err error) *problem {
 		}
 		return newProblem(http.StatusBadRequest, "invalid-parameter", "Parameter is invalid", name+": "+ip.Reason)
 	}
-	slog.Error("a2a skill failed with an unexpected error", "error", logReplacer.Replace(err.Error()))
+	slog.ErrorContext(ctx, "a2a skill failed with an unexpected error", "error", logReplacer.Replace(errdesc.Safe(err)))
 	return newProblem(http.StatusInternalServerError, "internal-error", "An unexpected internal error occurred",
 		"the skill failed; see server logs")
 }

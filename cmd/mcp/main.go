@@ -15,6 +15,7 @@
 //
 //	MCP_ADDR                 listen address (default :8090)
 //	MCP_SERVER_VERSION       REQUIRED. serverInfo.version and the server card's version (MC-5)
+//	LOG_LEVEL, ENVIRONMENT, SERVICE_VERSION, OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SERVICE_NAME  telemetry (ADR 0017)
 //	DATABASE_URL             REQUIRED. the Postgres DSN cmd/api writes (may go through PgBouncer)
 //	MIGRATIONS_DATABASE_URL  direct DSN for the boot migrations (default DATABASE_URL)
 package main
@@ -33,10 +34,21 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/httpobs"
 	inboundmcp "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/mcp"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/postgres"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/telemetry"
+	"github.com/IQVO/iqvo-assets-control/internal/application/errdesc"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
+
+// serviceName is the default OTEL_SERVICE_NAME of this binary.
+const serviceName = "iqvo-assets-control-mcp"
+
+// observed puts the standard observability chain in front of newRouter's routes.
+func observed(router http.Handler, name string, log *slog.Logger) http.Handler {
+	return httpobs.WrapServeMux(router, []string{"GET /healthz", "GET " + inboundmcp.CardPath, "/mcp", "/"}, name, log)
+}
 
 // shutdownTimeout bounds the HTTP drain (the chart's grace period covers the preStop sleep plus it).
 const shutdownTimeout = 20 * time.Second
@@ -76,7 +88,9 @@ func main() {
 // boot runs the process and returns its exit code: a boot error is ONE JSON log line naming every
 // bad variable, and exit code 1.
 func boot(ctx context.Context, w io.Writer, getenv func(string) string) int {
-	log := slog.New(slog.NewJSONHandler(w, nil))
+	log := slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(w,
+		&slog.HandlerOptions{Level: telemetry.LogLevel(getenv("LOG_LEVEL")), ReplaceAttr: errdesc.ReplaceAttr})))
+	slog.SetDefault(log)
 	if err := run(ctx, log, getenv); err != nil {
 		log.Error("iqvo-assets-control mcp stopped", "error", err)
 		return 1
@@ -95,6 +109,21 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 	if err != nil {
 		return err
 	}
+	name := strings.TrimSpace(getenv("OTEL_SERVICE_NAME"))
+	if name == "" {
+		name = serviceName
+	}
+	version := strings.TrimSpace(getenv("SERVICE_VERSION"))
+	if version == "" {
+		version = cfg.Version
+	}
+	// Before the pools: otelpgx binds to the global providers when a pool is built.
+	shutdownTelemetry, err := telemetry.Setup(context.Background(), name, version, getenv("OTEL_EXPORTER_OTLP_ENDPOINT"))
+	if err != nil {
+		_ = ln.Close()
+		return err
+	}
+	defer telemetry.Flush(shutdownTelemetry)
 	reads, closeReads, err := buildReads(ctx, cfg)
 	if err != nil {
 		_ = ln.Close()
@@ -108,7 +137,7 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 	}
 	defer closeRefresh()
 	server := inboundmcp.NewServer(inboundmcp.Deps{Reads: reads, Refresh: refresh, Version: cfg.Version})
-	srv := &http.Server{Handler: newRouter(inboundmcp.Handler(server), cfg.Version), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Handler: observed(newRouter(inboundmcp.Handler(server), cfg.Version), name, log), ReadHeaderTimeout: 10 * time.Second}
 	log.Info("iqvo-assets-control mcp listening (Streamable HTTP)", "addr", ln.Addr().String(), "version", cfg.Version)
 	return serve(ctx, srv, ln)
 }

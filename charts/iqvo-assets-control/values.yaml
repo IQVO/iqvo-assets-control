@@ -72,6 +72,16 @@ config:
   importPollInterval: "5s"
   # SNAPSHOT_RETENTION: completed snapshots kept (integer >= 1, binary default 50).
   snapshotRetention: "50"
+# Deployment environment, exported as the deployment.environment.name OTel resource attribute.
+environment: "local"
+# LOG_LEVEL of every Go binary: debug, info, warn or error.
+logLevel: "info"
+# OpenTelemetry (ADR 0017): OTLP/gRPC traces and metrics from the api, mcp and a2a pods. OTEL_SERVICE_NAME is
+# serviceName, <serviceName>-mcp and <serviceName>-a2a. The web pod serves static bytes and emits none.
+otel:
+  enabled: true
+  endpoint: "http://otel-collector.observability.svc.cluster.local:4317"
+  serviceName: "iqvo-assets-control"
 # The api runs the import worker: a full fleet import (53 systems, ~1300 messages and their specifications) peaks
 # at ~300-440Mi, and was OOM-killed (exit 137) at 256Mi on k3s. Idle it sits at ~8Mi.
 resources:

@@ -23,3 +23,4 @@ data:
   IMPORT_INTERVAL: {{ .Values.config.importInterval | toString | quote }}
   IMPORT_POLL_INTERVAL: {{ .Values.config.importPollInterval | toString | quote }}
   SNAPSHOT_RETENTION: {{ .Values.config.snapshotRetention | toString | quote }}
+  {{- include "iqvo-assets-control.telemetryEnv" (dict "root" . "suffix" "" "version" (.Values.image.tag | default .Chart.AppVersion)) | nindent 2 }}

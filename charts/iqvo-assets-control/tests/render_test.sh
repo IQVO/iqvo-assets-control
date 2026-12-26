@@ -15,6 +15,8 @@ all_file="$chart_dir/ci/all-components-values.yaml"
 # Every optional value set, so every env var a binary can read is rendered.
 everything=(-f "$all_file" --set config.githubApiUrl=http://gh.invalid --set config.githubRawUrl=http://raw.invalid)
 
+# Telemetry (ADR 0017). ENVIRONMENT is read inside the telemetry adapter, so the cmd/ scan cannot see it.
+TELEMETRY="ENVIRONMENT"
 API_CONTRACT="DATABASE_URL ECOSYSTEM_REF ECOSYSTEM_REPOSITORY GITHUB_API_URL GITHUB_ORG GITHUB_RAW_URL GITHUB_TOKEN
 HTTP_ADDR IMPORT_INTERVAL IMPORT_POLL_INTERVAL MIGRATIONS_DATABASE_URL PLATFORM_REF PLATFORM_REPOSITORY SNAPSHOT_RETENTION"
 MCP_CONTRACT="DATABASE_URL MCP_ADDR MCP_SERVER_VERSION MIGRATIONS_DATABASE_URL"
@@ -31,7 +33,7 @@ want() {
   if [ -d "$repo_dir/cmd/$1" ]; then
     local got; got="$(scan "$1")"
     [ "$(grep -c . <<<"$got")" -ge "$2" ] || fail "found only $(grep -c . <<<"$got") env names in cmd/$1: the scan is looking in the wrong place (extend the pattern, never lower the floor)"
-    echo "$got"
+    printf "%s\n%s\n" "$got" "$TELEMETRY" | sort -u
   else
     echo "NOTE: cmd/$1 is not on this branch yet: asserting the declared contract" >&2
     tr ' ' '\n' <<<"$3" | grep . | sort -u
@@ -50,10 +52,11 @@ grep -qE '_MODE$' <<<"$api_rendered" && fail "a *_MODE variable is rendered (rea
 default_cm="$(render --show-only templates/configmap.yaml)"
 grep -qE 'GITHUB_(API|RAW)_URL' <<<"$default_cm" && fail "empty config.githubApiUrl/githubRawUrl rendered"
 render --show-only templates/deployment.yaml | grep -q 'GITHUB_TOKEN' && fail "GITHUB_TOKEN rendered without github.existingSecret"
-python3 - "$default_cm" <<'PY' || fail "api ConfigMap defaults"
+python3 - "$default_cm" "$(grep '^appVersion' "$chart_dir/Chart.yaml" | tr -d '"' | awk '{print $2}')" <<'PY' || fail "api ConfigMap defaults"
 import sys, yaml
 d = yaml.safe_load(sys.argv[1])["data"]
-want = {"HTTP_ADDR": ":8080", "ECOSYSTEM_REPOSITORY": "IQVO/ecosystem", "ECOSYSTEM_REF": "develop", "GITHUB_ORG": "IQVO",
+want = {"HTTP_ADDR": ":8080", "LOG_LEVEL": "info", "ENVIRONMENT": "local", "SERVICE_VERSION": sys.argv[2],
+        "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel-collector.observability.svc.cluster.local:4317", "OTEL_SERVICE_NAME": "iqvo-assets-control", "ECOSYSTEM_REPOSITORY": "IQVO/ecosystem", "ECOSYSTEM_REF": "develop", "GITHUB_ORG": "IQVO",
         "PLATFORM_REPOSITORY": "IQVO/warehouse-infra", "PLATFORM_REF": "develop",
         "IMPORT_INTERVAL": "1h", "IMPORT_POLL_INTERVAL": "5s", "SNAPSHOT_RETENTION": "50"}
 assert d == want, f"ConfigMap data {d}, want {want}"
@@ -298,4 +301,30 @@ grep -q "sub_filter_once off;" <<<"$web_cm" || fail "web security headers: sub_f
 img_csp=$(grep "add_header Content-Security-Policy" "$chart_dir/../../web/security-headers.conf" | sed "s/connect-src [^;]*//")
 cm_csp=$(grep "add_header Content-Security-Policy" <<<"$web_cm" | sed "s/connect-src [^;]*//; s/^ *//")
 [ "$img_csp" = "$cm_csp" ] || fail "chart CSP drifted from web/security-headers.conf: $cm_csp vs $img_csp"
+# --- telemetry (ADR 0017): every Go component, its own service name; otel.enabled=false renders no OTEL_* -------
+for on in true false; do
+  tel_file="$(mktemp)"
+  helm template iqvo-assets-control "$chart_dir" -f "$all_file" --set otel.enabled=$on >"$tel_file"
+  python3 - "$tel_file" "$on" <<'PY' || { rm -f "$tel_file"; fail "telemetry env (otel.enabled=$on)"; }
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+on = sys.argv[2] == "true"
+api_cm = next(d for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "iqvo-assets-control")["data"]
+envs = {"iqvo-assets-control": api_cm}
+for d in docs:
+    if d["kind"] == "Deployment" and d["metadata"]["name"].endswith(("-mcp", "-a2a")):
+        c = d["spec"]["template"]["spec"]["containers"][0]
+        envs[d["metadata"]["name"]] = {e["name"]: e.get("value") for e in c["env"]}
+assert len(envs) == 3, sorted(envs)
+for name, env in envs.items():
+    assert env.get("LOG_LEVEL") == "info", (name, env)
+    otel = {k: v for k, v in env.items() if k.startswith("OTEL_") or k == "ENVIRONMENT"}
+    if not on:
+        assert not otel, (name, otel)
+        continue
+    assert env["OTEL_SERVICE_NAME"] == name, (name, env["OTEL_SERVICE_NAME"])
+    assert env["OTEL_EXPORTER_OTLP_ENDPOINT"] and env["ENVIRONMENT"] and env["SERVICE_VERSION"], (name, env)
+PY
+  rm -f "$tel_file"
+done
 echo "render_test: OK"
