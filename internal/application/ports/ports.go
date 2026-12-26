@@ -122,3 +122,16 @@ type Clock interface {
 type IDs interface {
 	NewID() string
 }
+
+// ImportObserver records what the import pipeline does: one span per import run and the business
+// counters assets_control.snapshot.imports and assets_control.bundle.pushes.
+type ImportObserver interface {
+	// ImportStarted opens the observation of one claimed import; done closes it with its
+	// outcome (completed or failed), the reason of a failure and the error.
+	ImportStarted(ctx context.Context) (run context.Context, done func(outcome, reason string, err error))
+	// ImportsAbandoned counts the imports failed because their worker stopped.
+	ImportsAbandoned(ctx context.Context, n int)
+	// BundlePushed counts one pushed bundle by outcome (stored, unchanged, replayed, rejected,
+	// failed) and, for the last two, reason.
+	BundlePushed(ctx context.Context, outcome, reason string)
+}

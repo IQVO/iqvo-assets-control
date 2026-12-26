@@ -153,3 +153,17 @@ kongPlugins.cors.origins entries, without duplicates. */}}
 {{- define "iqvo-assets-control.port" -}}
 {{- regexReplaceAll "^.*:" . "" -}}
 {{- end -}}
+
+{{/* The telemetry env of one Go component (ADR 0017), as a name/value map. ctx: root, suffix, version (empty when
+     the component renders SERVICE_VERSION itself). */}}
+{{- define "iqvo-assets-control.telemetryEnv" -}}
+LOG_LEVEL: {{ .root.Values.logLevel | quote }}
+{{- if .root.Values.otel.enabled }}
+OTEL_EXPORTER_OTLP_ENDPOINT: {{ .root.Values.otel.endpoint | quote }}
+OTEL_SERVICE_NAME: {{ printf "%s%s" .root.Values.otel.serviceName .suffix | quote }}
+ENVIRONMENT: {{ .root.Values.environment | quote }}
+{{- with .version }}
+SERVICE_VERSION: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end -}}

@@ -281,11 +281,14 @@ deployment names no agent edge (`a2aBaseUrl`).
 
 ## Observability
 
-Structured JSON logs (`log/slog`) for every import (snapshot id, counts, failure reason) and every
-5xx. `/healthz` is liveness, `/readyz` pings PostgreSQL. No OpenTelemetry SDK or exporter is linked
-into either binary: nothing is exported from the pods. What the cluster adds: `cmd/mcp` opens one span
-per tool call (`mcp.tool <name>`) on the request's trace context, which Kong's `opentelemetry` plugin
-supplies when it is on; the chart's `kongPlugins` (`prometheus`, `opentelemetry`, `cors`) are off by
+The fleet standard v2 ([ADR 0017](docs/adr/0017-fleet-observability-standard-v2.md)): all three binaries
+export traces and metrics over OTLP/gRPC and write slog JSON with `trace_id`/`span_id` at `LOG_LEVEL`. HTTP
+requests (probes excluded), GitHub calls, PostgreSQL statements (never bound values), each import
+(`snapshot.import`), MCP tool calls and A2A skills are spans. Business counters:
+`assets_control.snapshot.imports` and `assets_control.bundle.pushes` (`outcome`, `reason`). Configure with
+`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_TRACES_SAMPLER`, `SERVICE_VERSION`, `ENVIRONMENT`
+(chart: `otel.*`, `environment`, `logLevel`). `/healthz` is liveness, `/readyz` pings PostgreSQL. The web pod
+(static nginx) emits no telemetry. The chart's `kongPlugins` (`prometheus`, `opentelemetry`, `cors`) are off by
 default and warehouse-infra's values switch them on for the REST route.
 
 ## API
@@ -422,6 +425,7 @@ at 1000 checks per property, and `MUTATION.md` has the per-package mutation numb
 9. [0009 Services and containers](docs/adr/0009-services-and-containers.md)
 10. [0010 The estate's agent registry](docs/adr/0010-agent-registry.md)
 11. [0011 Agent-surface governance findings](docs/adr/0011-agent-surface-governance-findings.md)
+12. [0017 Fleet observability standard v2](docs/adr/0017-fleet-observability-standard-v2.md)
 
 ## License
 

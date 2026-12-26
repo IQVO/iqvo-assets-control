@@ -17,17 +17,24 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	appcfg "github.com/IQVO/iqvo-assets-control/config"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/httpobs"
 	inhttp "github.com/IQVO/iqvo-assets-control/internal/adapters/inbound/http"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/appconfig"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/github"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/helm"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/postgres"
 	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/system"
+	"github.com/IQVO/iqvo-assets-control/internal/adapters/outbound/telemetry"
 	"github.com/IQVO/iqvo-assets-control/internal/application/usecases"
 )
 
+// serviceName is the default OTEL_SERVICE_NAME of this binary.
+const serviceName = "iqvo-assets-control"
+
 func main() {
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	log := slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(os.Stdout,
+		&slog.HandlerOptions{Level: telemetry.LogLevel(os.Getenv("LOG_LEVEL"))})))
+	slog.SetDefault(log)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	err := run(ctx, log, os.Getenv)
 	stop()
@@ -45,6 +52,14 @@ func run(parent context.Context, log *slog.Logger, getenv func(string) string) e
 	}
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
+	name := orDefault(getenv("OTEL_SERVICE_NAME"), serviceName)
+	// Before the pool: otelpgx binds to the global providers when it is built.
+	shutdownTelemetry, err := telemetry.Setup(context.Background(), name, getenv("SERVICE_VERSION"),
+		getenv("OTEL_EXPORTER_OTLP_ENDPOINT"))
+	if err != nil {
+		return err
+	}
+	defer telemetry.Flush(shutdownTelemetry)
 	if err := postgres.RunMigrations(cfg.MigrationsURL); err != nil {
 		return err
 	}
@@ -57,7 +72,9 @@ func run(parent context.Context, log *slog.Logger, getenv func(string) string) e
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: inhttp.NewHandler(svc, pool.Ping, log), ReadHeaderTimeout: 10 * time.Second}
+	api := inhttp.NewHandler(svc, pool.Ping, log)
+	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: httpobs.WrapServeMux(api, api.Patterns(), name, log),
+		ReadHeaderTimeout: 10 * time.Second}
 	workerDone := make(chan struct{})
 	go func() {
 		defer close(workerDone)
@@ -103,11 +120,15 @@ func wire(cfg config, pool *pgxpool.Pool, log *slog.Logger) (*usecases.Service, 
 	fetcher := github.New(github.Config{APIBaseURL: cfg.GitHubAPIURL, RawBaseURL: cfg.GitHubRawURL, Token: cfg.GitHubToken,
 		Org: cfg.GitHubOrg, EcosystemRepository: cfg.EcosystemRepository, EcosystemRef: cfg.EcosystemRef,
 		PlatformRepository: cfg.PlatformRepository, PlatformRef: cfg.PlatformRef})
+	observer, err := telemetry.NewImportObserver()
+	if err != nil {
+		return nil, err
+	}
 	sc := usecases.DefaultConfig()
 	sc.Retention = cfg.Retention
 	return usecases.New(sc, usecases.Deps{Snapshots: repo, Models: repo, Fetcher: fetcher, Charts: fetcher, Decisions: fetcher,
 		Renderer: helm.Renderer{}, Registry: registry,
-		Bundles: postgres.NewBundles(pool), Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{}, Log: log})
+		Bundles: postgres.NewBundles(pool), Decoder: github.Decoder{}, Clock: system.Clock{}, IDs: system.IDs{}, Log: log, Observer: observer})
 }
 
 // runWorker drives the import queue until ctx ends: every poll it fails abandoned imports,
@@ -127,19 +148,19 @@ func runWorker(ctx context.Context, svc *usecases.Service, cfg config, log *slog
 
 func tick(ctx context.Context, svc *usecases.Service, cfg config, log *slog.Logger) {
 	if n, err := svc.FailStale(ctx); err != nil {
-		log.Warn("fail stale imports", "error", err)
+		log.WarnContext(ctx, "fail stale imports", "error", err)
 	} else if n > 0 {
-		log.Warn("failed abandoned imports", "count", n)
+		log.WarnContext(ctx, "failed abandoned imports", "count", n)
 	}
 	if queued, err := svc.ScheduleImport(ctx, cfg.ImportInterval); err != nil {
-		log.Warn("schedule import", "error", err)
+		log.WarnContext(ctx, "schedule import", "error", err)
 	} else if queued {
-		log.Info("import scheduled")
+		log.InfoContext(ctx, "import scheduled")
 	}
 	for ctx.Err() == nil {
 		claimed, err := svc.RunNextImport(ctx)
 		if err != nil {
-			log.Error("import failed", "error", err)
+			log.ErrorContext(ctx, "import failed", "error", err)
 		}
 		if !claimed {
 			return

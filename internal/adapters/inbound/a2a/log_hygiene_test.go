@@ -31,7 +31,7 @@ func TestLogHygiene_A2AUnexpectedErrorIsLoggedOnOneLine(t *testing.T) {
 	prev := slog.Default()
 	slog.SetDefault(slog.New(lhRecorder{values: &values}))
 	t.Cleanup(func() { slog.SetDefault(prev) })
-	_ = problemFromUseCase(errors.New(lhForged))
+	_ = problemFromUseCase(context.Background(), errors.New(lhForged))
 	if len(values) == 0 {
 		t.Fatal("an unexpected A2A skill error logged nothing")
 	}
